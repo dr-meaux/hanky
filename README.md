@@ -83,6 +83,36 @@ jumps somebody measured out; a slam through the third step of a climb would
 strand you halfway up it. So you can trench the scrapyard all you like, and
 the route stays where the level put it.
 
+## Buried treasure
+
+Seven chests are sealed into the ground when a round starts, a cell or more
+under the surface and spread out so one trench will not turn up the lot.
+Nothing marks them: the renderer draws a chest *under* the terrain, so a
+buried one is painted over by the ground it is buried in and shows itself
+only once you have taken the dirt off it. Walk into one and it opens.
+
+Inside is a gun or something to wear, and you do not get to choose:
+
+| Gun | | Ammo |
+| --- | --- | --- |
+| **SCATTERGUN** | five pellets in a fan — shreds a wall, and murder up close | 22 |
+| **RIVETER** | fourteen shots a second, barely a scratch each | 70 |
+| **SLUGGER** | one slow, enormous round that takes a bite out of the map | 8 |
+| **DRILL BITS** | punches through three walls and keeps going, leaving a tunnel | 20 |
+| **RICOCHET** | bounces off the scenery three times, cratering each one | 26 |
+
+Run a gun dry and you are back to the pea-shooter you started with. Go down
+and the gun goes down with you.
+
+The rest of the chests hold a **crown**, **shades**, a **racing stripe**,
+**checkers** or **horns**. Those are yours for the rest of the round and
+survive going down — they go *over* your block, never instead of it, so in
+versus you can still read the colour coming at you.
+
+Co-op buries a fresh seven every time the arena is rebuilt between waves, so
+there is a reason to keep digging. Versus hides one lot for the round. Story
+levels have none, for the same reason they keep their ledges.
+
 ## What comes out of the hole
 
 Dig far enough and you stop taking ground away and start letting something up.

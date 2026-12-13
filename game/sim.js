@@ -41,6 +41,30 @@ const VENT_BOX = {
 /* Rolled per breakthrough, and a wide shaft breaks through more than once,
    so this is not the odds per shaft — measured, a deliberate shaft pays off
    about half the time. A chance, which is what it should be. */
+/* Buried treasure. Chests start the round sealed inside the ground, so the
+   only way to one is to dig it out — the renderer draws them under the
+   terrain, which means a chest hides itself until you have cleared the dirt
+   off it. Open one and it hands you a gun or something to wear. */
+const CHEST_W = 30, CHEST_H = 20, CHESTS = 7, CHEST_APART = 170;
+
+/* Every gun is a different way of arguing with the scenery: the scattergun
+   shreds a wall, the slugger takes a bite out of it, the drill goes through.
+   Ammo runs out and you are back to the pea-shooter you started with. */
+const GUNS = ['scatter', 'rapid', 'slug', 'drill', 'ricochet'];
+const GUN = {
+  scatter:  { name: 'SCATTERGUN', ammo: 22, cd: 0.54, pellets: 5, spread: 0.34, spd: 640, dmg: 9,  dig: 10, kick: 110 },
+  rapid:    { name: 'RIVETER',    ammo: 70, cd: 0.07, pellets: 1, spread: 0.07, spd: 920, dmg: 6,  dig: 6,  kick: 14 },
+  slug:     { name: 'SLUGGER',    ammo: 8,  cd: 0.95, pellets: 1, spread: 0,    spd: 700, dmg: 42, dig: 42, kick: 300 },
+  drill:    { name: 'DRILL BITS', ammo: 20, cd: 0.32, pellets: 1, spread: 0,    spd: 560, dmg: 14, dig: 17, kick: 40, pierce: 3 },
+  ricochet: { name: 'RICOCHET',   ammo: 26, cd: 0.26, pellets: 1, spread: 0.04, spd: 720, dmg: 11, dig: 8,  kick: 30, bounce: 3 }
+};
+const gunOf = id => GUN[id] || null;
+
+/* Skins go over the block, never instead of it — in versus you still have to
+   be able to tell at a glance which colour is coming at you. */
+const SKINS = ['crown', 'shades', 'stripe', 'checker', 'horns'];
+const SKIN_NAME = { crown: 'A CROWN', shades: 'SHADES', stripe: 'A RACING STRIPE', checker: 'CHECKERS', horns: 'HORNS' };
+
 const VENT_CHANCE = 0.35;
 const VENT_MAX = 4, VENT_GAP = 2.5, VENT_APART = 150;
 const VENT_RISE = 0.55;                     /* it climbs out before it bites */
@@ -161,6 +185,87 @@ function carve(w, x, y, r) {
   return n;
 }
 
+/* ---------------- buried treasure ---------------- */
+
+const SOIL_ROW = Math.floor((WH - GROUND_H) / CELL);   /* first row of ground */
+const DEEP_ROW = ROWS - BEDROCK - 1;                   /* last row you may dig */
+
+function boxSolid(g, x, y, bw, bh) {
+  const c0 = Math.floor(x / CELL), c1 = Math.floor((x + bw - 1) / CELL);
+  const r0 = Math.floor(y / CELL), r1 = Math.floor((y + bh - 1) / CELL);
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (!cellSolid(g, c, r)) return false;
+  return true;
+}
+/* how much of a box has had the dirt taken off it, 0…1 */
+function boxBare(g, x, y, bw, bh) {
+  const c0 = Math.floor(x / CELL), c1 = Math.floor((x + bw - 1) / CELL);
+  const r0 = Math.floor(y / CELL), r1 = Math.floor((y + bh - 1) / CELL);
+  let open = 0, all = 0;
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { all++; if (!cellSolid(g, c, r)) open++; }
+  return all ? open / all : 1;
+}
+
+/* Sealed in at the start of a round, a cell or more under the surface and
+   clear of the bedrock, spread out so one trench does not find the lot. */
+function buryChests(w) {
+  w.chests.length = 0;
+  const rows = DEEP_ROW - SOIL_ROW - 1;                /* rows a chest can sit in */
+  if (rows < 1) return;                                /* no ground worth digging */
+  for (let i = 0; i < CHESTS; i++) {
+    for (let tries = 0; tries < 40; tries++) {
+      const x = Math.round(100 + Math.random() * (WW - 200 - CHEST_W));
+      const y = (SOIL_ROW + 1 + Math.floor(Math.random() * rows)) * CELL;
+      if (y + CHEST_H > DEEP_ROW * CELL + CELL) continue;
+      if (w.chests.some(c => Math.abs(c.x - x) < CHEST_APART)) continue;
+      if (!boxSolid(w.grid, x, y, CHEST_W, CHEST_H)) continue;
+      w.chests.push({ id: w.nextId++, x, y, w: CHEST_W, h: CHEST_H, bare: false, t: 0 });
+      break;
+    }
+  }
+}
+
+function stepChests(w, dt) {
+  for (const c of w.chests) {
+    c.t += dt;
+    /* Enough of the dirt is off to see what it is. Not a gate on picking it
+       up — a block that can stand in the same space as a chest has already
+       dug it out, whatever the corners of the box still say. */
+    if (!c.bare && boxBare(w.grid, c.x, c.y, c.w, c.h) >= 0.3) {
+      c.bare = true;
+      burst(w, c.x + c.w / 2, c.y + c.h / 2, '#f0a010', 12);
+      popText(w, c.x + c.w / 2, c.y - 14, 'TREASURE', '#a86e07');
+      shake(w, 6);
+    }
+    for (const p of w.players) {
+      if (p.dead || p.out || p.grab > 0 || !overlap(c, p)) continue;
+      openChest(w, c, p);
+      break;
+    }
+  }
+  w.chests = w.chests.filter(c => !c.dead);
+}
+
+/* Rolled on the server, like everything else that is a surprise. */
+function openChest(w, c, p) {
+  c.dead = true;
+  const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+  burst(w, cx, cy, '#f0a010', 20);
+  burst(w, cx, cy, '#ffe9a8', 12);
+  shake(w, 11, p.id);
+
+  if (Math.random() < 0.55) {
+    const id = GUNS[Math.floor(Math.random() * GUNS.length)];
+    p.gun = id; p.ammo = GUN[id].ammo; p.cd1 = 0;
+    popText(w, cx, cy - 22, GUN[id].name, colorOf(p.color).body, p.id);
+  } else {
+    /* a skin you are already wearing is no prize; one re-roll fixes that */
+    let id = SKINS[Math.floor(Math.random() * SKINS.length)];
+    if (id === p.skin) id = SKINS[Math.floor(Math.random() * SKINS.length)];
+    p.skin = id;
+    popText(w, cx, cy - 22, SKIN_NAME[id], colorOf(p.color).body, p.id);
+  }
+}
+
 /* ---------------- what comes out of the hole ---------------- */
 
 const VENT_FLOOR = (ROWS - BEDROCK) * CELL;   /* the top of the bedrock */
@@ -218,6 +323,7 @@ function rebuildTerrain(w) {
   w.rb++;
   w.dig.length = 0;                          /* craters before this are moot */
   w.vents.length = 0;                        /* and the holes they came out of */
+  buryChests(w);                             /* new ground, new treasure in it */
   for (const p of w.players) { p.grab = 0; p.grabCd = 0; }
   for (const p of w.players) {
     if (p.dead || p.out) continue;
@@ -260,7 +366,7 @@ function buildBg() {
   return bg;
 }
 
-function createWorld(mode, seed) {
+function buildWorld(mode, seed) {
   const plats = (seed && seed.plats) || buildPlats();
   return {
     mode: mode === 'vs' ? 'vs' : mode === 'story' ? 'story' : 'coop',
@@ -271,13 +377,19 @@ function createWorld(mode, seed) {
        bring their own. */
     plats,
     grid: baseTerrain(plats), dig: [], rb: 0, digTop: 0,
-    vents: [], ventT: 0,
+    vents: [], ventT: 0, chests: [],
     bg: (seed && seed.bg) || buildBg(),
     players: [], enemies: [], bullets: [], hearts: [],
     fx: [], nextId: 1,
     wave: 0, kills: 0, score: 0, spawnT: 0.6, heartT: 4,
     time: 0, over: false, result: null
   };
+}
+
+function createWorld(mode, seed) {
+  const w = buildWorld(mode, seed);
+  if (w.mode !== 'story') buryChests(w);     /* scripted levels stay as written */
+  return w;
 }
 
 function makePlayer(w, opt) {
@@ -291,6 +403,7 @@ function makePlayer(w, opt) {
     comboOn: 0, comboN: 0, comboT: 0,
     taunt: 0, tauntOn: 0, held: 0, heldBy: 0,
     grab: 0, grabX: 0, grabCd: 0, bathT: 0,
+    gun: '', ammo: 0, skin: '',
     dead: false, respawn: 0, lives: w.mode === 'vs' ? VS_LIVES : Infinity,
     score: 0, kills: 0, deaths: 0, out: false,
     in: { x: 0, jump: false, a1: false, a2: false },
@@ -476,12 +589,27 @@ function nearestPlayer(w, e) {
 /* ---------------- combat ---------------- */
 
 function shoot(w, p) {
-  const a = p.aim, sp = 760;
+  const g = gunOf(p.gun);
+  const a = p.aim, sp = g ? g.spd : 760, n = g ? g.pellets : 1;
   const ox = p.x + p.w / 2 + Math.cos(a) * 22, oy = p.y + p.h * 0.40 + Math.sin(a) * 22;
-  w.bullets.push({ id: w.nextId++, x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, owner: p.id, color: p.color });
+  for (let i = 0; i < n; i++) {
+    /* a fan for a scattergun, a wobble for anything that fires one at a time */
+    const off = !g ? 0 : n > 1 ? (i / (n - 1) - 0.5) * g.spread : (Math.random() - 0.5) * g.spread;
+    const ang = a + off;
+    w.bullets.push({
+      id: w.nextId++, x: ox, y: oy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+      t: 0, owner: p.id, color: p.color, g: p.gun,
+      pierce: (g && g.pierce) || 0, bounce: (g && g.bounce) || 0
+    });
+  }
   p.shootT = 0.13;
-  p.vx -= Math.cos(a) * 40;
-  burst(w, ox, oy, colorOf(p.color).body, 2);
+  p.vx -= Math.cos(a) * (g ? g.kick : 40);
+  burst(w, ox, oy, colorOf(p.color).body, g ? 4 : 2);
+  if (!g) return;
+  if (--p.ammo <= 0) {
+    p.gun = ''; p.ammo = 0; p.cd1 = 0.3;
+    popText(w, p.x + p.w / 2, p.y - 30, 'EMPTY', '#141416', p.id);
+  }
 }
 
 function killEnemy(w, e, by) {
@@ -595,6 +723,7 @@ function stepTaunt(w, p, dt) {
 function killPlayer(w, p, by) {
   p.hp = 0; p.dead = true; p.deaths++; p.melee = false; p.dance = 0;
   p.grab = 0; p.grabCd = 0;
+  p.gun = ''; p.ammo = 0;                    /* the gun goes down with you */
   p.comboOn = 0; p.comboN = 0; p.comboT = 0;
   if (p.taunt > 0) endTaunt(w, p);
   if (p.held > 0) releaseHold(p);
@@ -654,7 +783,7 @@ function movePlayer(w, p, dt, edges) {
   p.cd1 -= dt; p.cd2 -= dt;
   if (p.shootT > 0) p.shootT -= dt;
   if (p.dance <= 0) {
-    if (p.in.a1 && p.cd1 <= 0 && !p.melee) { shoot(w, p); p.cd1 = 0.20; }
+    if (p.in.a1 && p.cd1 <= 0 && !p.melee) { const g = gunOf(p.gun); shoot(w, p); p.cd1 = g ? g.cd : 0.20; }
     if (edges.a2 && p.cd2 <= 0 && !p.melee) { p.melee = true; p.meleeT = 0; p.hitDone = false; p.cd2 = 0.85; p.vx += p.face * 200; }
   }
 
@@ -739,19 +868,31 @@ function step(w, dt) {
     const px = b.x, py = b.y;
     b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.x < 0 || b.x > WW || b.y < 0 || b.y > WH) b.dead = true;
+    const bg = gunOf(b.g), dmg = bg ? bg.dmg : 12, dig = bg ? bg.dig : DIG_BULLET;
     if (!b.dead) {
       /* stepped along the path: a bullet outruns a cell in a single tick */
       const s = rayHit(w.grid, px, py, b.x, b.y);
       if (s) {
-        b.dead = true; b.x = s.x; b.y = s.y;
         burst(w, s.x, s.y, '#8a8a90', 3);
-        carve(w, s.x, s.y, DIG_BULLET);          /* enough shots and it gives */
+        carve(w, s.x, s.y, dig);                 /* enough shots and it gives */
+        if (b.pierce > 0) {
+          b.pierce--;                            /* a drill bit keeps going */
+        } else if (b.bounce > 0) {
+          /* back to where it came from, then off whichever face it met */
+          b.bounce--; b.x = px; b.y = py;
+          const sideways = solidAt(w.grid, s.x, py), upright = solidAt(w.grid, px, s.y);
+          if (sideways) b.vx = -b.vx;
+          if (upright) b.vy = -b.vy;
+          if (!sideways && !upright) { b.vx = -b.vx; b.vy = -b.vy; }
+        } else {
+          b.dead = true; b.x = s.x; b.y = s.y;
+        }
       }
     }
     if (!b.dead) for (const e of w.enemies) {
       if (e.dead) continue;
       if (b.x > e.x && b.x < e.x + e.w && b.y > e.y && b.y < e.y + e.h) {
-        b.dead = true; e.hp -= 12; e.flash = 0.14; e.vx += Math.sign(b.vx) * 70;
+        b.dead = true; e.hp -= dmg; e.flash = 0.14; e.vx += Math.sign(b.vx) * (bg ? bg.kick : 70);
         burst(w, b.x, b.y, b.color, 4);
         if (e.hp <= 0) killEnemy(w, e, getPlayer(w, b.owner));
         break;
@@ -763,7 +904,7 @@ function step(w, dt) {
         b.dead = true;
         const src = getPlayer(w, b.owner);
         /* bullets sting but do not stun: small knock, short mercy window */
-        o.hp -= 12; o.hurtFlash = 0.2; o.vx += Math.sign(b.vx) * 90; o.dance = 0;
+        o.hp -= dmg; o.hurtFlash = 0.2; o.vx += Math.sign(b.vx) * (bg ? bg.kick : 90); o.dance = 0;
         burst(w, b.x, b.y, b.color, 5);
         if (o.hp <= 0) killPlayer(w, o, src);
         break;
@@ -822,8 +963,9 @@ function step(w, dt) {
   }
   w.enemies = w.enemies.filter(e => !e.dead);
 
-  /* what came up out of the holes */
+  /* what came up out of the holes, and what was buried under them */
   stepVents(w, dt);
+  stepChests(w, dt);
 
   /* hearts */
   for (const h of w.hearts) {
@@ -984,14 +1126,16 @@ function encode(w) {
       (p.melee ? 1 : 0) | (p.dead ? 2 : 0) | (p.out ? 4 : 0) | (p.onGround ? 8 : 0),
       p.lives === Infinity ? -1 : Math.max(0, p.lives), p.score, p.kills,
       Math.ceil(Math.max(0, p.respawn)), p.teleport,
-      r1(p.taunt), r1(p.held), r1(p.grab)
+      r1(p.taunt), r1(p.held), r1(p.grab),
+      GUNS.indexOf(p.gun), p.ammo, SKINS.indexOf(p.skin)
     ]),
     e: w.enemies.map(e => [
       e.id, KINDS.indexOf(e.kind), Math.round(e.x), Math.round(e.y), Math.round(e.vx),
       Math.round(e.hp), r1(e.tilt), r1(e.walk), r1(e.bob), r1(e.flash)
     ]),
-    b: w.bullets.map(b => [b.id, Math.round(b.x), Math.round(b.y), Math.round(b.vx), Math.round(b.vy), b.color]),
+    b: w.bullets.map(b => [b.id, Math.round(b.x), Math.round(b.y), Math.round(b.vx), Math.round(b.vy), b.color, GUNS.indexOf(b.g)]),
     h: w.hearts.map(h => [h.id, Math.round(h.x), Math.round(h.y), r1(h.t)]),
+    ck: w.chests.map(c => [c.id, c.x, c.y, c.bare ? 1 : 0]),
     vt: w.vents.map(v => [
       v.id, VENTS.indexOf(v.kind), Math.round(v.x), Math.round(v.y),
       v.w, v.h, r1(v.t), r1(v.life), v.seed
@@ -1011,6 +1155,7 @@ function decode(s) {
       melee: !!(a[14] & 1), dead: !!(a[14] & 2), out: !!(a[14] & 4), onGround: !!(a[14] & 8),
       lives: a[15] < 0 ? null : a[15], score: a[16], kills: a[17], respawn: a[18], teleport: a[19],
       taunt: a[20], held: a[21], grab: a[22],
+      gun: GUNS[a[23]] || '', ammo: a[24] || 0, skin: SKINS[a[25]] || '',
       w: 26, h: 46, aim: a[4] > 0 ? 0 : Math.PI
     })),
     enemies: s.e.map(a => ({
@@ -1018,8 +1163,9 @@ function decode(s) {
       maxHp: TYPES[KINDS[a[1]]].hp, tilt: a[6], walk: a[7], bob: a[8], flash: a[9],
       w: TYPES[KINDS[a[1]]].w, h: TYPES[KINDS[a[1]]].h
     })),
-    bullets: s.b.map(a => ({ id: a[0], x: a[1], y: a[2], vx: a[3], vy: a[4], color: a[5] })),
+    bullets: s.b.map(a => ({ id: a[0], x: a[1], y: a[2], vx: a[3], vy: a[4], color: a[5], g: GUNS[a[6]] || '' })),
     hearts: s.h.map(a => ({ id: a[0], x: a[1], y: a[2], t: a[3] })),
+    chests: (s.ck || []).map(a => ({ id: a[0], x: a[1], y: a[2], w: CHEST_W, h: CHEST_H, bare: !!a[3] })),
     vents: (s.vt || []).map(a => ({
       id: a[0], kind: VENTS[a[1]], x: a[2], y: a[3], w: a[4], h: a[5],
       t: a[6], life: a[7], seed: a[8]
@@ -1035,6 +1181,7 @@ return {
   step, movePlayer, edgesOf, moveBody, overlap, scoreboard, encode, decode, buildBg,
   makeEnemy, dazeEnemy, burst, popText, shake, dropHeart,
   baseTerrain, packTerrain, unpackTerrain, digGrid, solidAt, cellSolid,
-  VENTS, VENT_RISE
+  VENTS, VENT_RISE,
+  GUNS, GUN, gunOf, SKINS, SKIN_NAME, CHEST_W, CHEST_H
 };
 });

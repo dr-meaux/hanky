@@ -261,6 +261,7 @@ function initPred(sp) {
     x: sp.x, y: sp.y, w: 26, h: 46, vx: sp.vx, vy: 0, face: sp.face, aim: sp.aim,
     onGround: sp.onGround, jumps: 2, tilt: sp.tilt, walk: sp.walk,
     shootT: sp.shootT, melee: sp.melee, meleeT: sp.meleeT, hitDone: true,
+    gun: sp.gun, ammo: sp.ammo, skin: sp.skin,
     cd1: 0, cd2: 0, dance: sp.dance, cheer: sp.cheer, danceLock: false,
     iframe: sp.iframe, hurtFlash: sp.hurtFlash, hp: sp.hp, maxHp: 100,
     in: { x: 0, jump: false, a1: false, a2: false }
@@ -273,6 +274,7 @@ function reconcile(d) {
   /* pinned or busy behind someone: the server owns you until it lets go */
   predLock = sp.taunt > 0 || sp.held > 0 || sp.grab > 0;
   if (!pred || sp.teleport !== predTele || sp.dead || sp.out || predLock) { initPred(sp); predTele = sp.teleport; return; }
+  pred.gun = sp.gun; pred.ammo = sp.ammo;       /* cadence follows the gun */
   const dx = sp.x - pred.x, dy = sp.y - pred.y, err = Math.hypot(dx, dy);
   if (err > 140) { pred.x = sp.x; pred.y = sp.y; pred.vx = sp.vx; pred.vy = 0; }
   else if (err > 16) { pred.x += dx * 0.16; pred.y += dy * 0.16; }
@@ -353,7 +355,7 @@ function stepOnline(dt, edges) {
   return {
     view: {
       mode: b.mode, wave: b.wave, kills: b.kills, score: b.score,
-      grid: statics.grid, bg: statics.bg, players, vents: b.vents,
+      grid: statics.grid, bg: statics.bg, players, vents: b.vents, chests: b.chests,
       enemies: blend(a.enemies, b.enemies, u),
       bullets: blend(a.bullets, b.bullets, u),
       hearts: blend(a.hearts, b.hearts, u)

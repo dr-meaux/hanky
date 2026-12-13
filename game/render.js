@@ -370,6 +370,82 @@ function arm(cx, cy, ang, len, thick) {
   ctx.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len); ctx.stroke();
 }
 
+/* ---------------- buried treasure ---------------- */
+/* Drawn before the terrain, which is the whole trick: a chest still under
+   the ground is painted over by the ground, so it hides itself until the
+   dirt is off it and reveals itself the moment it is not. */
+
+function drawChest(c, t) {
+  const x = c.x, y = c.y, w = c.w, h = c.h, lid = Math.round(h * 0.42);
+  if (c.bare) {
+    /* light spilling out of the hole somebody just opened up */
+    const a = 0.3 + Math.abs(Math.sin(t * 2.6)) * 0.3;
+    const g = ctx.createRadialGradient(x + w / 2, y + h / 2, 4, x + w / 2, y + h / 2, w);
+    g.addColorStop(0, 'rgba(255,196,64,' + a.toFixed(2) + ')');
+    g.addColorStop(1, 'rgba(255,196,64,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x + w / 2 - w, y + h / 2 - w, w * 2, w * 2);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(x + 5, y + 5, w, h);
+  ctx.fillStyle = '#6b4a2a'; ctx.fillRect(x, y + lid, w, h - lid);      /* body */
+  ctx.fillStyle = '#8a6234'; ctx.fillRect(x, y, w, lid);                /* lid */
+  ctx.fillStyle = '#3a3a3d';                                            /* iron bands */
+  ctx.fillRect(x, y + lid - 2, w, 4);
+  ctx.fillRect(x + 4, y, 4, h);
+  ctx.fillRect(x + w - 8, y, 4, h);
+  ctx.fillStyle = '#f0a010'; ctx.fillRect(x + w / 2 - 5, y + lid - 4, 10, 9);   /* lock */
+  ctx.fillStyle = '#141416'; ctx.fillRect(x + w / 2 - 1, y + lid, 3, 4);
+  if (c.bare) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x + 2, y + 2, w - 4, 2); }
+}
+
+/* ---------------- what you are wearing ---------------- */
+/* Drawn inside the block's own transform, over the body and never instead
+   of it: in versus you still have to read the colour at a glance. */
+
+function drawSkin(skin, w, h, col) {
+  const hw = w / 2, hh = h / 2;
+  if (skin === 'stripe') {
+    ctx.fillStyle = '#fbfbfc'; ctx.fillRect(-4, -hh, 8, h);
+    ctx.fillStyle = col.dark;  ctx.fillRect(-1.5, -hh, 3, h);
+
+  } else if (skin === 'checker') {
+    ctx.fillStyle = 'rgba(20,20,22,.5)';
+    const s = 6;
+    for (let r = 0; r * s < h; r++) for (let c = 0; c * s < w; c++) {
+      if ((r + c) % 2) continue;
+      ctx.fillRect(-hw + c * s, -hh + r * s, Math.min(s, w - c * s), Math.min(s, h - r * s));
+    }
+
+  } else if (skin === 'crown') {
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(-9 + 3, -hh - 10 + 3, 18, 10);
+    ctx.fillStyle = '#f0a010';
+    ctx.fillRect(-9, -hh - 6, 18, 6);                 /* band */
+    ctx.fillRect(-9, -hh - 11, 5, 6);                 /* points */
+    ctx.fillRect(-2.5, -hh - 14, 5, 9);
+    ctx.fillRect(4, -hh - 11, 5, 6);
+    ctx.fillStyle = '#e8172a'; ctx.fillRect(-1.5, -hh - 5, 3, 4);
+
+  } else if (skin === 'shades') {
+    const vy = -hh + h * 0.14;
+    ctx.fillStyle = '#141416'; ctx.fillRect(-hw - 2, vy, w + 4, 3);      /* bridge */
+    ctx.fillStyle = '#23232a';
+    ctx.fillRect(-hw - 1, vy + 2, w * 0.4, h * 0.17);
+    ctx.fillRect(-hw + w * 0.56, vy + 2, w * 0.4, h * 0.17);
+    ctx.fillStyle = 'rgba(255,255,255,.65)';
+    ctx.fillRect(-hw + 2, vy + 4, 4, 3);
+    ctx.fillRect(-hw + w * 0.6, vy + 4, 4, 3);
+
+  } else if (skin === 'horns') {
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = 'rgba(255,255,255,.45)';
+      ctx.fillRect(s * 7 - 2.5 + 3, -hh - 4 + 3, 5, 7);
+      ctx.fillStyle = '#e6dcc8';
+      ctx.fillRect(s * 7 - 2.5, -hh - 4, 5, 7);
+      ctx.fillRect(s * 11 - 2.5, -hh - 10, 5, 7);
+    }
+  }
+}
+
 function drawPlayer(p, col, isMe) {
   const cy = p.y + p.h / 2;
   const dancing = p.dance > 0, cheering = p.cheer > 0 && !p.melee && p.shootT <= 0;
@@ -403,6 +479,7 @@ function drawPlayer(p, col, isMe) {
   ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(-p.w / 2 + 5, -p.h / 2 + 5, p.w, p.h);
   ctx.fillStyle = p.hurtFlash > 0 ? col.hurt : col.body; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
   ctx.fillStyle = '#141416'; ctx.fillRect(-p.w / 2, -p.h / 2 + p.h * 0.16, p.w * 0.62, p.h * 0.14);
+  if (p.skin) drawSkin(p.skin, p.w, p.h, col);
   if (isMe) { ctx.strokeStyle = '#141416'; ctx.lineWidth = 2; ctx.strokeRect(-p.w / 2 - 1, -p.h / 2 - 1, p.w + 2, p.h + 2); }
   ctx.restore();
 
@@ -704,6 +781,7 @@ function frame(v, o) {
     ctx.fillStyle = g; ctx.fillRect(cam.x, cam.y, W, H);
   }
 
+  if (v.chests) { const ct = performance.now() / 1000; for (const c of v.chests) drawChest(c, ct); }
   if (v.grid) { scanTerrain(v.grid, S, cam.x, cam.y); drawTerrain(S, th); }
   if (v.vents && v.grid) drawVentsBack(v.vents, v.grid, S);
   if (v.exit) exitGate(v.exit, th);
@@ -717,10 +795,19 @@ function frame(v, o) {
   ctx.globalAlpha = 1;
 
   for (const b of v.bullets) {
-    ctx.strokeStyle = 'rgba(20,20,22,.35)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.018, b.y - b.vy * 0.018); ctx.stroke();
-    ctx.fillStyle = '#141416'; ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, 7); ctx.fill();
-    ctx.fillStyle = S.colorOf(b.color).body; ctx.beginPath(); ctx.arc(b.x, b.y, 1.8, 0, 7); ctx.fill();
+    const g = S.gunOf ? S.gunOf(b.g) : null;
+    const r = !g ? 4 : g.dmg >= 40 ? 7.5 : g.pierce ? 5.5 : g.pellets > 1 ? 3 : g.bounce ? 4.5 : 2.8;
+    const tail = g && g.pierce ? 0.03 : 0.018;
+    ctx.strokeStyle = 'rgba(20,20,22,.35)'; ctx.lineWidth = r * 0.8;
+    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * tail, b.y - b.vy * tail); ctx.stroke();
+    ctx.fillStyle = '#141416'; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = S.colorOf(b.color).body;
+    ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.45, 0, 7); ctx.fill();
+    /* a ricochet carries a ring so you can see it is going to come back */
+    if (g && g.bounce) {
+      ctx.strokeStyle = S.colorOf(b.color).body; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(b.x, b.y, r + 3, 0, 7); ctx.stroke();
+    }
   }
 
   for (const e of v.enemies) drawEnemy(e, S.TYPES);
@@ -860,6 +947,22 @@ function hud(v, o) {
     else ctx.fillText((p.lives === null ? '' : '♥'.repeat(Math.max(0, p.lives))) + '  ' + p.kills + 'K', 100, y);
     ctx.globalAlpha = 1;
     y += 22;
+  }
+
+  /* what you dug up, and how much of it is left */
+  const me = o.me, g = me && me.gun ? S.gunOf(me.gun) : null;
+  if (g) {
+    const col = S.colorOf(me.color);
+    ctx.font = 'bold 12px "Courier New",monospace'; ctx.textAlign = 'left';
+    const label = g.name, wid = ctx.measureText(label).width + 56;
+    ctx.fillStyle = 'rgba(20,20,22,.18)'; ctx.fillRect(16 + 4, y + 4, wid, 22);
+    ctx.fillStyle = '#fbfbfc'; ctx.fillRect(16, y, wid, 22);
+    ctx.strokeStyle = col.body; ctx.lineWidth = 2; ctx.strokeRect(17, y + 1, wid - 2, 20);
+    ctx.fillStyle = '#141416'; ctx.fillText(label, 24, y + 15);
+    /* the last few rounds go red, so you are not surprised by the click */
+    ctx.fillStyle = me.ammo <= 5 ? '#e8172a' : 'rgba(20,20,22,.6)';
+    ctx.textAlign = 'right'; ctx.fillText('x' + me.ammo, 16 + wid - 8, y + 15);
+    ctx.textAlign = 'left';
   }
 }
 
