@@ -60,6 +60,8 @@ body.hideControls .zone,body.hideControls #stick,body.hideControls #btns,body.hi
   font:inherit;font-weight:700;font-size:11px;letter-spacing:2px;padding:7px 14px;
   color:#141416;background:rgba(255,255,255,.55);border:2px solid #141416;cursor:pointer;}
 .pill:active{background:#141416;color:#fff;}
+#mute{left:calc(50% + 46px);transform:none;padding:7px 10px;}
+#mute.off{text-decoration:line-through;color:#8a8a90;}
 #netInfo{position:fixed;right:12px;bottom:calc(4px + env(safe-area-inset-bottom));
   font-size:10px;letter-spacing:1px;color:rgba(20,20,22,.45);pointer-events:none;}
 
@@ -106,6 +108,8 @@ button:disabled{opacity:.4;cursor:default;}
 .modes{display:flex;gap:0;}
 .modes button{flex:1;padding:10px 6px;font-size:12px;color:#141416;background:rgba(255,255,255,.5);border:3px solid #141416;}
 .modes button+button{border-left:none;}
+.modes.settings{margin-top:14px;}
+.modes.settings button{font-size:11px;background:transparent;}
 .modes button.sel{background:#141416;color:#fff;}
 .modes button:disabled{opacity:1;cursor:default;}
 .modes button:disabled:not(.sel){color:#8a8a90;}

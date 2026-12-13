@@ -13,7 +13,7 @@
    with a building piece picked they dig and build. Both are held, and both
    have an edge, so a quick tap is never lost. */
 const state = { mx: 0, my: 0, jump: false, act1: false, act2: false, keyYaw: 0, keyPitch: 0 };
-const edge = { jump: false, act1: false, act2: false, slot: -1, cycle: 0, swap: false };
+const edge = { jump: false, act1: false, act2: false, slot: -1, cycle: 0, swap: 0 };
 const lookAcc = { dx: 0, dy: 0, zoom: 0 };
 const keys = new Set();
 let stickX = 0, stickY = 0;
@@ -22,7 +22,7 @@ function press(key) { if (!state[key]) edge[key] = true; state[key] = true; }
 function release(key) { state[key] = false; }
 function takeEdges() {
   const e = { jump: edge.jump, act1: edge.act1, act2: edge.act2, slot: edge.slot, cycle: edge.cycle, swap: edge.swap };
-  edge.jump = edge.act1 = edge.act2 = edge.swap = false; edge.slot = -1; edge.cycle = 0;
+  edge.jump = edge.act1 = edge.act2 = false; edge.swap = 0; edge.slot = -1; edge.cycle = 0;
   return e;
 }
 function takeLook() { const l = { dx: lookAcc.dx, dy: lookAcc.dy, zoom: lookAcc.zoom }; lookAcc.dx = lookAcc.dy = lookAcc.zoom = 0; return l; }
@@ -172,7 +172,7 @@ function attach() {
     if (k === 'f') { held.key1 = true; sync(); }
     if (k === 'r') { held.key2 = true; sync(); }
     if (k >= '1' && k <= '5') edge.slot = k.charCodeAt(0) - 49;
-    if (k === 'q') edge.swap = true;
+    if (k === 'q') edge.swap++;
     if (k === 'z') lookAcc.zoom -= 1;
     if (k === 'x') lookAcc.zoom += 1;
   });

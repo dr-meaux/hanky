@@ -4,11 +4,12 @@ The block that stood up, in a world made of blocks. A third-person game in
 the browser — no build step, no bundler, no engine, plain scripts and raw
 WebGL — for one player offline or up to four over a websocket.
 
-> **This is the 3D rebuild.** You can walk, jump, dig, build and fight in
-> a shared block world, and hold it with friends against waves of what
-> lives under it — with chests to dig for, moles in the deep earth and
-> things that come up out of the holes you bore. What is left is polish:
-> sound, and making old phones happy. The finished 2D game is commit
+> **This is the 3D rebuild, all five phases of it.** You can walk, jump,
+> dig, build and fight in a shared block world, and hold it with friends
+> against waves of what lives under it — with chests to dig for, moles in
+> the deep earth and things that come up out of the holes you bore. It
+> sounds like something now, and it keeps up on an old phone. The
+> finished 2D game is commit
 > [`b97610f`](https://github.com/dr-meaux/hanky/tree/b97610f) — check that
 > out to play it.
 
@@ -118,6 +119,20 @@ WebGL — for one player offline or up to four over a websocket.
   in (next to the team, in a run), and gets the world as it is now —
   holes, walls and all; a versus round is closed once it starts, and
   whoever is ready is in the next one.
+- **Sound**, all of it made while you play — no sound files. Every gun
+  has its own, digging scrapes higher in soft earth and lower in deep
+  stone, a block comes loose with a crunch and goes down with a clack,
+  and the jump in the air is higher than the one off the ground. Things
+  are heard from where they happen: left or right of the camera, quieter
+  the further off, and not at all from across the map. Low on health your
+  heart beats; the waves come in on a horn. A phone that can buzz buzzes
+  when you are hit, grabbed or knocked out. **SOUND** on the first screen,
+  the ♪ beside MENU or `M` turns it all off, and it stays off.
+- **Graphics that fit the device.** **GRAPHICS: AUTO** (the default)
+  watches how long frames take and steps down — fewer pixels, a shorter
+  view, fewer flying bits — when a phone is struggling, and back up when
+  it has room. **HIGH** and **LOW** pin it. The camera jolts when a slam
+  or a blast goes off close by, unless the device asks for less motion.
 
 ## Controls
 
@@ -129,6 +144,7 @@ WebGL — for one player offline or up to four over a websocket.
 | Slam / build | `SLAM` / `BUILD` (hold to keep building) | right button, or `R` |
 | Fight or build | tap FIGHT or a piece on the bar at the top | `Q` swaps between fighting and the last piece, or wheel, or `1`–`5` |
 | Zoom | — | `Z` / `X` |
+| Sound on / off | the ♪ beside `MENU` | `M` |
 | Jump (twice for a double) | `JUMP` | space |
 | Back to the menu / lobby | `MENU` / `LOBBY` | `Esc` (the first one gives the mouse back) |
 
@@ -146,8 +162,8 @@ your head, so you can dig straight down.
 | 1 | A networked block world you can walk around | done |
 | 2 | Dig and build: break blocks, place them, a hotbar | done |
 | 3 | The brawler comes back: shooting, slamming, health, versus | done |
-| 4 | Waves, chests, the things in holes, moles — co-op | **this** |
-| 5 | Polish: sound, performance on old phones | next |
+| 4 | Waves, chests, the things in holes, moles — co-op | done |
+| 5 | Polish: sound, performance on old phones | **this** |
 
 ## How it is put together
 
@@ -229,6 +245,49 @@ a hole is not a tug of war with the server. Chests are blocks in the
 world, which is how they arrive with it, already buried. One seed is one
 world, chests and all.
 
+**Sound is synthesised.** `game/sound.js` builds every effect from a few
+oscillators and a second of white noise, through filters and envelopes,
+into one compressor — about forty recipes in a table, a line or two each,
+and nothing to download or cache. Each sound is placed: its loudness
+falls with distance from the camera's target, and it is panned by which
+side of the camera it is on. A sound that would come too often (a whole
+fan of pellets, a stream of dig chips) plays once per short gap, and no
+more than 28 play at once; the ones you must not miss — a hit on you, a
+heartbeat, a wave horn — always get through. Browsers only allow sound
+after a tap or a key, so the first one wakes it; a hidden tab goes quiet.
+Online, your own shots sound the moment you fire, and everyone else's the
+first time a snapshot shows them.
+
+**Old phones.** Everything that moves — players, what they wear, enemies,
+vents, shots, hearts, flying bits — is boxes, and they all go into one
+vertex buffer and out in a single draw call a frame (they used to be one
+call each, a few hundred a frame). The ground is drawn only as far as the
+fog lets you see. Re-meshing chunks after a dig stops after 4 ms a frame
+and carries on in the next. Anti-aliasing is asked for only on a screen
+whose pixels are big enough to show the steps. The quality levels:
+
+| | Pixels per CSS pixel | Fog ends at | Flying bits |
+| --- | --- | --- | --- |
+| HIGH | up to 2 | 175 blocks | 360 |
+| MEDIUM (AUTO only) | up to 1.5 | 150 | 220 |
+| LOW | 1 | 105 | 110 |
+
+AUTO starts high, steps down after two seconds of frames slower than
+about 38 a second, and back up after twenty seconds of frames faster than
+54; a level that had to be undone within fifteen seconds is not tried
+again. A busy co-op scene (24 enemies, vents, everyone shooting) on an
+emulated Pixel 5 with the CPU slowed four times, software WebGL:
+
+| | Frames a second |
+| --- | --- |
+| before (one draw call a box) | 20–23 |
+| now, HIGH | 23–25 |
+| now, AUTO (settles on LOW) | 40 |
+| now, LOW | 53 |
+
+Without the slow-down the same scene went from 32 to 59 frames a second,
+nearly all of it the draw calls.
+
 ## Playing together
 
 Open the game from a running HANKY server and the server address fills in by
@@ -283,9 +342,10 @@ visit.
 index.html             page shell: two canvases, touch controls, menu screens
 game/sim.js            the world, the players, collision, digging, building, fighting, waves, enemies, chests, vents, the wire format — browser and Node
 game/mesh.js           greedy mesher: a chunk of blocks in, vertex bytes out — browser and Node
-game/render.js         WebGL: chunks, players and what they wear, enemies, vents, shots, hearts, flying bits, orbit camera, the HUD
+game/render.js         WebGL: chunks, every moving box in one batch, orbit camera and its shake, quality levels, the HUD
 game/input.js          stick, look drag, the jump and hand buttons, mouse, keyboard
 game/net.js            websocket client
+game/sound.js          every sound effect, synthesised with WebAudio; placed, capped, muted
 game/main.js           screens, lobby, results, prediction, interpolation, aiming, the frame loop
 game/style.css         all the styling
 server/index.js        static files + authoritative game server
@@ -313,7 +373,10 @@ icons stay cache-first. The front screen prints the cached build name, so a
 stale copy shows itself rather than turning into mystery bugs.
 
 With the console open, `HANKY` is a read-only window into the running game —
-the world, your predicted block, the renderer's stats.
+the world, your predicted block, the renderer's stats (`HANKY.Render.stats`:
+chunks drawn, boxes, draw calls, fps; `HANKY.Render.quality`), and the
+sound (`HANKY.Sound.names` lists every effect; `HANKY.Sound.play('boom')`
+plays one).
 
 The icons are rendered from `icons/favicon.svg` and `icons/icon-maskable.svg`;
 regenerate the PNGs from those sources if you redraw the character.

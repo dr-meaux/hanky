@@ -10,7 +10,7 @@
 
 let S = null, M = null;                    /* Sim and Mesh, handed in at init */
 let cvs = null, gl = null, hud = null, hx = null;
-let W = 0, H = 0, DPR = 1;
+let W = 0, H = 0, DPR = 1, HDPR = 1;
 let prog = null, L = {};
 let cubeBuf = null, quadBuf = null;
 let world = null;
@@ -18,7 +18,19 @@ const chunks = new Map();                  /* chunk index -> { buf, verts, x0, y
 
 /* the arena's sky, and the fog that fades the far side into it */
 const SKY = [0xcf / 255, 0xcf / 255, 0xd1 / 255];
-const FOG_NEAR = 48, FOG_FAR = 175;
+
+/* How hard the GPU is pushed. `scale` caps the pixels drawn per CSS pixel,
+   `parts` the flying bits, and the fog comes in closer on the low setting —
+   past it nothing is drawn at all. AUTO starts high and steps down when
+   frames come slower than about 38 a second, and back up when there is
+   room again. */
+const QUALITY = [
+  { id: 'low',    scale: 1,   hud: 1.5, parts: 110, fogNear: 34, fogFar: 105 },
+  { id: 'medium', scale: 1.5, hud: 2,   parts: 220, fogNear: 44, fogFar: 150 },
+  { id: 'high',   scale: 2,   hud: 2,   parts: 360, fogNear: 48, fogFar: 175 }
+];
+let qMode = 'auto', qLevel = 2, qCeil = 2;
+let Q = QUALITY[qLevel];
 
 /* Third-person orbit: you swing the camera, the camera never swings you.
    `dist` is how far it would like to be; a wall in the way pulls it in. */
@@ -29,7 +41,7 @@ const PITCH_MIN = -0.25, PITCH_MAX = 1.35, DIST_MIN = 3.5, DIST_MAX = 18;
    it slides back behind your head, so you can dig straight down. */
 const SHOULDER = 0.8;
 
-const stats = { chunks: 0, drawn: 0, verts: 0, meshed: 0, meshMs: 0 };
+const stats = { chunks: 0, drawn: 0, verts: 0, meshed: 0, meshMs: 0, boxes: 0, calls: 0, fps: 0 };
 
 /* ---------------- matrices (column-major, as GL wants them) ---------------- */
 
@@ -160,7 +172,7 @@ function setupGL() {
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(SKY[0], SKY[1], SKY[2], 1);
   gl.uniform3fv(L.uFogCol, SKY);
-  gl.uniform2f(L.uFog, FOG_NEAR, FOG_FAR);
+  gl.uniform2f(L.uFog, Q.fogNear, Q.fogFar);
 
   cubeBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuf);
@@ -168,6 +180,96 @@ function setupGL() {
   quadBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
   gl.bufferData(gl.ARRAY_BUFFER, unitQuad(), gl.STATIC_DRAW);
+
+  boxTemplate();
+  boxBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, boxBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, boxBytes.byteLength, gl.DYNAMIC_DRAW);
+  boxIdx = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, boxIdx);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, boxIndices(), gl.STATIC_DRAW);
+}
+
+/* ---------------- boxes, a frame's worth at a time ---------------- */
+
+/* Everything that moves is made of boxes, and a busy fight is several
+   hundred of them. One draw call each costs an old phone more in the
+   asking than in the drawing, so each box is written straight into one
+   buffer — already turned, placed, lit and coloured — and the lot goes to
+   the GPU in a single draw. Each corner is four floats (the fourth is the
+   mesher's outward byte, zero here) and four colour bytes. */
+const BOX_MAX = 2400, BOX_V = 24, BOX_STRIDE = 20;
+const boxBytes = new ArrayBuffer(BOX_MAX * BOX_V * BOX_STRIDE);
+const boxF = new Float32Array(boxBytes), boxU = new Uint8Array(boxBytes), boxC = new Uint32Array(boxBytes);
+const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+const FACE_COL = new Uint32Array(6);
+let boxN = 0, boxBuf = null, boxIdx = null;
+const BOX_CORNER = new Uint8Array(BOX_V), BOX_SHADE = new Float32Array(BOX_V), BOX_TRI = [];
+const CX8 = new Float32Array(8), CY8 = new Float32Array(8), CZ8 = new Float32Array(8);
+
+/* the unit cube as four corners a face, wound the way the culling wants,
+   with the face's light — the same cube unitCube() spells out */
+function boxTemplate() {
+  let i = 0;
+  BOX_TRI.length = 0;
+  for (let d = 0; d < 3; d++) {
+    const u = (d + 1) % 3, v = (d + 2) % 3;
+    for (const pos of [1, 0]) {
+      const o = [0, 0, 0]; o[d] = pos;
+      const a = o.slice(), b = o.slice(), c = o.slice(), e = o.slice();
+      b[u] = 1; c[u] = 1; c[v] = 1; e[v] = 1;
+      const base = i;
+      for (const k of [a, b, c, e]) { BOX_CORNER[i] = k[0] + k[1] * 2 + k[2] * 4; BOX_SHADE[i] = M.SHADE[d * 2 + (pos ? 0 : 1)]; i++; }
+      for (const t of pos ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) BOX_TRI.push(base + t);
+    }
+  }
+}
+function boxIndices() {
+  const idx = new Uint16Array(BOX_MAX * 36);
+  for (let b = 0, j = 0; b < BOX_MAX; b++) for (let t = 0; t < 36; t++) idx[j++] = b * BOX_V + BOX_TRI[t];
+  return idx;
+}
+
+/* a box standing on (x, y, z), as boxModel() lays it out, into the batch */
+function cube(c, x, y, z, yaw, sx, sy, sz, ox, oy, oz) {
+  if (boxN >= BOX_MAX) return;
+  ox = ox || 0; oy = oy || 0; oz = oz || 0;
+  const cs = Math.cos(yaw), sn = Math.sin(yaw);
+  const m0 = cs * sx, m2 = -sn * sx, m8 = sn * sz, m10 = cs * sz;
+  const tx = x + (cs * ox + sn * oz) - 0.5 * (m0 + m8), ty = y + oy, tz = z + (-sn * ox + cs * oz) - 0.5 * (m2 + m10);
+  for (let k = 0; k < 8; k++) {
+    const u = k & 1, w = k >> 2;
+    CX8[k] = tx + u * m0 + w * m8; CY8[k] = ty + ((k >> 1) & 1) * sy; CZ8[k] = tz + u * m2 + w * m10;
+  }
+  /* one packed colour a face, written as a single number a corner */
+  const r = c[0] * 255, g = c[1] * 255, b = c[2] * 255;
+  for (let f = 0; f < 6; f++) {
+    const sh = BOX_SHADE[f * 4], R = (r * sh) & 255, G = (g * sh) & 255, B = (b * sh) & 255;
+    FACE_COL[f] = LITTLE ? ((255 << 24) | (B << 16) | (G << 8) | R) >>> 0 : ((R << 24) | (G << 16) | (B << 8) | 255) >>> 0;
+  }
+  let fi = boxN * BOX_V * 5;
+  for (let i = 0; i < BOX_V; i++) {
+    const k = BOX_CORNER[i];
+    boxF[fi] = CX8[k]; boxF[fi + 1] = CY8[k]; boxF[fi + 2] = CZ8[k];
+    boxC[fi + 4] = FACE_COL[i >> 2];
+    fi += 5;
+  }
+  boxN++;
+}
+
+/* draw what is in the batch, at whatever see-through-ness is set */
+function flushBoxes() {
+  if (!boxN) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, boxBuf);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, boxU.subarray(0, boxN * BOX_V * BOX_STRIDE));
+  gl.vertexAttribPointer(L.aPos, 4, gl.FLOAT, false, BOX_STRIDE, 0);
+  gl.vertexAttribPointer(L.aCol, 3, gl.UNSIGNED_BYTE, true, BOX_STRIDE, 16);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, boxIdx);
+  gl.uniformMatrix4fv(L.uModel, false, IDENT);
+  gl.uniform3f(L.uTint, 1, 1, 1);
+  gl.drawElements(gl.TRIANGLES, boxN * 36, gl.UNSIGNED_SHORT, 0);
+  stats.boxes += boxN; stats.calls++;
+  boxN = 0;
 }
 
 function bindVerts(buf) {
@@ -179,8 +281,11 @@ function bindVerts(buf) {
 function init(glCanvas, hudCanvas, Sim, Mesh) {
   S = Sim; M = Mesh;
   cvs = glCanvas; hud = hudCanvas;
-  gl = cvs.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' }) ||
-       cvs.getContext('experimental-webgl', { antialias: true, alpha: false });
+  /* smoothing the edges costs a phone four times the pixels; on a sharp
+     screen the pixels are small enough to go without */
+  const aa = (devicePixelRatio || 1) < 1.5;
+  gl = cvs.getContext('webgl', { antialias: aa, alpha: false, powerPreference: 'high-performance' }) ||
+       cvs.getContext('experimental-webgl', { antialias: aa, alpha: false });
   if (!gl) return false;
   hx = hud.getContext('2d');
   setupGL();
@@ -196,17 +301,63 @@ function init(glCanvas, hudCanvas, Sim, Mesh) {
 }
 
 function resize() {
-  DPR = Math.min(devicePixelRatio || 1, 2);
+  DPR = Math.min(devicePixelRatio || 1, Q.scale);
+  HDPR = Math.min(devicePixelRatio || 1, Q.hud);
   W = innerWidth; H = innerHeight;
   cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
-  hud.width = cvs.width; hud.height = cvs.height;
+  hud.width = Math.round(W * HDPR); hud.height = Math.round(H * HDPR);
   if (gl) gl.viewport(0, 0, cvs.width, cvs.height);
-  if (hx) hx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (hx) hx.setTransform(HDPR, 0, 0, HDPR, 0, 0);
+}
+
+/* ---------------- how hard to push ---------------- */
+
+function applyQuality(level) {
+  qLevel = Math.max(0, Math.min(QUALITY.length - 1, level));
+  Q = QUALITY[qLevel];
+  if (parts.length > Q.parts) parts.splice(0, parts.length - Q.parts);
+  if (gl) { gl.useProgram(prog); gl.uniform2f(L.uFog, Q.fogNear, Q.fogFar); }
+  if (cvs) resize();
+}
+/* 'auto', 'high' or 'low' */
+function setQuality(mode) {
+  qMode = mode === 'high' || mode === 'low' ? mode : 'auto';
+  qCeil = QUALITY.length - 1;
+  perf.slow = perf.fast = 0; perf.upAt = -1e9;
+  applyQuality(qMode === 'low' ? 0 : QUALITY.length - 1);
+}
+
+/* Frame times, smoothed. Two slow seconds in a row and AUTO steps down; a
+   long run of quick ones and it steps back up — unless the last step up
+   was straight away undone, in which case that is as high as it goes. */
+const perf = { ema: 16.7, last: 0, acc: 0, slow: 0, fast: 0, upAt: -1e9 };
+function adapt(now) {
+  const ft = now - perf.last;
+  perf.last = now;
+  if (!(ft > 0) || ft > 250) return;                 /* a hidden tab, a hitch: not the GPU's fault */
+  perf.ema += (ft - perf.ema) * 0.06;
+  stats.fps = Math.round(1000 / perf.ema);
+  if (qMode !== 'auto') return;
+  perf.acc += ft;
+  if (perf.acc < 1000) return;
+  perf.acc = 0;
+  if (perf.ema > 26) { perf.slow++; perf.fast = 0; }
+  else if (perf.ema < 18.5) { perf.fast++; perf.slow = 0; }
+  else perf.slow = perf.fast = 0;
+  if (perf.slow >= 2 && qLevel > 0) {
+    if (now - perf.upAt < 15000) qCeil = qLevel - 1;
+    applyQuality(qLevel - 1);
+    perf.slow = 0;
+  } else if (perf.fast >= 20 && qLevel < qCeil) {
+    applyQuality(qLevel + 1);
+    perf.upAt = now; perf.fast = 0;
+  }
 }
 
 /* ---------------- the world's meshes ---------------- */
 
 function setWorld(w) {
+  trauma = 0;
   for (const c of chunks.values()) if (gl) gl.deleteBuffer(c.buf);
   chunks.clear();
   world = w;
@@ -231,11 +382,15 @@ function upload(i) {
 
 /* Rebuild what changed, a few chunks a frame: each is about a tenth of a
    millisecond, so even a big blast never costs a dropped frame. */
-function remesh(budget) {
+function remesh(budget, ms) {
   if (!world) return;
   const t0 = performance.now(), d = world.dirty;
   let n = 0;
-  for (let i = 0; i < d.length && n < budget; i++) if (d[i]) { d[i] = 0; upload(i); n++; }
+  for (let i = 0; i < d.length && n < budget; i++) {
+    if (!d[i]) continue;
+    if (n && ms && performance.now() - t0 > ms) break;     /* the rest next frame */
+    d[i] = 0; upload(i); n++;
+  }
   if (n) { stats.meshed = n; stats.meshMs = performance.now() - t0; }
 }
 
@@ -282,6 +437,23 @@ function placeCamera(focus, dt, shoulder) {
   cam.ready = true;
 }
 
+/* A jolt: it adds up to a cap and dies away in about half a second. Only
+   the picture moves, never the aim, and not at all for anyone who has
+   asked their device for less motion. */
+const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let trauma = 0;
+const SHAKE_OFF = [0, 0, 0];
+function shake(amount) { if (!calm) trauma = Math.min(0.8, trauma + amount); }
+function shakeAt(dt) {
+  if (trauma <= 0) return SHAKE_OFF;
+  trauma = Math.max(0, trauma - dt * 1.6);
+  const a = trauma * trauma * 0.55, t = clock * 47;
+  SHAKE_OFF[0] = a * Math.sin(t * 1.3 + 0.4);
+  SHAKE_OFF[1] = a * Math.sin(t * 1.7 + 2.1) * 0.7;
+  SHAKE_OFF[2] = a * Math.sin(t * 1.1 + 4.3);
+  return SHAKE_OFF;
+}
+
 /* The line through the crosshair, out into the world. It starts at the
    point the camera looks at — just over your shoulder, never inside a
    wall — not at the camera, which can be tucked right up against one. */
@@ -324,15 +496,9 @@ function project(x, y, z) {
 const hexRGB = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 const rgbCache = new Map();
 const rgbOf = h => { let v = rgbCache.get(h); if (!v) { v = hexRGB(h); rgbCache.set(h, v); } return v; };
+const VISOR = [0.08, 0.08, 0.09], HEART = hexRGB('#f06a8a');
 const lerp3 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
 
-/* one box of the unit cube, coloured; the cube's vertices must be bound */
-function cube(c, x, y, z, yaw, sx, sy, sz, ox, oy, oz) {
-  boxModel(MODEL, x, y, z, yaw, sx, sy, sz, ox || 0, oy || 0, oz || 0);
-  gl.uniformMatrix4fv(L.uModel, false, MODEL);
-  gl.uniform3f(L.uTint, c[0], c[1], c[2]);
-  gl.drawArrays(gl.TRIANGLES, 0, 36);
-}
 
 /* the palette of what lives underground: bone and grey, with a light where
    the eyes would be, so you can see one coming in the dark of a tunnel */
@@ -370,10 +536,9 @@ function smoothY(p, dt) {
    fall, tumble a bit and shrink away. Capped, so a big fight costs the same
    as a small one. */
 const parts = [];
-const PARTS_MAX = 360;
 function burst(x, y, z, rgb, n, speed, size, life, up) {
   for (let i = 0; i < n; i++) {
-    if (parts.length >= PARTS_MAX) parts.shift();
+    if (parts.length >= Q.parts) parts.shift();
     const a = Math.random() * Math.PI * 2, e = Math.random() * 2 - 1, r = Math.sqrt(1 - e * e);
     const v = speed * (0.35 + Math.random() * 0.65);
     const l = life * (0.6 + Math.random() * 0.6);
@@ -387,7 +552,7 @@ function burst(x, y, z, rgb, n, speed, size, life, up) {
 function ring(x, y, z, rgb, radius) {
   const n = 22;
   for (let i = 0; i < n; i++) {
-    if (parts.length >= PARTS_MAX) parts.shift();
+    if (parts.length >= Q.parts) parts.shift();
     const a = i / n * Math.PI * 2 + Math.random() * 0.2, v = radius * 3.2 * (0.8 + Math.random() * 0.4);
     parts.push({ x, y: y + 0.15, z, vx: Math.cos(a) * v, vy: 2 + Math.random() * 2, vz: Math.sin(a) * v,
                  s: 0.22 + Math.random() * 0.12, t: 0.45, max: 0.45, yaw: a, rgb });
@@ -621,8 +786,10 @@ let clock = 0;
 function frame(v, o) {
   const dt = o.dt, me = o.me;
   if (!gl || !world) return;
-  remesh(6);
+  adapt(performance.now());
+  remesh(6, 4);
   clock += dt;
+  stats.boxes = 0; stats.calls = 0;
   stepParts(dt);
 
   /* everyone's height once a frame; only your own block needs the step eased */
@@ -639,7 +806,8 @@ function frame(v, o) {
   const aspect = W / Math.max(1, H);
   const fovy = Math.min(95 * Math.PI / 180, Math.max(62 * Math.PI / 180, 2 * Math.atan(Math.tan(29 * Math.PI / 180) / aspect)));
   perspective(PROJ, fovy, aspect, 0.08, 260);
-  lookAt(VIEW, cam.ex, cam.ey, cam.ez, cam.tx, cam.ty, cam.tz);
+  const sh = shakeAt(dt);
+  lookAt(VIEW, cam.ex + sh[0], cam.ey + sh[1], cam.ez + sh[2], cam.tx + sh[0] * 0.6, cam.ty + sh[1] * 0.6, cam.tz + sh[2] * 0.6);
   mul(VP, PROJ, VIEW);
   extractPlanes();
 
@@ -652,37 +820,31 @@ function frame(v, o) {
   gl.uniformMatrix4fv(L.uModel, false, IDENT);
   gl.uniform3f(L.uTint, 1, 1, 1);
   let drawn = 0, verts = 0;
-  const C = S.CHUNK;
+  const CH = S.CHUNK, far2 = Q.fogFar * Q.fogFar;
   for (const c of chunks.values()) {
-    if (!visible(c.x0, c.y0, c.z0, c.x0 + C, c.y0 + C, c.z0 + C)) continue;
+    if (!visible(c.x0, c.y0, c.z0, c.x0 + CH, c.y0 + CH, c.z0 + CH)) continue;
+    /* wholly inside the fog is the colour of the sky: nothing to draw */
+    const nx = Math.max(c.x0, Math.min(cam.ex, c.x0 + CH)) - cam.ex, ny = Math.max(c.y0, Math.min(cam.ey, c.y0 + CH)) - cam.ey,
+          nz = Math.max(c.z0, Math.min(cam.ez, c.z0 + CH)) - cam.ez;
+    if (nx * nx + ny * ny + nz * nz > far2) continue;
     bindVerts(c.buf);
     gl.drawArrays(gl.TRIANGLES, 0, c.verts);
     drawn++; verts += c.verts;
   }
-  stats.chunks = chunks.size; stats.drawn = drawn; stats.verts = verts;
+  stats.chunks = chunks.size; stats.drawn = drawn; stats.verts = verts; stats.calls += drawn;
 
   /* the blocks: a body in your colour and a visor on the front, like 2D.
      Knocked out, you are not there; just back, you blink; hit, you flash. */
-  bindVerts(cubeBuf);
   for (const p of v.players) {
     if (isDown(p)) continue;
     if (isProt(p) && (clock * 10 | 0) % 2) continue;
     const y = ys.get(p.id);
     const fl = o.flash && o.flash.get(p.id) > 0;
-    const col = rgbOf(fl ? S.colorOf(p.color).hurt : S.colorOf(p.color).body);
-    boxModel(MODEL, p.x, y, p.z, p.yaw, S.PW, S.PH, S.PW, 0, 0, 0);
-    gl.uniformMatrix4fv(L.uModel, false, MODEL);
-    gl.uniform3f(L.uTint, col[0], col[1], col[2]);
-    gl.drawArrays(gl.TRIANGLES, 0, 36);
-    if (p.skin !== 'shades') {
-      boxModel(MODEL, p.x, y, p.z, p.yaw, S.PW * 0.78, S.PH * 0.15, 0.08, 0, S.PH * 0.68, S.PW / 2 + 0.03);
-      gl.uniformMatrix4fv(L.uModel, false, MODEL);
-      gl.uniform3f(L.uTint, 0.08, 0.08, 0.09);
-      gl.drawArrays(gl.TRIANGLES, 0, 36);
-    }
+    cube(rgbOf(fl ? S.colorOf(p.color).hurt : S.colorOf(p.color).body), p.x, y, p.z, p.yaw, S.PW, S.PH, S.PW);
+    if (p.skin !== 'shades') cube(VISOR, p.x, y, p.z, p.yaw, S.PW * 0.78, S.PH * 0.15, 0.08, 0, S.PH * 0.68, S.PW / 2 + 0.03);
     if (p.skin) drawSkin(p, y);
     /* held by a tentacle: a purple loop round the middle */
-    if (p.grab) cube(C.tent, p.x, y, p.z, clock, S.PW + 0.14, 0.22, S.PW + 0.14, 0, S.PH * 0.4, 0);
+    if (p.grab === true || p.grab > 0) cube(C.tent, p.x, y, p.z, clock, S.PW + 0.14, 0.22, S.PW + 0.14, 0, S.PH * 0.4, 0);
   }
 
   /* what lives down there, and what came up out of the holes */
@@ -712,25 +874,17 @@ function frame(v, o) {
   if (o.items) {
     for (const it of o.items) {
       const bob = 0.18 + Math.sin(clock * 3 + it.id) * 0.12;
-      boxModel(MODEL, it.x, it.y + bob, it.z, clock * 1.6 + it.id, 0.46, 0.46, 0.46, 0, 0, 0);
-      gl.uniformMatrix4fv(L.uModel, false, MODEL);
-      gl.uniform3f(L.uTint, 0xf0 / 255, 0x6a / 255, 0x8a / 255);
-      gl.drawArrays(gl.TRIANGLES, 0, 36);
-      boxModel(MODEL, it.x, it.y + bob + 0.12, it.z, clock * 1.6 + it.id, 0.2, 0.22, 0.48, 0, 0, 0);
-      gl.uniformMatrix4fv(L.uModel, false, MODEL);
-      gl.uniform3f(L.uTint, 1, 1, 1);
-      gl.drawArrays(gl.TRIANGLES, 0, 36);
+      cube(HEART, it.x, it.y + bob, it.z, clock * 1.6 + it.id, 0.46, 0.46, 0.46);
+      cube(C.white, it.x, it.y + bob + 0.12, it.z, clock * 1.6 + it.id, 0.2, 0.22, 0.48);
     }
   }
 
   /* chips, sparks and dust, shrinking as they go */
   for (const q of parts) {
     const s = q.s * Math.min(1, q.t / q.max * 1.6);
-    boxModel(MODEL, q.x, q.y - s / 2, q.z, q.yaw, s, s, s, 0, 0, 0);
-    gl.uniformMatrix4fv(L.uModel, false, MODEL);
-    gl.uniform3f(L.uTint, q.rgb[0], q.rgb[1], q.rgb[2]);
-    gl.drawArrays(gl.TRIANGLES, 0, 36);
+    cube(q.rgb, q.x, q.y - s / 2, q.z, q.yaw, s, s, s);
   }
+  flushBoxes();
 
   /* a soft square on whatever is underneath each block: without it you
      cannot tell in 3D where you are going to land */
@@ -750,8 +904,7 @@ function frame(v, o) {
   }
 
   /* the portal's light and the hot spring's water */
-  bindVerts(cubeBuf);
-  for (const vt of vents) if (vt.kind === 'portal' || vt.kind === 'bath') drawVentGlass(vt);
+  for (const vt of vents) if (vt.kind === 'portal' || vt.kind === 'bath') { drawVentGlass(vt); flushBoxes(); }
 
   /* what a build would put up: the blocks in the built colour, see-through */
   if (o.ghost && o.ghost.length) {
@@ -979,7 +1132,9 @@ function drawHud(v, o, ys, dt) {
 }
 
 return {
-  init, resize, setWorld, frame, look, basis, aim, setHint, cam, stats,
+  init, resize, setWorld, frame, look, basis, aim, setHint, cam, stats, setQuality, shake,
+  get quality() { return { mode: qMode, level: Q.id, scale: DPR, fps: stats.fps }; },
+  get shaking() { return trauma; },
   burst, ring, feed, marker, hurt, banner, pop,
   get width() { return W; }, get height() { return H; }
 };

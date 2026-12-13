@@ -64,19 +64,20 @@ function show(which) {
   for (const id of SCREENS) $(id).hidden = (id !== which);
   overlay.classList.remove('hide');
   document.body.classList.add('hideControls');
-  quitBtn.hidden = true;
+  quitBtn.hidden = true; $('mute').hidden = true;
   if (which !== 'scrBusy') backdrop();
 }
 function showGame() {
   overlay.classList.add('hide');
   document.body.classList.remove('hideControls');
-  quitBtn.hidden = false;
+  quitBtn.hidden = false; $('mute').hidden = false;
   quitBtn.textContent = online ? 'LOBBY' : 'MENU';
   Input.clear();
   Render.cam.dist = 9; Render.cam.pitch = 0.42;
   digCell = ''; digT = 0; buildT = 0; ghostT = 3;
   fightIn.fire = fightIn.fireE = fightIn.slamE = false;
   fireCd = slamCd = 0; myShots = []; fxQueue = []; flash.clear(); spectate = 0; overShown = false; overT = -1;
+  heard.clear();
   slot = 0;
   drawHotbar();
   Render.setHint(touchy ? 'HOLD SHOOT  ·  TAP SLAM  ·  PICK A PIECE UP TOP TO DIG AND BUILD'
@@ -149,13 +150,14 @@ function stepSolo(dt, edges) {
   world.edits.length = 0;
   for (const e of world.fx) playFx(e);
   world.fx.length = 0;
+  hearShots(world.bullets, -1);
   const foes = world.enemies.filter(e => !e.dead && !e.hidden).map(e => Object.assign({}, e, {
     maxHp: S.ENEMY[e.kind].hp, flash: e.flash > 0, burrow: e.burrow > 0, stun: e.stun > 0
   }));
   const wave = world.mode === 'coop' ? { n: world.wave, left: foes.length, next: world.waveT > 0 ? Math.ceil(world.waveT) : 0, score: world.score } : null;
   /* the run is over when you go down: a moment to see it, then the score */
   if (world.over) {
-    if (overT < 0) { overT = 0; Render.banner('RUN OVER', 3, 'WAVE ' + world.wave + '  \u00b7  ' + world.score + ' PTS'); }
+    if (overT < 0) { overT = 0; Render.banner('RUN OVER', 3, 'WAVE ' + world.wave + '  \u00b7  ' + world.score + ' PTS'); Sound.play('over'); }
     overT += dt;
     if (overT > 2.8 && world.result) showResults(world.result);
   }
@@ -215,11 +217,12 @@ Net.on('welcome', m => {
   }
   if (d.over && !overShown) {
     overShown = true;
-    if (d.mode === 'coop') Render.banner('RUN OVER', 3.5, 'WAVE ' + d.wave + '  \u00b7  ' + d.score + ' PTS');
+    if (d.mode === 'coop') { Render.banner('RUN OVER', 3.5, 'WAVE ' + d.wave + '  \u00b7  ' + d.score + ' PTS'); Sound.play('over'); }
     else {
       const left = d.players.filter(p => p.lives !== 0);
       const win = left.length !== 1 ? '' : left[0].id === Net.id ? 'YOU WIN' : ((roster[left[0].id] || {}).name || '?') + ' WINS';
       Render.banner('ROUND OVER', 3.5, win);
+      Sound.play(win === 'YOU WIN' ? 'win' : 'over');
     }
   }
   snaps.push(d);
@@ -262,6 +265,7 @@ function initPred(sp) {
 
 /* the server threw you: go flying now, from wherever you see yourself */
 function knock(e) {
+  Render.shake(0.25);
   if (!pred) return;
   pred.vx = e[2]; pred.vy = e[3]; pred.vz = e[4];
   pred.onGround = false; pred.stun = S.STUN;
@@ -419,6 +423,7 @@ function stepOnline(dt, edges) {
   stepShots(dt, players, foes);
   while (fxQueue.length && fxQueue[0].t <= renderTime + 0.001) playFx(fxQueue.shift().e);
 
+  hearShots(b.bullets, Net.id);
   const bullets = viewBullets(a, b, u).concat(myShots);
   const wave = latest.mode === 'coop' ? { n: latest.wave, left: latest.enemies.length, next: latest.waveT, score: latest.score } : null;
   return { view: { players, bullets, items: latest.items, enemies: foes, vents: b.vents }, me: pred ? me : null, bodies: players, foes, wave };
@@ -450,8 +455,45 @@ function nearMe(x, z) {
   const me = online ? pred : world && world.players[0];
   return me ? Math.hypot(me.x - x, me.z - z) : 0;
 }
+/* the camera feels a blast as much as it is close */
+function shakeNear(x, z, amount, reach) {
+  const d = nearMe(x, z);
+  if (d < reach) Render.shake(amount * (1 - d / reach));
+}
+
+/* Every shot makes its gun's sound once, where it was fired: the first
+   time it is seen, one sound for a whole fan of pellets. Online our own
+   are heard the moment we fire instead. */
+const heard = new Set();
+function hearShots(bullets, skip) {
+  let fresh = null;
+  for (const b of bullets) {
+    if (heard.has(b.id)) continue;
+    heard.add(b.id);
+    if (b.owner === skip) continue;
+    if (!fresh) fresh = new Map();
+    if (!fresh.has(b.owner)) fresh.set(b.owner, b);
+  }
+  if (fresh) for (const b of fresh.values()) Sound.play(b.g || 'shot', b.x, b.y, b.z);
+  if (heard.size > 800) { heard.clear(); for (const b of bullets) heard.add(b.id); }
+}
+
+/* the things that came up out of the holes keep making noises while they last */
+function ventNoise(vents, dt) {
+  for (const v of vents) {
+    if (nearMe(v.x, v.z) > 26) continue;
+    const r = Math.random() / dt;
+    if (v.kind === 'lava' && r < 4) Sound.play('blub', v.x, S.lavaLevel(v), v.z);
+    else if (v.kind === 'tentacle' && r < 0.9) Sound.play('squelch', v.x, v.top + 1, v.z);
+    else if (v.kind === 'portal' && r < 1.5) Sound.play('shimmer', v.x, v.top, v.z);
+    else if (v.kind === 'bath' && r < 1.2) Sound.play('blub', v.x, v.top, v.z);
+    else if (v.kind === 'palm' && r < 0.3) Sound.play('coo', v.x, v.top + 7, v.z);
+  }
+}
 
 function slamFx(x, y, z) {
+  Sound.play('slam', x, y, z);
+  shakeNear(x, z, 0.35, 10);
   Render.ring(x, y, z, DUST, 1.45);
   Render.burst(x, y + 0.4, z, matRGB(1), 14, 7, 0.22, 0.7, 6);
 }
@@ -464,13 +506,14 @@ function playFx(e) {
       if (!real) { Render.burst(x, y, z, [1, 1, 1], 3, 4, 0.08, 0.25, 1); return; }   /* just back: it bounces off */
       Render.burst(x, y, z, hexRGB(S.colorOf(who(id).color).body), 6, 5, 0.12, 0.4, 2);
       flash.set(id, 0.12);
-      if (id === me) Render.hurt(real);
-      else if (by === me) Render.marker(false);
+      if (id === me) { Render.hurt(real); Sound.play('hurt'); Sound.buzz(35); Render.shake(0.08 + real / 250); }
+      else { Sound.play('hit', x, y, z); if (by === me) Render.marker(false); }
       return;
     }
     case 'ko': {
       const id = e[1], killer = e[2], x = e[3], y = e[4], z = e[5];
       const v = who(id), vc = S.colorOf(v.color);
+      if (id === me) { Sound.play('down'); Sound.buzz(120); Render.shake(0.4); } else Sound.play('ko', x, y, z);
       Render.burst(x, y, z, hexRGB(vc.body), 26, 9, 0.24, 0.9, 4);
       Render.burst(x, y, z, hexRGB(vc.dark), 10, 7, 0.18, 0.8, 3);
       if (killer) {
@@ -487,19 +530,23 @@ function playFx(e) {
     case 'chip': {
       const m = e[4], x = e.length > 5 ? e[5] : e[1] + 0.5, y = e.length > 5 ? e[6] : e[2] + 0.5, z = e.length > 5 ? e[7] : e[3] + 0.5;
       Render.burst(x, y, z, matRGB(m), 4, 4, 0.1, 0.35, 1.5);
+      Sound.play('chip', x, y, z);
       return;
     }
     case 'break':
       Render.burst(e[1] + 0.5, e[2] + 0.5, e[3] + 0.5, matRGB(e[4]), 12, 5, 0.2, 0.6, 2);
+      Sound.play('break', e[1] + 0.5, e[2] + 0.5, e[3] + 0.5);
       return;
     case 'heal':
       Render.burst(e[2], e[3] + 0.3, e[4], PINK, 12, 3, 0.12, 0.7, 5);
+      Sound.play('heal', e[2], e[3], e[4]);
       if (e[1] === me) Render.banner('+ HEALED', 0.9);
       return;
 
     /* --- what lives down there --- */
     case 'eh':
       Render.burst(e[2], e[3], e[4], [0.9, 0.88, 0.82], 4, 4, 0.1, 0.3, 1.5);
+      Sound.play('eh', e[2], e[3], e[4]);
       if (e[5] === me) Render.marker(false);
       return;
     case 'ek': {
@@ -507,28 +554,36 @@ function playFx(e) {
       Render.burst(x, y, z, FOE_RGB[kind], 22, 8, 0.22, 0.85, 4);
       Render.burst(x, y, z, [0.16, 0.16, 0.18], 8, 6, 0.16, 0.7, 3);
       Render.pop(x, y + 0.8, z, '+' + pts, by === me ? '#b8860b' : '#6a6a70', 1.1);
-      if (by === me) Render.marker(true);
+      Sound.play('ek', x, y, z);
+      if (by === me) { Render.marker(true); Sound.play('coin'); }
       return;
     }
     case 'boom':
+      Sound.play('boom', e[1], e[2], e[3]);
+      shakeNear(e[1], e[3], 0.5, 18);
       Render.ring(e[1], e[2] - 0.3, e[3], DUST, 1.8);
       Render.burst(e[1], e[2], e[3], DIRT, e[4] || 16, 9, 0.24, 0.9, 6);
       return;
     case 'mole':
       Render.burst(e[1], e[2], e[3], DIRT, 10, 4, 0.18, 0.6, 3);
+      Sound.play('rumble', e[1], e[2], e[3]);
       if (nearMe(e[1], e[3]) < 24) { Render.banner('SOMETHING MOVED', 1.4, 'IN THE EARTH'); }
       return;
     case 'pop':
       Render.burst(e[1], e[2], e[3], DIRT, 16, 7, 0.22, 0.8, 7);
+      Sound.play('pop', e[1], e[2], e[3]);
       return;
     case 'spawn':
       Render.burst(e[1], e[2] + 0.5, e[3], [0.2, 0.2, 0.22], 10, 5, 0.18, 0.6, 5);
+      Sound.play('spawn', e[1], e[2], e[3]);
       return;
     case 'wave':
       Render.banner('WAVE ' + e[1], 2.2, e[1] === 1 ? 'HERE THEY COME' : 'HOLD ON');
+      Sound.play('wave');
       return;
     case 'clear':
       Render.banner('WAVE ' + e[1] + ' CLEARED', 2.4, '+250  \u00b7  BUILD UP BEFORE THE NEXT');
+      Sound.play('clear');
       return;
 
     /* --- what comes out of the ground --- */
@@ -536,6 +591,7 @@ function playFx(e) {
       const x = e[1] + 0.5, y = e[2] + 0.5, z = e[3] + 0.5, pid = e[4], item = e[5], name = S.itemName(item);
       Render.burst(x, y, z, GOLD, 22, 7, 0.18, 0.9, 5);
       Render.pop(x, y + 1, z, name, '#b8860b', 2.4, true);
+      Sound.play('chest', x, y, z);
       const gun = item < S.GUNS.length ? S.GUNS[item] : '';
       if (pid === me) Render.banner(gun ? 'GOT THE ' + name : 'YOU GOT ' + name, 2, gun ? GUN_TIP[gun] : 'IT SUITS YOU');
       const p = who(pid);
@@ -543,24 +599,26 @@ function playFx(e) {
       return;
     }
     case 'empty':
-      if (e[1] === me) Render.banner('EMPTY', 1.2, 'BACK TO THE PEA-SHOOTER');
+      if (e[1] === me) { Render.banner('EMPTY', 1.2, 'BACK TO THE PEA-SHOOTER'); Sound.play('empty'); }
       return;
     case 'vent': {
       const kind = S.VENTS[e[2]] || 'palm', x = e[3], z = e[4], top = e[5];
       Render.burst(x, top + 0.3, z, DIRT, 14, 6, 0.2, 0.8, 7);
       Render.pop(x, top + 2.2, z, VENT_SHOUT[kind], VENT_COL[kind], 3, true);
+      Sound.play('vent', x, top, z);
+      shakeNear(x, z, 0.3, 20);
       if (nearMe(x, z) < 34) Render.banner(VENT_SHOUT[kind], 1.8);
       return;
     }
     case 'grab':
-      if (e[1] === me) Render.banner('GRABBED', 0.9);
+      if (e[1] === me) { Render.banner('GRABBED', 0.9); Sound.play('grab'); Sound.buzz(60); }
       return;
     case 'top':
       Render.burst(e[2], e[3] + 0.5, e[4], hexRGB('#38e2e2'), 14, 5, 0.14, 0.8, 3);
-      if (e[1] === me) Render.banner('TOPSIDE', 1.2);
+      if (e[1] === me) { Render.banner('TOPSIDE', 1.2); Sound.play('whoosh'); } else Sound.play('whoosh', e[2], e[3], e[4]);
       return;
     case 'bath':
-      if (e[1] === me) Render.banner('+ HOT SPRING', 0.8);
+      if (e[1] === me) { Render.banner('+ HOT SPRING', 0.8); Sound.play('bath'); }
       return;
   }
 }
@@ -582,6 +640,7 @@ function selectSlot(k) {
   fightIn.fire = false;
   drawHotbar();
   if (phase === 'play') {
+    Sound.play('click');
     Render.setHint(slot === 0 ? (touchy ? 'SHOOT  ·  SLAM' : 'LEFT SHOOTS  ·  RIGHT SLAMS')
       : (touchy ? 'DIG  ·  BUILD ' : 'LEFT DIGS  ·  RIGHT BUILDS ') + S.PIECES[slot - 1].label, 2);
   }
@@ -611,7 +670,10 @@ function planFor(me, hit, bodies) {
   return claim.length ? { kind, a, dir, claim } : null;
 }
 
+/* softer ground is higher and brighter; deep stone is low */
+const digPitch = m => 1.2 - (S.MAT[m] ? S.MAT[m].dig : 0.4) * 0.8;
 function doDig(x, y, z) {
+  Sound.play('dig', x + 0.5, y + 0.5, z + 0.5, { k: digPitch(S.voxAt(world, x, y, z)) });
   if (!online) { S.dig(world, world.players[0], x, y, z); return; }
   /* show it now; the server agrees, or sends back what is really there */
   if (!pred || !S.dig(world, pred, x, y, z)) return;
@@ -626,14 +688,16 @@ function doBuild(me, plan, bodies) {
   const have = inHand(me), need = plan.claim.length;
   if (have < need) {
     Render.setHint(have ? 'THAT NEEDS ' + need + ' BLOCKS — YOU HAVE ' + have : 'NO BLOCKS LEFT — DIG SOME', 2);
+    Sound.play('empty');
     return;
   }
   ghostT = 1;
   const a = plan.a;
-  if (!online) { S.build(world, world.players[0], plan.kind, a[0], a[1], a[2], plan.dir, plan.claim, bodies); return; }
+  const placed = r => { if (r.length < plan.claim.length) Sound.play('build', a[0] + 0.5, a[1] + 0.5, a[2] + 0.5); };
+  if (!online) { placed(S.build(world, world.players[0], plan.kind, a[0], a[1], a[2], plan.dir, plan.claim, bodies)); return; }
   if (!pred) return;
   pred.inv = have;
-  S.build(world, pred, plan.kind, a[0], a[1], a[2], plan.dir, plan.claim, bodies);
+  placed(S.build(world, pred, plan.kind, a[0], a[1], a[2], plan.dir, plan.claim, bodies));
   world.edits.length = 0;
   const s = ++seq;
   pending.push({ s, d: -need });
@@ -692,6 +756,7 @@ function fight(dt, me, bodies, foes, edges) {
       myShots.push({ x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, life: b.life, g: b.g,
                      spd: Math.hypot(b.vx, b.vy, b.vz) || 1, pierce: b.pierce, bounce: b.bounce });
     fireCd = Math.max(fireCd, -0.05) + (gun ? S.GUN[gun].cd : S.FIRE_INT);
+    Sound.play(gun || 'shot');
     faceLocal(aim);
   }
   if (edges.act2 && slamCd <= 0.15) {
@@ -711,7 +776,7 @@ function fight(dt, me, bodies, foes, edges) {
 function tools(dt, me, bodies, foes, edges) {
   if (edges.slot >= 0) selectSlot(edges.slot);
   if (edges.cycle) selectSlot(slot + edges.cycle);
-  if (edges.swap) selectSlot(slot ? 0 : lastPiece);
+  for (let i = 0; i < edges.swap; i++) selectSlot(slot ? 0 : lastPiece);
   fightIn.fire = false;
   if (!me || downOf(me)) {
     digT = 0; digCell = '';
@@ -732,8 +797,9 @@ function tools(dt, me, bodies, foes, edges) {
       const key = hit.x + ',' + hit.y + ',' + hit.z;
       if (key !== digCell) { digCell = key; digT = 0; }
       digT += dt;
-      const need = S.MAT[S.voxAt(world, hit.x, hit.y, hit.z)].dig;
+      const m = S.voxAt(world, hit.x, hit.y, hit.z), need = S.MAT[m].dig;
       target.p = Math.min(1, digT / need);
+      Sound.play('scrape', hit.x + 0.5, hit.y + 0.5, hit.z + 0.5, { k: digPitch(m) });
       if (digT >= need) { doDig(hit.x, hit.y, hit.z); digT = 0; digCell = ''; target = null; }
     } else { digT = 0; digCell = ''; }
   } else { digT = 0; digCell = ''; }
@@ -887,12 +953,20 @@ function loop(now) {
   let frame = null, marks = { target: null, ghost: null }, view = null;
   if (phase === 'play') {
     applyLook(dt);
+    /* a jump makes a sound only if there was a jump to be had */
+    const jb = online ? pred : world && world.players[0];
+    if (edges.jump && jb && !(jb.downT > 0) && (jb.onGround || jb.jumps > 0)) Sound.play('jump', null, 0, 0, { double: !jb.onGround });
     frame = online ? stepOnline(dt, edges) : stepSolo(dt, edges);
     marks = lastMarks = tools(dt, frame.me, frame.bodies, frame.foes || [], edges);
     drawInv(inHand(frame.me));
     for (const [id, t] of flash) { if (t - dt <= 0) flash.delete(id); else flash.set(id, t - dt); }
     view = watching(frame);
     lastView = frame.view; lastWave = frame.wave;
+    /* the ears go where the eyes are */
+    const ear = (view && view.focus) || frame.me;
+    if (ear) Sound.listen(ear.x, ear.y + 1, ear.z, Render.cam.yaw);
+    if (frame.me && !downOf(frame.me) && frame.me.hp > 0 && frame.me.hp <= 30) Sound.play('heart');
+    ventNoise(frame.view.vents || [], dt);
   } else {
     Input.takeLook();
     Render.look(dt * 0.06, 0, 0);            /* a slow turn round the arena behind the menus */
@@ -958,6 +1032,33 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
   };
   $('bOverMenu').onclick = () => { phase = 'name'; show('scrName'); };
 
+  /* sound on or off: on the first screen, the pill beside MENU, or M */
+  const drawSound = () => {
+    $('bSound').textContent = 'SOUND: ' + (Sound.on ? 'ON' : 'OFF');
+    $('mute').classList.toggle('off', !Sound.on);
+  };
+  const toggleSound = () => { Sound.toggle(); drawSound(); if (Sound.on) Sound.play('click'); };
+  $('bSound').onclick = toggleSound;
+  $('mute').onclick = toggleSound;
+  addEventListener('keydown', e => { if (e.target.tagName !== 'INPUT' && !e.repeat && e.key.toLowerCase() === 'm') toggleSound(); });
+  drawSound();
+
+  /* how hard to push the graphics: AUTO finds its own level */
+  const QMODES = ['auto', 'high', 'low'];
+  let qmode = QMODES.indexOf(Net.store.get('bb.quality')) >= 0 ? Net.store.get('bb.quality') : 'auto';
+  const drawQuality = () => { $('bQuality').textContent = 'GRAPHICS: ' + qmode.toUpperCase(); };
+  $('bQuality').onclick = () => {
+    qmode = QMODES[(QMODES.indexOf(qmode) + 1) % QMODES.length];
+    Net.store.set('bb.quality', qmode);
+    Render.setQuality(qmode);
+    drawQuality();
+  };
+  Render.setQuality(qmode);
+  drawQuality();
+
+  /* a tick for every button in the menus */
+  overlay.addEventListener('pointerdown', e => { if (e.target.closest('button')) Sound.play('click'); });
+
   /* alone: the waves, or the dummies */
   const drawSoloMode = () => {
     $('bSoloCoop').classList.toggle('sel', soloMode === 'coop');
@@ -994,7 +1095,7 @@ window.HANKY = {
   get world() { return world; }, get pred() { return pred; }, get phase() { return phase; },
   get snaps() { return snaps.length; }, get pending() { return pending.length; },
   get slot() { return slot; }, get marks() { return lastMarks; }, get shots() { return myShots.length; },
-  get fight() { return fightIn; }, get view() { return lastView; }, get solo() { return soloMode; }, get wave() { return lastWave; }, Render
+  get fight() { return fightIn; }, get view() { return lastView; }, get solo() { return soloMode; }, get wave() { return lastWave; }, Sound, Render
 };
 
 /* Which build is actually cached, so a stale copy is visible rather than

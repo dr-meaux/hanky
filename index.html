@@ -48,6 +48,7 @@
   <div id="inv"><b id="invN">30</b><span>BLOCKS</span></div>
 </div>
 <button id="quit" class="pill" hidden>LOBBY</button>
+<button id="mute" class="pill" hidden aria-label="Sound on or off">&#9834;</button>
 <div id="netInfo" hidden></div>
 
 <div id="overlay">
@@ -67,8 +68,9 @@
         <button id="bSolo" class="go">PLAY</button>
         <button id="bJoin" class="ghost">JOIN LOBBY</button>
       </div>
+      <div class="modes settings"><button id="bSound">SOUND: ON</button><button id="bQuality">GRAPHICS: AUTO</button></div>
       <p class="note">Playing alone works offline. Multiplayer needs a HANKY server — open the game from the server itself and the address fills in on its own.</p>
-      <p class="keys">WASD move &middot; mouse look &middot; space jump, twice<br>left click shoot / dig &middot; right click slam / build<br>Q fight &harr; build &middot; wheel or 1&ndash;5 pick &middot; Z/X zoom</p>
+      <p class="keys">WASD move &middot; mouse look &middot; space jump, twice<br>left click shoot / dig &middot; right click slam / build<br>Q fight &harr; build &middot; wheel or 1&ndash;5 pick &middot; Z/X zoom &middot; M sound</p>
       <p class="keys" id="buildTag"></p>
     </section>
 
@@ -112,6 +114,7 @@
 <script src="game/render.js"></script>
 <script src="game/input.js"></script>
 <script src="game/net.js"></script>
+<script src="game/sound.js"></script>
 <script src="game/main.js"></script>
 </body>
 </html>
