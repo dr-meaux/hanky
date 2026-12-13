@@ -9,9 +9,11 @@
 'use strict';
 
 /* mx: right is +1. my: forward (away from the camera) is +1.
-   dig and build are held; build also has an edge, so a quick tap builds. */
-const state = { mx: 0, my: 0, jump: false, dig: false, build: false, keyYaw: 0, keyPitch: 0 };
-const edge = { jump: false, build: false, slot: -1, cycle: 0 };
+   act1 and act2 are the two hands: with FIGHT picked they shoot and slam,
+   with a building piece picked they dig and build. Both are held, and both
+   have an edge, so a quick tap is never lost. */
+const state = { mx: 0, my: 0, jump: false, act1: false, act2: false, keyYaw: 0, keyPitch: 0 };
+const edge = { jump: false, act1: false, act2: false, slot: -1, cycle: 0, swap: false };
 const lookAcc = { dx: 0, dy: 0, zoom: 0 };
 const keys = new Set();
 let stickX = 0, stickY = 0;
@@ -19,8 +21,8 @@ let stickX = 0, stickY = 0;
 function press(key) { if (!state[key]) edge[key] = true; state[key] = true; }
 function release(key) { state[key] = false; }
 function takeEdges() {
-  const e = { jump: edge.jump, build: edge.build, slot: edge.slot, cycle: edge.cycle };
-  edge.jump = edge.build = false; edge.slot = -1; edge.cycle = 0;
+  const e = { jump: edge.jump, act1: edge.act1, act2: edge.act2, slot: edge.slot, cycle: edge.cycle, swap: edge.swap };
+  edge.jump = edge.act1 = edge.act2 = edge.swap = false; edge.slot = -1; edge.cycle = 0;
   return e;
 }
 function takeLook() { const l = { dx: lookAcc.dx, dy: lookAcc.dy, zoom: lookAcc.zoom }; lookAcc.dx = lookAcc.dy = lookAcc.zoom = 0; return l; }
@@ -35,25 +37,26 @@ function axes() {
   state.keyPitch = (keys.has('arrowup') ? 1 : 0) - (keys.has('arrowdown') ? 1 : 0);
 }
 
-let held = { mouseDig: false, keyDig: false, touchDig: false, mouseBuild: false, keyBuild: false, touchBuild: false };
+let held = { mouse1: false, key1: false, touch1: false, mouse2: false, key2: false, touch2: false };
 function sync() {
-  state.dig = held.mouseDig || held.keyDig || held.touchDig;
-  const b = held.mouseBuild || held.keyBuild || held.touchBuild;
-  if (b && !state.build) edge.build = true;
-  state.build = b;
+  const a = held.mouse1 || held.key1 || held.touch1, b = held.mouse2 || held.key2 || held.touch2;
+  if (a && !state.act1) edge.act1 = true;
+  if (b && !state.act2) edge.act2 = true;
+  state.act1 = a; state.act2 = b;
 }
 
 function clear() {
   keys.clear(); stickX = stickY = 0; axes();
   state.jump = false; edge.jump = false;
   for (const k in held) held[k] = false;
-  state.dig = state.build = false; edge.build = false;
+  state.act1 = state.act2 = false; edge.act1 = edge.act2 = false;
   lookAcc.dx = lookAcc.dy = lookAcc.zoom = 0;
 }
 
 /* With a mouse the game takes the pointer, the way every block game does:
-   moving the mouse looks, the left button digs, the right one builds. A
-   click on the game takes it; Esc gives it back. */
+   moving the mouse looks, the left button is the first hand (shoot, or
+   dig), the right one the second (slam, or build). A click on the game
+   takes it; Esc gives it back. */
 const locked = () => !!document.pointerLockElement;
 function lock() { try { const r = document.body.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
 function unlock() { if (locked()) try { document.exitPointerLock(); } catch (e) {} }
@@ -88,8 +91,8 @@ function attach() {
   stickZone.addEventListener('touchend', stickEnd); stickZone.addEventListener('touchcancel', stickEnd);
 
   /* ---- right thumb: drag to swing the camera round. A thumb that lands on
-     DIG or BUILD keeps steering the camera as it slides, so you can hold a
-     dig and sweep along a wall without lifting it ---- */
+     either action button keeps steering the camera as it slides, so you can
+     hold fire, or a dig, and sweep the crosshair without lifting it ---- */
   const looks = new Map();                       /* touch id -> last x, y */
   const lookStart = t => looks.set(t.identifier, { x: t.clientX, y: t.clientY });
   const lookMove = e => {
@@ -108,12 +111,12 @@ function attach() {
   const onZone = e => e.target === stickZone || e.target === lookZone;
   addEventListener('mousedown', e => {
     if (locked()) {
-      if (e.button === 0) held.mouseDig = true;
-      if (e.button === 2) held.mouseBuild = true;
+      if (e.button === 0) held.mouse1 = true;
+      if (e.button === 2) held.mouse2 = true;
       sync(); return;
     }
     if (!onZone(e)) return;
-    if (e.button === 2) { held.mouseBuild = true; sync(); return; }
+    if (e.button === 2) { held.mouse2 = true; sync(); return; }
     md = true; moved = 0; mx0 = e.clientX; my0 = e.clientY;
   });
   addEventListener('mousemove', e => {
@@ -123,15 +126,15 @@ function attach() {
     lookAcc.dx += e.clientX - mx0; lookAcc.dy += e.clientY - my0; mx0 = e.clientX; my0 = e.clientY;
   });
   addEventListener('mouseup', e => {
-    if (e.button === 0) { held.mouseDig = false; if (md && moved < 5 && !locked()) lock(); md = false; }
-    if (e.button === 2) held.mouseBuild = false;
+    if (e.button === 0) { held.mouse1 = false; if (md && moved < 5 && !locked()) lock(); md = false; }
+    if (e.button === 2) held.mouse2 = false;
     sync();
   });
   document.addEventListener('pointerlockchange', () => {
-    if (!locked()) { held.mouseDig = held.mouseBuild = false; sync(); }
+    if (!locked()) { held.mouse1 = held.mouse2 = false; sync(); }
   });
   addEventListener('contextmenu', e => { if (locked() || onZone(e)) e.preventDefault(); });
-  /* the wheel picks what to build, as in every block game; Z and X zoom */
+  /* the wheel goes along the hotbar, as in every block game; Z and X zoom */
   addEventListener('wheel', e => {
     if (!locked() && !onZone(e)) return;
     if (e.deltaY) edge.cycle += Math.sign(e.deltaY);
@@ -153,11 +156,12 @@ function attach() {
     addEventListener('mouseup', () => { if (el.classList.contains('on')) off(); });
   };
   button('bJump', () => press('jump'), () => release('jump'), false);
-  button('bDig', () => { held.touchDig = true; sync(); }, () => { held.touchDig = false; sync(); }, true);
-  button('bBuild', () => { held.touchBuild = true; sync(); }, () => { held.touchBuild = false; sync(); }, true);
+  button('bAct1', () => { held.touch1 = true; sync(); }, () => { held.touch1 = false; sync(); }, true);
+  button('bAct2', () => { held.touch2 = true; sync(); }, () => { held.touch2 = false; sync(); }, true);
 
-  /* ---- keyboard: WASD walks, the arrows look, space jumps, F digs, R
-     builds, 1 to 4 pick a piece, Z and X zoom ---- */
+  /* ---- keyboard: WASD walks, the arrows look, space jumps, F and R are
+     the two hands, 1 to 5 pick from the hotbar, Q swaps between fighting
+     and the last thing you built with, Z and X zoom ---- */
   const WATCH = new Set(['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown']);
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
@@ -165,9 +169,10 @@ function attach() {
     if (WATCH.has(k)) { keys.add(k); axes(); if (k.startsWith('arrow')) e.preventDefault(); }
     if (k === ' ' && !e.repeat) { press('jump'); e.preventDefault(); }
     if (e.repeat) return;
-    if (k === 'f') { held.keyDig = true; sync(); }
-    if (k === 'r') { held.keyBuild = true; sync(); }
-    if (k >= '1' && k <= '4') edge.slot = k.charCodeAt(0) - 49;
+    if (k === 'f') { held.key1 = true; sync(); }
+    if (k === 'r') { held.key2 = true; sync(); }
+    if (k >= '1' && k <= '5') edge.slot = k.charCodeAt(0) - 49;
+    if (k === 'q') edge.swap = true;
     if (k === 'z') lookAcc.zoom -= 1;
     if (k === 'x') lookAcc.zoom += 1;
   });
@@ -175,8 +180,8 @@ function attach() {
     const k = e.key.toLowerCase();
     if (WATCH.has(k)) { keys.delete(k); axes(); }
     if (k === ' ') release('jump');
-    if (k === 'f') { held.keyDig = false; sync(); }
-    if (k === 'r') { held.keyBuild = false; sync(); }
+    if (k === 'f') { held.key1 = false; sync(); }
+    if (k === 'r') { held.key2 = false; sync(); }
   });
   addEventListener('blur', clear);
 }

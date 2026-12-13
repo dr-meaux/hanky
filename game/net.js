@@ -65,17 +65,20 @@ function disconnect() { if (ws) { ws.onclose = null; try { ws.close(); } catch (
 function connected() { return !!ws && ws.readyState === 1; }
 function send(o) { if (connected()) ws.send(JSON.stringify(o)); }
 
-/* The move goes out already turned into the world's own axes — the camera
-   is yours alone, so the server never needs to know which way you look.
-   Held buttons and fresh presses go as two small bitfields. */
-function sendInput(move, held, edges) {
+/* The move goes out already turned into the world's own axes, and the aim
+   as a direction from your visor to whatever the crosshair is on — the
+   camera is yours alone, so the server never needs to know where it is.
+   Held buttons and fresh presses go as two small bitfields:
+   1 jump, 2 fire, and (presses only) 4 slam. */
+function sendInput(move, held, edges, aim) {
   if (!connected()) return;
   send({
     t: 'i',
     x: Math.round(move.x * 100) / 100,
     z: Math.round(move.z * 100) / 100,
-    f: held.jump ? 1 : 0,
-    e: edges.jump ? 1 : 0
+    a: aim ? [Math.round(aim[0] * 1000), Math.round(aim[1] * 1000), Math.round(aim[2] * 1000)] : undefined,
+    f: (held.jump ? 1 : 0) | (held.fire ? 2 : 0),
+    e: (edges.jump ? 1 : 0) | (edges.fire ? 2 : 0) | (edges.slam ? 4 : 0)
   });
   const now = performance.now();
   if (now - lastPing > 2000) { lastPing = now; send({ t: 'p', ts: now }); }

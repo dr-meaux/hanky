@@ -97,8 +97,13 @@ function sendBegin(room, to) {
   }
 }
 
-/* in a free-roam arena anyone who readies up walks straight in */
+/* In a free-roam arena anyone who readies up walks straight in. A versus
+   round is closed once it starts: you wait for the next one. */
 function dropIn(room, p) {
+  if (room.mode === 'vs') {
+    send(p, { t: 'wait', msg: 'A versus round is on. Stay ready and you are in the next one.' });
+    return;
+  }
   p.playing = true;
   Sim.addPlayer(room.world, { id: p.id, name: p.name, color: p.color });
   sendBegin(room, [p]);
@@ -141,15 +146,19 @@ function cleanName(s) {
 
 /* ---------------- match flow ---------------- */
 
-function startMatch(room) {
+function startMatch(room, by) {
   if (room.state === 'playing') return;
   const roster = room.players.filter(p => p.ready || p.host);
   if (!roster.length) return;
+  if (room.mode === 'vs' && roster.length < 2)
+    return send(by, { t: 'err', msg: 'Versus needs two blocks. Get someone to ready up, or pick FREE.' });
   const w = Sim.createWorld({ mode: room.mode });
+  w.started = roster.length;
   room.world = w;
   room.state = 'playing';
   room.tick = 0;
   room.acc = 0;
+  room.overAt = 0;
   for (const p of room.players) {
     p.playing = roster.includes(p);
     if (p.playing) Sim.addPlayer(w, { id: p.id, name: p.name, color: p.color });
@@ -160,14 +169,19 @@ function startMatch(room) {
   room.timer = setInterval(() => tick(room), TICK_MS);
 }
 
-function endMatch(room) {
+function endMatch(room, result) {
   if (room.timer) { clearInterval(room.timer); room.timer = null; }
   room.state = 'lobby';
   room.world = null;
-  for (const p of room.players) { p.ready = false; p.playing = false; }
-  broadcast(room, { t: 'end' });
+  /* whoever played readies up again; whoever sat this one out waiting stays ready */
+  for (const p of room.players) { if (p.playing) p.ready = false; p.playing = false; }
+  broadcast(room, result ? { t: 'end', result } : { t: 'end' });
   pushLobby(room);
 }
+
+/* the round is decided: a few seconds to see the last knockout land, then
+   everyone back to the lobby with the standings */
+const OVER_MS = 3500;
 
 function tick(room) {
   const w = room.world;
@@ -184,11 +198,17 @@ function tick(room) {
   if (guard <= 0) room.acc = 0;
 
   /* blocks that changed since the last snapshot ride along with it, once */
+  /* and what happened — hits, knockouts, slams — likewise, once */
   if (++room.tick % SNAP_EVERY === 0) {
     broadcast(room, { t: 's', d: Sim.encode(w) });
     w.edits.length = 0;
+    w.fx.length = 0;
   }
   room.touched = now;
+  if (w.over) {
+    if (!room.overAt) room.overAt = now;
+    else if (now - room.overAt >= OVER_MS) endMatch(room, w.result);
+  }
 }
 
 function dropRoom(room) {
@@ -220,8 +240,8 @@ wss.on('connection', ws => {
       p.room = room;
       room.players.push(p);
       send(p, { t: 'welcome', id: p.id, room: room.code, colors: Sim.COLORS, max: MAX_PLAYERS });
-      /* latecomers drop straight into an open arena */
-      if (room.state === 'playing' && room.world) dropIn(room, p);
+      /* latecomers drop straight into an open arena (a versus round waits) */
+      if (room.state === 'playing' && room.world && room.mode !== 'vs') dropIn(room, p);
       pushLobby(room);
       return;
     }
@@ -238,7 +258,15 @@ wss.on('connection', ws => {
         sp.in.mx = Math.max(-1, Math.min(1, Number(m.x) || 0));
         sp.in.mz = Math.max(-1, Math.min(1, Number(m.z) || 0));
         sp.in.jump = !!(m.f & 1);
+        sp.in.fire = !!(m.f & 2);
         if (m.e & 1) sp.pj = true;
+        if (m.e & 2) sp.pf = true;
+        if (m.e & 4) sp.ps = true;
+        /* where you aim, as a direction: any length, the sim makes it one */
+        if (Array.isArray(m.a) && m.a.length === 3) {
+          const a = m.a.map(v => Number(v));
+          if (a.every(v => Number.isFinite(v) && Math.abs(v) <= 1e4)) { sp.in.ax = a[0]; sp.in.ay = a[1]; sp.in.az = a[2]; }
+        }
         return;
       }
       case 'd': {                                  /* dig one block */
@@ -276,7 +304,12 @@ wss.on('connection', ws => {
         if (p.ready && !p.playing && room.state === 'playing' && room.world) dropIn(room, p);
         pushLobby(room); return;
       }
-      case 'start': { if (p.host) startMatch(room); return; }
+      case 'start': { if (p.host) startMatch(room, p); return; }
+      case 'mode': {
+        if (!p.host || room.state === 'playing') return;
+        if (m.v !== 'free' && m.v !== 'vs') return;
+        room.mode = m.v; pushLobby(room); return;
+      }
       case 'leave': {
         if (room.world) Sim.removePlayer(room.world, p.id);
         p.playing = false; p.ready = false;

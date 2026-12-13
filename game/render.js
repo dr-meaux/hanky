@@ -340,22 +340,89 @@ function smoothY(p, dt) {
   return p.y + e.off;
 }
 
-/* ---------------- drawing ---------------- */
+/* ---------------- bits that fly ---------------- */
 
+/* Chips of stone, sparks, dust: little cubes thrown out of a point, that
+   fall, tumble a bit and shrink away. Capped, so a big fight costs the same
+   as a small one. */
+const parts = [];
+const PARTS_MAX = 360;
+function burst(x, y, z, rgb, n, speed, size, life, up) {
+  for (let i = 0; i < n; i++) {
+    if (parts.length >= PARTS_MAX) parts.shift();
+    const a = Math.random() * Math.PI * 2, e = Math.random() * 2 - 1, r = Math.sqrt(1 - e * e);
+    const v = speed * (0.35 + Math.random() * 0.65);
+    const l = life * (0.6 + Math.random() * 0.6);
+    parts.push({
+      x, y, z, vx: Math.cos(a) * r * v, vy: e * v + (up || 0), vz: Math.sin(a) * r * v,
+      s: size * (0.6 + Math.random() * 0.6), t: l, max: l, yaw: Math.random() * 6, rgb
+    });
+  }
+}
+/* a flat ring of dust running out along the ground, for a slam */
+function ring(x, y, z, rgb, radius) {
+  const n = 22;
+  for (let i = 0; i < n; i++) {
+    if (parts.length >= PARTS_MAX) parts.shift();
+    const a = i / n * Math.PI * 2 + Math.random() * 0.2, v = radius * 3.2 * (0.8 + Math.random() * 0.4);
+    parts.push({ x, y: y + 0.15, z, vx: Math.cos(a) * v, vy: 2 + Math.random() * 2, vz: Math.sin(a) * v,
+                 s: 0.22 + Math.random() * 0.12, t: 0.45, max: 0.45, yaw: a, rgb });
+  }
+}
+function stepParts(dt) {
+  let j = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const q = parts[i];
+    q.t -= dt;
+    if (q.t <= 0) continue;
+    q.vy -= 22 * dt;
+    q.vx *= 1 - Math.min(1, dt * 2.5); q.vz *= 1 - Math.min(1, dt * 2.5);
+    q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+    /* settle on the ground rather than sink through it */
+    if (world && S.solidAt(world, Math.floor(q.x), Math.floor(q.y), Math.floor(q.z))) {
+      q.y = Math.floor(q.y) + 1; q.vy = 0; q.vx *= 0.5; q.vz *= 0.5;
+    }
+    q.yaw += dt * 4;
+    parts[j++] = q;
+  }
+  parts.length = j;
+}
+
+/* the heads-up bits that come and go: who knocked out whom, a tick on the
+   crosshair when a shot lands, red at the edges when one lands on you */
 let hint = '', hintT = 0;
 function setHint(text, secs) { hint = text; hintT = secs; }
+const feedList = [];
+function feed(parts, secs) {
+  feedList.push({ parts, t: secs || 4.5 });
+  if (feedList.length > 4) feedList.shift();
+}
+let markT = 0, markKo = false, hurtT = 0, bannerText = '', bannerT = 0, bannerSub = '';
+function marker(ko) { markT = ko ? 0.35 : 0.16; markKo = !!ko; }
+function hurt(amount) { hurtT = Math.min(0.6, hurtT + 0.12 + amount / 100); }
+function banner(text, secs, sub) { bannerText = text; bannerT = secs; bannerSub = sub || ''; }
+
+const isDown = p => (p.down | 0) !== 0 || p.downT > 0;
+const isProt = p => p.prot || p.protT > 0;
+
+/* ---------------- drawing ---------------- */
+
+let clock = 0;
 
 function frame(v, o) {
   const dt = o.dt, me = o.me;
   if (!gl || !world) return;
   remesh(6);
+  clock += dt;
+  stepParts(dt);
 
   /* everyone's height once a frame; only your own block needs the step eased */
   const ys = new Map();
   for (const p of v.players) ys.set(p.id, me && p.id === me.id ? smoothY(p, dt) : p.y);
 
-  const focus = me || v.players[0];
-  if (focus) placeCamera({ x: focus.x, y: ys.get(focus.id), z: focus.z }, dt, !!me);
+  /* out of a round, you watch someone who is still in it */
+  const focus = o.focus || me || v.players[0];
+  if (focus) placeCamera({ x: focus.x, y: ys.get(focus.id), z: focus.z }, dt, !!me && !o.focus && !isDown(me));
   else placeCamera({ x: S.SX / 2, y: S.SURFACE + 0.5, z: S.SZ / 2 }, dt, false);
 
   /* 62 degrees tall suits a landscape screen; held upright that leaves a
@@ -385,11 +452,15 @@ function frame(v, o) {
   }
   stats.chunks = chunks.size; stats.drawn = drawn; stats.verts = verts;
 
-  /* the blocks: a body in your colour and a visor on the front, like 2D */
+  /* the blocks: a body in your colour and a visor on the front, like 2D.
+     Knocked out, you are not there; just back, you blink; hit, you flash. */
   bindVerts(cubeBuf);
   for (const p of v.players) {
+    if (isDown(p)) continue;
+    if (isProt(p) && (clock * 10 | 0) % 2) continue;
     const y = ys.get(p.id);
-    const col = rgbOf(S.colorOf(p.color).body);
+    const fl = o.flash && o.flash.get(p.id) > 0;
+    const col = rgbOf(fl ? S.colorOf(p.color).hurt : S.colorOf(p.color).body);
     boxModel(MODEL, p.x, y, p.z, p.yaw, S.PW, S.PH, S.PW, 0, 0, 0);
     gl.uniformMatrix4fv(L.uModel, false, MODEL);
     gl.uniform3f(L.uTint, col[0], col[1], col[2]);
@@ -400,6 +471,45 @@ function frame(v, o) {
     gl.drawArrays(gl.TRIANGLES, 0, 36);
   }
 
+  /* shots: a dark pellet with a short tail fading behind it */
+  if (o.bullets) {
+    for (const b of o.bullets) {
+      const sp = Math.hypot(b.vx, b.vy, b.vz) || 1, ux = b.vx / sp, uy = b.vy / sp, uz = b.vz / sp;
+      for (let k = 0; k < 3; k++) {
+        const s = 0.17 - k * 0.04, back = k * 0.22;
+        boxModel(MODEL, b.x - ux * back, b.y - uy * back - s / 2, b.z - uz * back, 0, s, s, s, 0, 0, 0);
+        gl.uniformMatrix4fv(L.uModel, false, MODEL);
+        const g = 0.08 + k * 0.22;
+        gl.uniform3f(L.uTint, g, g, g + 0.01);
+        gl.drawArrays(gl.TRIANGLES, 0, 36);
+      }
+    }
+  }
+
+  /* hearts lying about: pink, turning, bobbing, hard to miss */
+  if (o.items) {
+    for (const it of o.items) {
+      const bob = 0.18 + Math.sin(clock * 3 + it.id) * 0.12;
+      boxModel(MODEL, it.x, it.y + bob, it.z, clock * 1.6 + it.id, 0.46, 0.46, 0.46, 0, 0, 0);
+      gl.uniformMatrix4fv(L.uModel, false, MODEL);
+      gl.uniform3f(L.uTint, 0xf0 / 255, 0x6a / 255, 0x8a / 255);
+      gl.drawArrays(gl.TRIANGLES, 0, 36);
+      boxModel(MODEL, it.x, it.y + bob + 0.12, it.z, clock * 1.6 + it.id, 0.2, 0.22, 0.48, 0, 0, 0);
+      gl.uniformMatrix4fv(L.uModel, false, MODEL);
+      gl.uniform3f(L.uTint, 1, 1, 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 36);
+    }
+  }
+
+  /* chips, sparks and dust, shrinking as they go */
+  for (const q of parts) {
+    const s = q.s * Math.min(1, q.t / q.max * 1.6);
+    boxModel(MODEL, q.x, q.y - s / 2, q.z, q.yaw, s, s, s, 0, 0, 0);
+    gl.uniformMatrix4fv(L.uModel, false, MODEL);
+    gl.uniform3f(L.uTint, q.rgb[0], q.rgb[1], q.rgb[2]);
+    gl.drawArrays(gl.TRIANGLES, 0, 36);
+  }
+
   /* a soft square on whatever is underneath each block: without it you
      cannot tell in 3D where you are going to land */
   gl.enable(gl.BLEND);
@@ -407,6 +517,7 @@ function frame(v, o) {
   bindVerts(quadBuf);
   gl.uniform3f(L.uTint, 0, 0, 0);
   for (const p of v.players) {
+    if (isDown(p)) continue;
     const hit = S.raycast(world, p.x, p.y + 0.05, p.z, 0, -1, 0, 40);
     if (!hit) continue;
     const gy = hit.y + 1, h = Math.max(0, p.y - gy), s = 0.95 * Math.max(0.35, 1 - h / 12);
@@ -447,47 +558,142 @@ function frame(v, o) {
   drawHud(v, o, ys, dt);
 }
 
+const FONT = '"Courier New",monospace';
+function shadowText(t, x, y, col) {
+  hx.fillStyle = 'rgba(255,255,255,.6)'; hx.fillText(t, x + 1, y + 1);
+  hx.fillStyle = col || '#141416'; hx.fillText(t, x, y);
+}
+
 function drawHud(v, o, ys, dt) {
   hx.clearRect(0, 0, W, H);
+  const me = o.me, safeTop = o.safeTop || 0;
+
+  /* red at the edges: a flash when you are hit, a slow pulse when you are low */
+  hurtT = Math.max(0, hurtT - dt);
+  const low = me && !isDown(me) && me.hp > 0 && me.hp <= 30 ? 0.18 + 0.1 * Math.sin(clock * 6) : 0;
+  const red = Math.max(low, hurtT * 0.9);
+  if (red > 0.01) {
+    const g = hx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+    g.addColorStop(0, 'rgba(232,23,42,0)');
+    g.addColorStop(1, 'rgba(232,23,42,' + Math.min(0.45, red).toFixed(3) + ')');
+    hx.fillStyle = g; hx.fillRect(0, 0, W, H);
+  }
+
+  /* everyone else: a name, and a bar once they are hurt */
   hx.textAlign = 'center';
-  hx.font = 'bold 11px "Courier New",monospace';
+  hx.font = 'bold 11px ' + FONT;
   for (const p of v.players) {
-    if (o.me && p.id === o.me.id) continue;          /* you know who you are */
+    if (me && p.id === me.id) continue;              /* you know who you are */
+    if (isDown(p)) continue;
     const s = project(p.x, (ys.get(p.id) || p.y) + S.PH + 0.45, p.z);
     if (!s || s.d > 70) continue;
-    hx.fillStyle = 'rgba(255,255,255,.6)'; hx.fillText(p.name || '', s.x + 1, s.y + 1);
-    hx.fillStyle = '#141416'; hx.fillText(p.name || '', s.x, s.y);
+    shadowText(p.name || '', s.x, s.y);
+    if (p.hp != null && p.hp < S.HP_MAX && s.d < 45) {
+      const bw = 34, bx = s.x - bw / 2, by = s.y + 4;
+      hx.fillStyle = 'rgba(20,20,22,.55)'; hx.fillRect(bx - 1, by - 1, bw + 2, 6);
+      hx.fillStyle = S.colorOf(p.color).body; hx.fillRect(bx, by, bw * Math.max(0, p.hp) / S.HP_MAX, 4);
+    }
   }
-  /* the crosshair, with a ring that fills as a dig goes in */
+
+  /* the crosshair: a ring that fills as a dig goes in, a tick when a shot lands */
   if (o.cross) {
     const cx = W / 2, cy = H / 2;
     hx.lineCap = 'round';
     hx.strokeStyle = 'rgba(255,255,255,.75)'; hx.lineWidth = 4;
     hx.beginPath(); hx.moveTo(cx - 7, cy); hx.lineTo(cx + 7, cy); hx.moveTo(cx, cy - 7); hx.lineTo(cx, cy + 7); hx.stroke();
-    hx.strokeStyle = o.target ? '#141416' : 'rgba(20,20,22,.45)'; hx.lineWidth = 2;
+    hx.strokeStyle = o.target || o.fight ? '#141416' : 'rgba(20,20,22,.45)'; hx.lineWidth = 2;
     hx.beginPath(); hx.moveTo(cx - 6, cy); hx.lineTo(cx + 6, cy); hx.moveTo(cx, cy - 6); hx.lineTo(cx, cy + 6); hx.stroke();
     const p = o.target && o.target.p;
     if (p > 0) {
       hx.strokeStyle = '#141416'; hx.lineWidth = 3;
       hx.beginPath(); hx.arc(cx, cy, 13, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); hx.stroke();
     }
+    if (o.fight && o.slamCd > 0) {
+      /* the slam coming back round, under the crosshair */
+      hx.strokeStyle = 'rgba(20,20,22,.4)'; hx.lineWidth = 3;
+      hx.beginPath(); hx.arc(cx, cy, 16, Math.PI * 0.25, Math.PI * 0.25 + Math.PI * 0.5 * (1 - o.slamCd)); hx.stroke();
+    }
   }
+  if (markT > 0) {
+    markT -= dt;
+    const cx = W / 2, cy = H / 2, r0 = 9, r1 = markKo ? 19 : 15;
+    hx.strokeStyle = markKo ? '#e8172a' : '#141416'; hx.lineWidth = markKo ? 3 : 2.5;
+    hx.beginPath();
+    for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      hx.moveTo(cx + sx * r0 * 0.7, cy + sy * r0 * 0.7); hx.lineTo(cx + sx * r1 * 0.7, cy + sy * r1 * 0.7);
+    }
+    hx.stroke();
+  }
+
+  /* your own health, lives and knockouts, top left */
+  if (me && me.hp != null) {
+    const x = 14, y = 12 + safeTop, bw = Math.min(150, W * 0.3);
+    hx.fillStyle = 'rgba(255,255,255,.55)'; hx.fillRect(x, y, bw + 6, 16);
+    hx.strokeStyle = '#141416'; hx.lineWidth = 2; hx.strokeRect(x, y, bw + 6, 16);
+    const f = Math.max(0, me.hp) / S.HP_MAX;
+    hx.fillStyle = f > 0.3 ? '#3ddc4a' : '#e8172a';
+    hx.fillRect(x + 3, y + 3, bw * f, 10);
+    hx.textAlign = 'left'; hx.font = 'bold 10px ' + FONT;
+    hx.fillStyle = '#141416';
+    hx.fillText(Math.max(0, Math.ceil(me.hp)) + '', x + 6, y + 12);
+    let line = 'KO ' + (me.kills || 0);
+    if (me.lives > 0) line = '\u25A0'.repeat(me.lives) + '\u25A1'.repeat(Math.max(0, S.LIVES_VS - me.lives)) + '   ' + line;
+    hx.font = 'bold 11px ' + FONT;
+    shadowText(line, x + 1, y + 30);
+  }
+
+  /* who knocked out whom, top right, fading */
+  hx.textAlign = 'right';
+  hx.font = 'bold 11px ' + FONT;
+  let fy = 22 + safeTop;
+  for (let i = 0; i < feedList.length; i++) {
+    const e = feedList[i];
+    e.t -= dt;
+    hx.globalAlpha = Math.max(0, Math.min(1, e.t));
+    /* parts are [text, colour] pairs, written right to left */
+    let x = W - 14;
+    for (let k = e.parts.length - 1; k >= 0; k--) {
+      const [t, col] = e.parts[k];
+      shadowText(t, x, fy, col);
+      x -= hx.measureText(t).width + 4;
+    }
+    fy += 16;
+  }
+  hx.globalAlpha = 1;
+  while (feedList.length && feedList[0].t <= 0) feedList.shift();
+
+  /* the big words in the middle: knocked out, round over, who won */
+  hx.textAlign = 'center';
+  if (bannerT > 0) {
+    bannerT -= dt;
+    hx.globalAlpha = Math.min(1, bannerT * 2);
+    hx.font = 'bold 22px ' + FONT;
+    shadowText(bannerText, W / 2, H * 0.3);
+    if (bannerSub) { hx.font = 'bold 12px ' + FONT; shadowText(bannerSub, W / 2, H * 0.3 + 22, '#45454a'); }
+    hx.globalAlpha = 1;
+  }
+  if (o.status) {
+    hx.font = 'bold 16px ' + FONT;
+    shadowText(o.status, W / 2, H * 0.42);
+    if (o.statusSub) { hx.font = 'bold 11px ' + FONT; shadowText(o.statusSub, W / 2, H * 0.42 + 20, '#45454a'); }
+  }
+
   if (hintT > 0) {
     hintT -= dt;
     hx.globalAlpha = Math.min(1, hintT);
     /* above the hotbar; on a narrow phone above the buttons instead, and
        shrunk to fit */
     let size = 12;
-    hx.font = 'bold 12px "Courier New",monospace';
+    hx.font = 'bold 12px ' + FONT;
     const tw = hx.measureText(hint).width;
-    if (tw > W - 24) { size = Math.max(8, Math.floor(12 * (W - 24) / tw)); hx.font = 'bold ' + size + 'px "Courier New",monospace'; }
+    if (tw > W - 24) { size = Math.max(8, Math.floor(12 * (W - 24) / tw)); hx.font = 'bold ' + size + 'px ' + FONT; }
     hx.fillStyle = 'rgba(20,20,22,.6)';
     hx.fillText(hint, W / 2, W < 600 ? H - 240 : H - 86);
     hx.globalAlpha = 1;
   }
   if (o.label) {
     hx.textAlign = 'left';
-    hx.font = 'bold 14px "Courier New",monospace';
+    hx.font = 'bold 14px ' + FONT;
     hx.fillStyle = '#141416';
     hx.fillText(o.label, 16, 26);
   }
@@ -495,6 +701,7 @@ function drawHud(v, o, ys, dt) {
 
 return {
   init, resize, setWorld, frame, look, basis, aim, setHint, cam, stats,
+  burst, ring, feed, marker, hurt, banner,
   get width() { return W; }, get height() { return H; }
 };
 });

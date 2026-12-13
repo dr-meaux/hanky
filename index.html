@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>HANKY</title>
-<meta name="description" content="A block world to dig and build in with three friends. Multiplayer over websockets, installable, and offline when you play alone.">
+<meta name="description" content="A block world to dig, build and brawl in with three friends. Multiplayer over websockets, installable, and offline when you play alone.">
 <meta name="theme-color" content="#cfcfd1">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="HANKY">
-<meta property="og:description" content="A block world to dig and build in with three friends.">
+<meta property="og:description" content="A block world to dig, build and brawl in with three friends.">
 <meta property="og:url" content="https://dr-meaux.github.io/hanky/">
 <meta property="og:image" content="https://dr-meaux.github.io/hanky/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -32,17 +32,19 @@
 <div class="zone" id="stickZone"></div>
 <div class="zone" id="lookZone"></div>
 <div id="stick"><div id="knob"></div></div>
-<div id="btns">
+<!-- two hands: shoot and slam, or dig and build, by what the hotbar has picked -->
+<div id="btns" class="fight">
   <div class="btn" id="bJump">JUMP</div>
-  <div class="btn" id="bBuild">BUILD</div>
-  <div class="btn" id="bDig">DIG</div>
+  <div class="btn" id="bAct2">SLAM</div>
+  <div class="btn" id="bAct1">SHOOT</div>
 </div>
-<!-- what BUILD puts up, and how many blocks you have to do it with -->
+<!-- fighting, or what BUILD puts up, and how many blocks you have to do it with -->
 <div id="hotbar">
-  <button class="slot" tabindex="-1"><i>1</i><b>BLOCK</b><span>1</span></button>
-  <button class="slot" tabindex="-1"><i>2</i><b>WALL</b><span>9</span></button>
-  <button class="slot" tabindex="-1"><i>3</i><b>FLOOR</b><span>9</span></button>
-  <button class="slot" tabindex="-1"><i>4</i><b>STAIRS</b><span>9</span></button>
+  <button class="slot" tabindex="-1"><i>1</i><b>FIGHT</b><span>PEW</span></button>
+  <button class="slot" tabindex="-1"><i>2</i><b>BLOCK</b><span>1</span></button>
+  <button class="slot" tabindex="-1"><i>3</i><b>WALL</b><span>9</span></button>
+  <button class="slot" tabindex="-1"><i>4</i><b>FLOOR</b><span>9</span></button>
+  <button class="slot" tabindex="-1"><i>5</i><b>STAIRS</b><span>9</span></button>
   <div id="inv"><b id="invN">30</b><span>BLOCKS</span></div>
 </div>
 <button id="quit" class="pill" hidden>LOBBY</button>
@@ -54,7 +56,7 @@
     <!-- who are you -->
     <section id="scrName">
       <h1>HANKY</h1>
-      <p class="sub">The block that stood up has a whole world now. Dig it, build on it — on your own, or with three others.</p>
+      <p class="sub">The block that stood up has a whole world now. Dig it, build on it, knock each other off it — on your own, or with three others.</p>
       <label class="fld"><span>YOUR NAME</span><input id="fName" maxlength="12" autocomplete="off" placeholder="BLOCK"></label>
       <label class="fld"><span>LOBBY CODE</span><input id="fRoom" maxlength="6" autocomplete="off" placeholder="MAIN"></label>
       <label class="fld"><span>SERVER</span><input id="fServer" autocomplete="off" placeholder="ws://localhost:8080"></label>
@@ -63,7 +65,7 @@
         <button id="bJoin" class="ghost">JOIN LOBBY</button>
       </div>
       <p class="note">Playing alone works offline. Multiplayer needs a HANKY server — open the game from the server itself and the address fills in on its own.</p>
-      <p class="keys">WASD move &middot; mouse look &middot; space jump, twice<br>left click dig &middot; right click build &middot; wheel or 1&ndash;4 pick a piece &middot; Z/X zoom</p>
+      <p class="keys">WASD move &middot; mouse look &middot; space jump, twice<br>left click shoot / dig &middot; right click slam / build<br>Q fight &harr; build &middot; wheel or 1&ndash;5 pick &middot; Z/X zoom</p>
       <p class="keys" id="buildTag"></p>
     </section>
 
@@ -71,6 +73,9 @@
     <section id="scrLobby" hidden>
       <h1>LOBBY <span id="lRoom" class="tag"></span></h1>
       <ul id="lPlayers" class="players"></ul>
+      <p class="lbl">GAME</p>
+      <div class="modes"><button id="bFree">FREE</button><button id="bVs">VERSUS</button></div>
+      <p class="note left" id="lMode"></p>
       <p class="lbl">YOUR COLOR</p>
       <div id="lColors" class="swatches"></div>
       <div class="row">
@@ -79,6 +84,14 @@
       </div>
       <p class="note" id="lobbyNote"></p>
       <button id="bLeave" class="link">leave lobby</button>
+    </section>
+
+    <!-- the end of a versus round -->
+    <section id="scrOver" hidden>
+      <h1>ROUND OVER</h1>
+      <p class="sub" id="oWin"></p>
+      <ol id="oList" class="players"></ol>
+      <div class="row"><button id="bOverBack" class="go">LOBBY</button></div>
     </section>
 
     <!-- connecting / errors -->

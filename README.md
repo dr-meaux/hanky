@@ -5,7 +5,7 @@ the browser — no build step, no bundler, no engine, plain scripts and raw
 WebGL — for one player offline or up to four over a websocket.
 
 > **This is the 3D rebuild, and it is early.** Right now you can walk,
-> jump, dig and build in a shared block world with friends. Fighting, the
+> jump, dig, build and fight in a shared block world with friends. The
 > waves, the chests, the moles and the things that come out of holes all
 > come back in the phases below. The finished 2D game is commit
 > [`b97610f`](https://github.com/dr-meaux/hanky/tree/b97610f) — check that
@@ -43,25 +43,46 @@ WebGL — for one player offline or up to four over a websocket.
   where a piece will go when you pick it and while you hold BUILD.
   Everything built is one pale colour, so a wall somebody put up never
   passes for the ground.
-- **Solo** (**PLAY**, works offline) and **online** (**JOIN LOBBY**). In an
-  online room anyone who joins or readies up while the world is open walks
-  straight in, and gets the world as it is now — holes, walls and all.
+- **Fighting.** FIGHT is the first slot on the hotbar, and a game starts
+  on it. The first hand shoots, the second slams:
+
+  | | |
+  | --- | --- |
+  | **Shoot** | five shots a second, held. 10 damage a hit. Every shot is a real thing that flies (fast, for three quarters of a second) to wherever the crosshair is — over your shoulder or not, it converges on what you aimed at — and stops at the first block or body in the way. A shot that hits the ground takes a chip out of it; a few chips and the block is gone. |
+  | **Slam** | everyone close in front of you takes 30 and is thrown away and up, barely able to steer until they land. The ground in front of you gets a crater, deep enough to drop someone through a slab. Back again in under a second. |
+
+  You have 100 health. At nothing you are knocked out: gone in a burst for
+  two and a half seconds, then back somewhere else, blinking, and nothing
+  can hurt you for a second and a half. Whoever hurt you last gets the
+  knockout. Pink hearts turn up on the ground now and then and heal 35.
+  Red at the edges of the screen means you are being hit, or are low.
+- **Two games.** **FREE**: dig, build and brawl, with no end; knocked out,
+  you are straight back. **VERSUS**: three lives each, last block standing
+  wins, then a results screen with the standings. The host picks in the
+  lobby.
+- **Solo** (**PLAY**, works offline) and **online** (**JOIN LOBBY**). Solo
+  has three grey practice dummies that stand about nearby and come back
+  where they were when you knock them over. In a free online room anyone
+  who joins or readies up while the world is open walks straight in, and
+  gets the world as it is now — holes, walls and all; a versus round is
+  closed once it starts, and whoever is ready is in the next one.
 
 ## Controls
 
 | | Touch | Keyboard and mouse |
 | --- | --- | --- |
 | Move | left half of the screen (virtual stick) | `W` `A` `S` `D` |
-| Look | drag on the right half — or slide off DIG / BUILD while holding them | the mouse, once a click has taken it; or drag, or the arrow keys |
-| Dig | hold `DIG` | hold the left button, or `F` |
-| Build | `BUILD` (hold to keep building) | right button, or `R` |
-| Pick a piece | tap it on the bar at the top | wheel, or `1`–`4` |
+| Look | drag on the right half — or slide off the two hand buttons while holding them | the mouse, once a click has taken it; or drag, or the arrow keys |
+| Shoot / dig | hold `SHOOT` / `DIG` | hold the left button, or `F` |
+| Slam / build | `SLAM` / `BUILD` (hold to keep building) | right button, or `R` |
+| Fight or build | tap FIGHT or a piece on the bar at the top | `Q` swaps between fighting and the last piece, or wheel, or `1`–`5` |
 | Zoom | — | `Z` / `X` |
 | Jump (twice for a double) | `JUMP` | space |
 | Back to the menu / lobby | `MENU` / `LOBBY` | `Esc` (the first one gives the mouse back) |
 
-Moving is relative to the camera: forward is always away from you, into
-the screen. The camera sits over your right shoulder so the crosshair
+The two hand buttons say what they do: `SHOOT` and `SLAM` with FIGHT
+picked, `DIG` and `BUILD` with a piece. Moving is relative to the camera:
+forward is always away from you, into the screen. The camera sits over your right shoulder so the crosshair
 lands on the world rather than on you; look down and it moves back over
 your head, so you can dig straight down.
 
@@ -71,9 +92,9 @@ your head, so you can dig straight down.
 | --- | --- | --- |
 | 0 | Keep the 2D game, settle the numbers | done |
 | 1 | A networked block world you can walk around | done |
-| 2 | Dig and build: break blocks, place them, a hotbar | **this** |
-| 3 | The brawler comes back: shooting, slamming, health, versus | next |
-| 4 | Waves, chests, the things in holes, moles — co-op | |
+| 2 | Dig and build: break blocks, place them, a hotbar | done |
+| 3 | The brawler comes back: shooting, slamming, health, versus | **this** |
+| 4 | Waves, chests, the things in holes, moles — co-op | next |
 | 5 | Polish: sound, particles, skins, performance on old phones | |
 
 ## How it is put together
@@ -132,6 +153,17 @@ turns down comes back to you alone, as the blocks really are, and your
 copy is put right. Your block count is the server's, plus whatever you
 have done that it has not answered yet.
 
+**Fighting is the server's.** Your client sends which way you aim — a
+direction from your visor to whatever the crosshair is on — and whether
+you are firing; the server fires, flies the shots, decides every hit, and
+sends back what happened (a hit, a knockout, a slam, a chipped block) once,
+with the next snapshot. Your own shots are drawn the moment you fire, on
+the same line the server flies them, so firing never feels late; everyone
+else's are drawn where the snapshots put them. What happened is shown when
+the moment it happened is on screen — a tenth of a second behind, like the
+players — except being thrown by a slam, which goes into your own block
+the instant it lands.
+
 ## Playing together
 
 Open the game from a running HANKY server and the server address fills in by
@@ -184,12 +216,12 @@ visit.
 
 ```
 index.html             page shell: two canvases, touch controls, menu screens
-game/sim.js            the world, the players, collision, the wire format — browser and Node
+game/sim.js            the world, the players, collision, digging, building, fighting, the wire format — browser and Node
 game/mesh.js           greedy mesher: a chunk of blocks in, vertex bytes out — browser and Node
-game/render.js         WebGL: chunks, players, shadows, orbit camera, name tags
-game/input.js          stick, look drag, jump button, keyboard
+game/render.js         WebGL: chunks, players, shots, hearts, flying bits, orbit camera, the HUD
+game/input.js          stick, look drag, the jump and hand buttons, mouse, keyboard
 game/net.js            websocket client
-game/main.js           screens, lobby, prediction, interpolation, the frame loop
+game/main.js           screens, lobby, results, prediction, interpolation, aiming, the frame loop
 game/style.css         all the styling
 server/index.js        static files + authoritative game server
 package.json           start script and the one dependency

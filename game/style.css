@@ -21,8 +21,10 @@ html,body{height:100%;overflow:hidden;background:#cfcfd1;
   pointer-events:auto;touch-action:none;user-select:none;font-size:12px;}
 .btn.on{transform:scale(.92);filter:brightness(1.25);}
 #bJump{left:0;bottom:16px;width:74px;height:74px;background:#57575a;}
-#bBuild{right:78px;bottom:84px;width:78px;height:78px;background:#a89a80;color:#141416;}
-#bDig{right:0;bottom:4px;width:84px;height:84px;background:#635c51;}
+#bAct2{right:78px;bottom:84px;width:78px;height:78px;background:#a89a80;color:#141416;}
+#bAct1{right:0;bottom:4px;width:84px;height:84px;background:#635c51;}
+#btns.fight #bAct1{background:#e8172a;}
+#btns.fight #bAct2{background:#141416;color:#fff;}
 .btn[hidden]{display:none;}
 body.hideControls .zone,body.hideControls #stick,body.hideControls #btns,body.hideControls #hotbar{display:none;}
 
@@ -44,8 +46,14 @@ body.hideControls .zone,body.hideControls #stick,body.hideControls #btns,body.hi
 /* thumbs are at the bottom of a phone, so the bar goes to the top */
 @media (pointer: coarse) {
   #hotbar{top:calc(48px + env(safe-area-inset-top));bottom:auto;gap:4px;}
-  #hotbar .slot{width:58px;}
+  #hotbar .slot{width:54px;padding:7px 1px 5px;}
   #hotbar .slot i{display:none;}
+  #inv{min-width:46px;padding:0 4px;}
+}
+@media (pointer: coarse) and (max-width: 370px) {
+  #hotbar{gap:3px;}
+  #hotbar .slot{width:48px;font-size:9px;letter-spacing:0;}
+  #hotbar .slot b{font-size:9px;}
 }
 
 .pill{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
@@ -66,6 +74,7 @@ h1{font-size:26px;letter-spacing:4px;margin-bottom:8px;}
 .tag{font-size:12px;letter-spacing:2px;background:#141416;color:#cfcfd1;padding:3px 7px;vertical-align:middle;}
 .sub{font-size:13px;line-height:1.6;color:#45454a;margin-bottom:16px;}
 .note{font-size:11px;line-height:1.7;color:#6a6a70;margin-top:12px;}
+.note.left{text-align:left;margin-top:6px;}
 .keys{font-size:11px;color:#6a6a70;margin-top:10px;line-height:1.7;}
 .lbl{font-size:10px;letter-spacing:3px;color:#6a6a70;margin:14px 0 6px;text-align:left;}
 
@@ -92,6 +101,14 @@ button:disabled{opacity:.4;cursor:default;}
 .players .st{font-size:10px;letter-spacing:2px;color:#6a6a70;}
 .players .st.rdy{color:#1f9c2b;}
 .players li.you{background:rgba(255,255,255,.85);}
+
+.players .pl{width:14px;font-weight:700;}
+.modes{display:flex;gap:0;}
+.modes button{flex:1;padding:10px 6px;font-size:12px;color:#141416;background:rgba(255,255,255,.5);border:3px solid #141416;}
+.modes button+button{border-left:none;}
+.modes button.sel{background:#141416;color:#fff;}
+.modes button:disabled{opacity:1;cursor:default;}
+.modes button:disabled:not(.sel){color:#8a8a90;}
 
 .swatches{display:flex;gap:8px;}
 .swatches button{flex:1;height:38px;border:3px solid #141416;position:relative;}

@@ -2,7 +2,8 @@
    together. Solo runs the simulation here; online renders the server's
    world, interpolated, with your own block predicted locally so the stick
    still feels instant — and your own digging and building too, so a block
-   goes the moment your dig is done, not a round trip later. */
+   goes the moment your dig is done, not a round trip later. Your own shots
+   fly the moment you fire; whether they hit is the server's to say. */
 (function () {
 'use strict';
 
@@ -15,10 +16,10 @@ const LOOK = 0.0062;        /* radians of swing per pixel dragged */
 const KEY_LOOK = 2.2;       /* radians a second with the arrow keys */
 
 const overlay = $('overlay'), quitBtn = $('quit'), netInfo = $('netInfo');
-const SCREENS = ['scrName', 'scrLobby', 'scrBusy'];
+const SCREENS = ['scrName', 'scrLobby', 'scrBusy', 'scrOver'];
 const touchy = matchMedia('(pointer: coarse)').matches;
 
-let phase = 'name';         /* name | busy | lobby | play */
+let phase = 'name';         /* name | busy | lobby | play | over */
 let online = false;
 let world = null;           /* solo: the real simulation. online: our copy of the server's */
 let acc = 0, predAcc = 0;
@@ -29,12 +30,21 @@ let pendEdges = { jump: false }, sendAcc = 0;
 let lobby = { players: [], mode: 'free', state: 'lobby', room: '' };
 let waitMsg = '';
 
-/* digging and building */
-let slot = 0;               /* which piece BUILD puts up: block, wall, floor, stairs */
+/* the hotbar: FIGHT, then what BUILD puts up — block, wall, floor, stairs */
+const NSLOT = 1 + S.PIECES.length;
+let slot = 0, lastPiece = 1;
 let digCell = '', digT = 0, buildT = 0, ghostT = 0;
 let seq = 0, pending = [];  /* online: digs and builds sent and not yet answered */
 let srvInv = S.INV_START, shownInv = -1;
-let lastMarks = null;
+let lastMarks = null, lastView = null;
+
+/* fighting */
+const fightIn = { fire: false, fireE: false, slamE: false, aim: null };   /* what the hands want, for the next step */
+let fireCd = 0, slamCd = 0;  /* online: our own guess at the server's timers, for the shots drawn at once */
+let myShots = [];           /* online: our own shots, on screen the moment we fire */
+let fxQueue = [];           /* online: what happened, held until the moment it happened is on screen */
+const flash = new Map();    /* who was just hit, and for how much longer they show it */
+let spectate = 0, overShown = false;
 
 /* an arena to slowly circle behind the menus; built once, never played in */
 const menu = S.createWorld({ seed: 2024 });
@@ -64,9 +74,12 @@ function showGame() {
   Input.clear();
   Render.cam.dist = 9; Render.cam.pitch = 0.42;
   digCell = ''; digT = 0; buildT = 0; ghostT = 3;
+  fightIn.fire = fightIn.fireE = fightIn.slamE = false;
+  fireCd = slamCd = 0; myShots = []; fxQueue = []; flash.clear(); spectate = 0; overShown = false;
+  slot = 0;
   drawHotbar();
-  Render.setHint(touchy ? 'HOLD DIG  ·  TAP BUILD  ·  PICK A PIECE UP TOP'
-                        : 'CLICK TO AIM  ·  LEFT DIGS  ·  RIGHT BUILDS  ·  WHEEL PICKS A PIECE', 8);
+  Render.setHint(touchy ? 'HOLD SHOOT  ·  TAP SLAM  ·  PICK A PIECE UP TOP TO DIG AND BUILD'
+                        : 'CLICK TO AIM  ·  LEFT SHOOTS  ·  RIGHT SLAMS  ·  Q OR WHEEL TO DIG AND BUILD', 8);
 }
 function busy(title, msg, back) {
   $('busyTitle').textContent = title;
@@ -101,11 +114,18 @@ function applyLook(dt) {
 
 function nameField() { return ($('fName').value || '').trim().slice(0, 12) || 'BLOCK'; }
 
+/* Alone, three practice dummies stand about near where you start, and
+   come back round there when you knock them over. Enemies are for later. */
 function startSolo() {
   online = false;
   Net.disconnect();
   const w = S.createWorld({});
-  S.addPlayer(w, { id: 1, name: nameField(), color: 'red' });
+  const me = S.addPlayer(w, { id: 1, name: nameField(), color: 'red' });
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.1 + 0.6;
+    S.addPlayer(w, { id: 2 + i, name: 'DUMMY ' + (i + 1), color: 'dummy', bot: true,
+                     home: { x: me.x + Math.sin(a) * 8, z: me.z + Math.cos(a) * 8 } });
+  }
   acc = 0;
   play(w);
 }
@@ -114,12 +134,19 @@ function stepSolo(dt, edges) {
   const p = world.players[0], mv = worldMove();
   p.in.mx = mv.x; p.in.mz = mv.z; p.in.jump = Input.state.jump;
   if (edges.jump) p.pj = true;
+  p.in.fire = fightIn.fire;
+  if (fightIn.fireE) p.pf = true;
+  if (fightIn.slamE) p.ps = true;
+  if (fightIn.aim) { p.in.ax = fightIn.aim[0]; p.in.ay = fightIn.aim[1]; p.in.az = fightIn.aim[2]; }
+  fightIn.fireE = fightIn.slamE = false;
   acc += dt;
   let guard = 8;
   while (acc >= S.TICK && guard-- > 0) { S.step(world, S.TICK); acc -= S.TICK; }
   if (guard <= 0) acc = 0;
   world.edits.length = 0;
-  return { view: { players: world.players }, me: p, bodies: world.players };
+  for (const e of world.fx) playFx(e);
+  world.fx.length = 0;
+  return { view: { players: world.players, bullets: world.bullets, items: world.items }, me: p, bodies: world.players };
 }
 
 /* ---------------- online ---------------- */
@@ -166,6 +193,18 @@ Net.on('welcome', m => {
   const d = S.decode(m.d);
   /* the ground changes the moment it lands: it is what you collide against */
   if (world) for (const e of d.edits) S.setVoxel(world, e[0], e[1], e[2], e[3]);
+  /* being thrown is physics, so it goes into your own block straight
+     away; the rest waits until the moment it happened is on screen */
+  for (const e of d.fx) {
+    if (e[0] === 'kb' && e[1] === Net.id) knock(e);
+    else fxQueue.push({ t: d.time, e });
+  }
+  if (d.over && !overShown) {
+    overShown = true;
+    const left = d.players.filter(p => p.lives !== 0);
+    const win = left.length !== 1 ? '' : left[0].id === Net.id ? 'YOU WIN' : ((roster[left[0].id] || {}).name || '?') + ' WINS';
+    Render.banner('ROUND OVER', 3.5, win);
+  }
   snaps.push(d);
   if (snaps.length > 24) snaps.shift();
   if (!renderTime) renderTime = d.time - DELAY;
@@ -175,7 +214,11 @@ Net.on('welcome', m => {
 })
 /* the server turned down something we had already shown: put back what is really there */
 .on('fx', m => { if (world && Array.isArray(m.c)) for (const c of m.c) S.setVoxel(world, c[0], c[1], c[2], c[3]); })
-.on('end', () => { if (phase !== 'play') return; phase = 'lobby'; show('scrLobby'); drawLobby(); })
+.on('end', m => {
+  if (phase !== 'play') return;
+  if (m.result && m.result.players && m.result.players.length) return showResults(m.result);
+  phase = 'lobby'; show('scrLobby'); drawLobby();
+})
 .on('err', m => {
   if (m.fatal) { busy('NO ROOM', m.msg, true); Net.disconnect(); }
   else { waitMsg = m.msg; drawLobby(); }
@@ -195,8 +238,16 @@ function initPred(sp) {
   pred = {
     id: sp.id, x: sp.x, y: sp.y, z: sp.z, vx: sp.vx, vy: sp.vy, vz: sp.vz,
     hw: S.PW / 2, h: S.PH, yaw: sp.yaw, onGround: sp.onGround, jumps: 1,
-    in: { mx: 0, mz: 0, jump: false }, prevJump: false, pj: false, inv: sp.inv
+    in: { mx: 0, mz: 0, jump: false }, prevJump: false, pj: false, inv: sp.inv,
+    stun: 0, faceT: 0
   };
+}
+
+/* the server threw you: go flying now, from wherever you see yourself */
+function knock(e) {
+  if (!pred) return;
+  pred.vx = e[2]; pred.vy = e[3]; pred.vz = e[4];
+  pred.onGround = false; pred.stun = S.STUN;
 }
 
 function reconcile(d) {
@@ -244,18 +295,55 @@ function blend(A, B, u) {
   return B.map(b => { const a = byId.get(b.id); return a ? mix(a, b, u) : b; });
 }
 
+/* The others' shots, where they were at the moment on screen. A shot seen
+   in only one of the two snapshots either left or stopped in between, and
+   is too short-lived to be worth guessing at. */
+function viewBullets(a, b, u) {
+  const out = [];
+  if (a === b) { for (const x of b.bullets) if (x.owner !== Net.id) out.push(x); return out; }
+  const was = new Map(a.bullets.map(x => [x.id, x]));
+  for (const nb of b.bullets) {
+    const na = was.get(nb.id);
+    if (!na || nb.owner === Net.id) continue;
+    out.push({ x: na.x + (nb.x - na.x) * u, y: na.y + (nb.y - na.y) * u, z: na.z + (nb.z - na.z) * u, vx: nb.vx, vy: nb.vy, vz: nb.vz });
+  }
+  return out;
+}
+
+/* our own shots, flown here on the same line the server flies them, and
+   gone at the first thing in the way */
+function stepShots(dt, bodies) {
+  const keep = [];
+  for (const b of myShots) {
+    const len = S.BULLET_SPEED * dt;
+    const dx = b.vx / S.BULLET_SPEED, dy = b.vy / S.BULLET_SPEED, dz = b.vz / S.BULLET_SPEED;
+    if (S.raycast(world, b.x, b.y, b.z, dx, dy, dz, len)) continue;
+    if (bodies.some(q => q.id !== Net.id && !downOf(q) && S.segBox(b.x, b.y, b.z, dx, dy, dz, len, q, 0.08) >= 0)) continue;
+    b.x += dx * len; b.y += dy * len; b.z += dz * len;
+    b.life -= dt;
+    if (b.life > 0) keep.push(b);
+  }
+  myShots = keep;
+}
+
 function stepOnline(dt, edges) {
   /* input goes out at a steady rate, presses carried along so taps survive */
   pendEdges.jump = pendEdges.jump || edges.jump;
+  pendEdges.fire = pendEdges.fire || fightIn.fireE;
+  pendEdges.slam = pendEdges.slam || fightIn.slamE;
+  fightIn.fireE = fightIn.slamE = false;
   const mv = worldMove();
   sendAcc += dt;
   if (sendAcc >= 1 / SEND_HZ) {
     sendAcc = 0;
-    Net.sendInput(mv, Input.state, pendEdges);
-    pendEdges = { jump: false };
+    Net.sendInput(mv, { jump: Input.state.jump, fire: fightIn.fire }, pendEdges, fightIn.aim);
+    pendEdges = { jump: false, fire: false, slam: false };
   }
 
-  predict(dt, mv, edges);
+  /* knocked out, you stay where you fell until the server puts you back */
+  const latestMe = snaps.length ? snaps[snaps.length - 1].players.find(p => p.id === Net.id) : null;
+  const down = downOf(latestMe);
+  if (!down) predict(dt, mv, edges);
 
   if (!snaps.length) return { view: { players: [] }, me: null, bodies: [] };
 
@@ -281,8 +369,76 @@ function stepOnline(dt, edges) {
     return Object.assign({}, p, { name: info.name || '', color: info.color || 'red' });
   });
   const me = players.find(p => p.id === Net.id) || null;
-  if (me && pred) Object.assign(me, { x: pred.x, y: pred.y, z: pred.z, yaw: pred.yaw, onGround: pred.onGround });
-  return { view: { players }, me: pred ? me : null, bodies: players };
+  if (me && latestMe) Object.assign(me, { hp: latestMe.hp, down: latestMe.down, lives: latestMe.lives, kills: latestMe.kills, prot: latestMe.prot });
+  if (me && pred && !down) Object.assign(me, { x: pred.x, y: pred.y, z: pred.z, yaw: pred.yaw, onGround: pred.onGround });
+
+  stepShots(dt, players);
+  while (fxQueue.length && fxQueue[0].t <= renderTime + 0.001) playFx(fxQueue.shift().e);
+
+  const bullets = viewBullets(a, b, u).concat(myShots);
+  return { view: { players, bullets, items: latest.items }, me: pred ? me : null, bodies: players };
+}
+
+/* ---------------- what happened: hits, knockouts, slams, chips ---------------- */
+
+const downOf = p => !!p && ((p.down | 0) !== 0 || p.downT > 0);
+const outOf = p => !!p && (p.down === -1 || p.downT === Infinity);
+const myId = () => online ? Net.id : 1;
+function who(id) {
+  if (online) return roster[id] || { name: '?', color: 'red' };
+  const p = world && S.getPlayer(world, id);
+  return p ? { name: p.name, color: p.color } : { name: '?', color: 'red' };
+}
+const hexRGB = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+const matRGB = m => { const c = (S.MAT[m] || S.MAT[1]).rgb; return [c[0] / 255, c[1] / 255, c[2] / 255]; };
+const PINK = hexRGB('#f06a8a'), DUST = [0.48, 0.44, 0.38];
+
+function slamFx(x, y, z) {
+  Render.ring(x, y, z, DUST, 1.45);
+  Render.burst(x, y + 0.4, z, matRGB(1), 14, 7, 0.22, 0.7, 6);
+}
+
+function playFx(e) {
+  const me = myId();
+  switch (e[0]) {
+    case 'hit': {
+      const id = e[1], x = e[2], y = e[3], z = e[4], by = e[5], real = e[6];
+      if (!real) { Render.burst(x, y, z, [1, 1, 1], 3, 4, 0.08, 0.25, 1); return; }   /* just back: it bounces off */
+      Render.burst(x, y, z, hexRGB(S.colorOf(who(id).color).body), 6, 5, 0.12, 0.4, 2);
+      flash.set(id, 0.12);
+      if (id === me) Render.hurt(real);
+      else if (by === me) Render.marker(false);
+      return;
+    }
+    case 'ko': {
+      const id = e[1], killer = e[2], x = e[3], y = e[4], z = e[5];
+      const v = who(id), vc = S.colorOf(v.color);
+      Render.burst(x, y, z, hexRGB(vc.body), 26, 9, 0.24, 0.9, 4);
+      Render.burst(x, y, z, hexRGB(vc.dark), 10, 7, 0.18, 0.8, 3);
+      if (killer) {
+        const k = who(killer);
+        Render.feed([[k.name, S.colorOf(k.color).dark], ['\u00d7', '#6a6a70'], [v.name, vc.dark]]);
+      } else Render.feed([[v.name, vc.dark], ['WENT DOWN', '#6a6a70']]);
+      if (killer === me && id !== me) { Render.marker(true); Render.banner('KNOCKED OUT ' + v.name, 1.6); }
+      return;
+    }
+    case 'slam':
+      if (online && e[1] === me) return;             /* already shown the moment you pressed */
+      slamFx(e[2], e[3], e[4]);
+      return;
+    case 'chip': {
+      const m = e[4], x = e.length > 5 ? e[5] : e[1] + 0.5, y = e.length > 5 ? e[6] : e[2] + 0.5, z = e.length > 5 ? e[7] : e[3] + 0.5;
+      Render.burst(x, y, z, matRGB(m), 4, 4, 0.1, 0.35, 1.5);
+      return;
+    }
+    case 'break':
+      Render.burst(e[1] + 0.5, e[2] + 0.5, e[3] + 0.5, matRGB(e[4]), 12, 5, 0.2, 0.6, 2);
+      return;
+    case 'heal':
+      Render.burst(e[2], e[3] + 0.3, e[4], PINK, 12, 3, 0.12, 0.7, 5);
+      if (e[1] === me) Render.banner('+ HEALED', 0.9);
+      return;
+  }
 }
 
 /* ---------------- digging and building ---------------- */
@@ -297,9 +453,14 @@ function inHand(me) {
 }
 
 function selectSlot(k) {
-  slot = ((k % S.PIECES.length) + S.PIECES.length) % S.PIECES.length;
-  ghostT = 2.5;
+  slot = ((k % NSLOT) + NSLOT) % NSLOT;
+  if (slot) { lastPiece = slot; ghostT = 2.5; }
+  fightIn.fire = false;
   drawHotbar();
+  if (phase === 'play') {
+    Render.setHint(slot === 0 ? (touchy ? 'SHOOT  ·  SLAM' : 'LEFT SHOOTS  ·  RIGHT SLAMS')
+      : (touchy ? 'DIG  ·  BUILD ' : 'LEFT DIGS  ·  RIGHT BUILDS ') + S.PIECES[slot - 1].label, 2);
+  }
 }
 
 /* what the crosshair is on, if it is within reach of your hands */
@@ -314,15 +475,16 @@ function aimAt(me) {
    you aim at; the bigger pieces are set out from where you stand, facing
    the way you look, so they need no aiming at all. */
 function planFor(me, hit, bodies) {
-  if (slot === 0) {
+  const kind = slot - 1;
+  if (kind === 0) {
     if (!hit) return null;
     const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz;
     if (!S.inReach(me, x, y, z) || !S.canPlace(world, x, y, z, bodies)) return null;
     return { kind: 0, a: [x, y, z], dir: 0, claim: [[x, y, z]] };
   }
   const b = Render.basis(), dir = S.dirOf(b.fx, b.fz), a = S.anchorOf(me, dir);
-  const claim = S.plan(world, slot, a[0], a[1], a[2], dir, bodies);
-  return claim.length ? { kind: slot, a, dir, claim } : null;
+  const claim = S.plan(world, kind, a[0], a[1], a[2], dir, bodies);
+  return claim.length ? { kind, a, dir, claim } : null;
 }
 
 function doDig(x, y, z) {
@@ -354,19 +516,83 @@ function doBuild(me, plan, bodies) {
   Net.send({ t: 'b', s, k: plan.kind, x: a[0], y: a[1], z: a[2], r: plan.dir, c: plan.claim });
 }
 
+/* Where a shot should go: from your visor to whatever the crosshair is on —
+   a block, or somebody — so it lands where you aimed even though the
+   camera looks over your shoulder from somewhere else. */
+function aimDir(me, bodies) {
+  const a = Render.aim();
+  let t = 80;
+  const hit = S.raycast(world, a.ox, a.oy, a.oz, a.dx, a.dy, a.dz, t);
+  if (hit) t = hit.t;
+  for (const q of bodies) {
+    if (q.id === me.id || downOf(q)) continue;
+    const u = S.segBox(a.ox, a.oy, a.oz, a.dx, a.dy, a.dz, t, q, 0.08);
+    if (u >= 0 && u < t) t = u;
+  }
+  const dx = a.ox + a.dx * t - me.x, dy = a.oy + a.dy * t - (me.y + S.MUZZLE), dz = a.oz + a.dz * t - me.z;
+  const l = Math.hypot(dx, dy, dz);
+  /* right up against something, the crosshair's own line is the better guess */
+  if (l < 1.2 || (dx * a.dx + dy * a.dy + dz * a.dz) / l < 0.3) return [a.dx, a.dy, a.dz];
+  return [dx / l, dy / l, dz / l];
+}
+
+/* turn your own block the way it fights, as the server will */
+function faceLocal(aim) {
+  if (!pred || Math.hypot(aim[0], aim[2]) < 0.1) return;
+  pred.yaw = Math.atan2(aim[0], aim[2]); pred.faceT = 0.5;
+}
+
+/* The fighting hand: hold to shoot, tap the other to slam. Solo the
+   simulation does the rest next step; online the shot is drawn now. */
+function fight(dt, me, bodies, edges) {
+  const aim = aimDir(me, bodies);
+  fightIn.aim = aim;
+  fightIn.fire = Input.state.act1;
+  if (edges.act1) fightIn.fireE = true;
+  if (edges.act2) fightIn.slamE = true;
+  if (!online) return;
+  fireCd -= dt; slamCd -= dt;
+  if ((Input.state.act1 || edges.act1) && fireCd <= 0) {
+    myShots.push({ x: me.x, y: me.y + S.MUZZLE, z: me.z, life: S.BULLET_LIFE,
+                   vx: aim[0] * S.BULLET_SPEED, vy: aim[1] * S.BULLET_SPEED, vz: aim[2] * S.BULLET_SPEED });
+    fireCd = S.FIRE_INT;
+    faceLocal(aim);
+  }
+  if (edges.act2 && slamCd <= 0.15) {
+    let fx = aim[0], fz = aim[2];
+    const fl = Math.hypot(fx, fz);
+    if (fl < 0.1) { fx = Math.sin(me.yaw); fz = Math.cos(me.yaw); } else { fx /= fl; fz /= fl; }
+    slamFx(me.x + fx * 1.6, me.y, me.z + fz * 1.6);
+    slamCd = S.SLAM_CD + Math.max(0, slamCd);
+    faceLocal(aim);
+  }
+}
+
 /* A dig takes as long as the block is hard, and starts over if you look
    away; holding BUILD keeps building, a block at a time or a piece at a
-   time. Returns what the renderer should mark. */
+   time. With FIGHT picked the same two hands shoot and slam. Returns what
+   the renderer should mark. */
 function tools(dt, me, bodies, edges) {
   if (edges.slot >= 0) selectSlot(edges.slot);
   if (edges.cycle) selectSlot(slot + edges.cycle);
-  if (!me) { digT = 0; digCell = ''; return { target: null, ghost: null }; }
+  if (edges.swap) selectSlot(slot ? 0 : lastPiece);
+  fightIn.fire = false;
+  if (!me || downOf(me)) {
+    digT = 0; digCell = '';
+    if (outOf(me) && edges.act1) spectate++;
+    return { target: null, ghost: null };
+  }
+  if (slot === 0) {
+    digT = 0; digCell = '';
+    fight(dt, me, bodies, edges);
+    return { target: null, ghost: null, fight: true };
+  }
 
   const hit = aimAt(me);
   let target = null;
   if (hit && S.canDig(world, hit.x, hit.y, hit.z)) {
     target = { x: hit.x, y: hit.y, z: hit.z, p: 0 };
-    if (Input.state.dig) {
+    if (Input.state.act1) {
       const key = hit.x + ',' + hit.y + ',' + hit.z;
       if (key !== digCell) { digCell = key; digT = 0; }
       digT += dt;
@@ -377,24 +603,28 @@ function tools(dt, me, bodies, edges) {
   } else { digT = 0; digCell = ''; }
 
   let plan = planFor(me, hit, bodies);
-  if (edges.build) buildT = 0;
-  if (Input.state.build || edges.build) {
+  if (edges.act2) buildT = 0;
+  if (Input.state.act2 || edges.act2) {
     buildT -= dt;
     if (buildT <= 0) {
       doBuild(me, plan, bodies);
-      buildT = slot === 0 ? 0.22 : 0.4;
+      buildT = slot === 1 ? 0.22 : 0.4;
       plan = planFor(me, aimAt(me), bodies);
     }
   } else buildT = 0;
 
   ghostT = Math.max(0, ghostT - dt);
-  const ghost = plan && (ghostT > 0 || Input.state.build) ? plan.claim : null;
+  const ghost = plan && (ghostT > 0 || Input.state.act2) ? plan.claim : null;
   return { target, ghost };
 }
 
+/* the hotbar, and the two thumb buttons, which say what they do right now */
 function drawHotbar() {
   const slots = document.querySelectorAll('#hotbar .slot');
   slots.forEach((el, i) => el.classList.toggle('sel', i === slot));
+  $('btns').classList.toggle('fight', slot === 0);
+  $('bAct1').textContent = slot === 0 ? 'SHOOT' : 'DIG';
+  $('bAct2').textContent = slot === 0 ? 'SLAM' : 'BUILD';
 }
 function drawInv(n) {
   if (n === shownInv) return;
@@ -439,6 +669,15 @@ function drawLobby() {
     sw.append(b);
   }
 
+  /* the host picks the game; everyone sees which */
+  const pickable = host && lobby.state !== 'playing';
+  $('bFree').classList.toggle('sel', lobby.mode !== 'vs');
+  $('bVs').classList.toggle('sel', lobby.mode === 'vs');
+  $('bFree').disabled = $('bVs').disabled = !pickable;
+  $('lMode').textContent = lobby.mode === 'vs'
+    ? 'Three lives each. Last block standing wins. Two or more.'
+    : 'Dig, build and brawl. Knocked out, you are back in a moment.';
+
   $('bReady').classList.toggle('on', !!(me && me.ready));
   $('bReady').textContent = me && me.ready ? 'READY ✓' : 'READY';
   const startable = host && lobby.state !== 'playing';
@@ -446,32 +685,78 @@ function drawLobby() {
   $('bStart').textContent = lobby.state === 'playing' ? 'IN PROGRESS' : 'START';
 
   $('lobbyNote').textContent = waitMsg ? waitMsg
+    : lobby.state === 'playing' && lobby.mode === 'vs' ? 'A versus round is on. Ready up to be in the next one.'
     : lobby.state === 'playing' ? 'The arena is open — ready up to walk straight in.'
     : host ? 'You are the host. Everyone who is ready comes in when you start.'
     : 'Ready up. The host opens the arena.';
 }
 
+/* the end of a versus round: who lasted, and who knocked out the most */
+function showResults(r) {
+  const ol = $('oList');
+  ol.innerHTML = '';
+  for (const p of r.players) {
+    const li = document.createElement('li');
+    if (p.id === Net.id) li.className = 'you';
+    const pl = document.createElement('span');
+    pl.className = 'pl'; pl.textContent = p.place;
+    const chip = document.createElement('span');
+    chip.className = 'chip'; chip.style.background = S.colorOf(p.color).body;
+    const nm = document.createElement('span');
+    nm.className = 'nm'; nm.textContent = p.name + (p.id === Net.id ? ' (you)' : '');
+    const st = document.createElement('span');
+    st.className = 'st'; st.textContent = 'KO ' + p.kills;
+    li.append(pl, chip, nm, st);
+    ol.append(li);
+  }
+  const win = r.players[0];
+  $('oWin').textContent = win ? (win.id === Net.id ? 'YOU WIN' : win.name + ' WINS') : 'NOBODY WINS';
+  phase = 'over'; show('scrOver');
+}
+
 /* ---------------- loop ---------------- */
+
+/* Knocked out: how long until you are back. Out of the round: whose
+   shoulder to watch over instead, and a tap moves on to the next. */
+function watching(frame) {
+  const me = frame.me;
+  if (!downOf(me)) return null;
+  if (!outOf(me)) {
+    const secs = online ? Math.ceil(me.down / 10) : Math.ceil(me.downT);
+    return { status: 'KNOCKED OUT', sub: 'BACK IN ' + Math.max(1, secs) };
+  }
+  const alive = frame.view.players.filter(p => p.id !== me.id && !downOf(p));
+  if (!alive.length) return { status: 'OUT OF THE ROUND', sub: '' };
+  const f = alive[spectate % alive.length];
+  return { status: 'OUT OF THE ROUND', sub: 'WATCHING ' + (f.name || '') + (alive.length > 1 ? (touchy ? '  ·  SHOOT FOR NEXT' : '  ·  CLICK FOR NEXT') : ''), focus: f };
+}
 
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const edges = Input.takeEdges();
 
-  let frame = null, marks = { target: null, ghost: null };
+  let frame = null, marks = { target: null, ghost: null }, view = null;
   if (phase === 'play') {
     applyLook(dt);
     frame = online ? stepOnline(dt, edges) : stepSolo(dt, edges);
     marks = lastMarks = tools(dt, frame.me, frame.bodies, edges);
     drawInv(inHand(frame.me));
+    for (const [id, t] of flash) { if (t - dt <= 0) flash.delete(id); else flash.set(id, t - dt); }
+    view = watching(frame);
+    lastView = frame.view;
   } else {
     Input.takeLook();
     Render.look(dt * 0.06, 0, 0);            /* a slow turn round the arena behind the menus */
   }
 
+  const me = frame ? frame.me : null, up = !!me && !downOf(me);
   Render.frame(frame ? frame.view : { players: [] }, {
-    dt, me: frame ? frame.me : null,
-    target: marks.target, ghost: marks.ghost, cross: !!(frame && frame.me)
+    dt, me, focus: view && view.focus,
+    target: marks.target, ghost: marks.ghost, cross: up, fight: !!marks.fight,
+    slamCd: marks.fight ? Math.max(0, online ? slamCd : me.slamCd) / S.SLAM_CD : 0,
+    bullets: frame && frame.view.bullets, items: frame && frame.view.items, flash,
+    status: view && view.status, statusSub: view && view.sub
   });
 
   if (phase === 'play' && online) {
@@ -515,6 +800,9 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
   };
   $('bStart').onclick = () => Net.send({ t: 'start' });
   $('bLeave').onclick = () => { Net.disconnect(); online = false; phase = 'name'; show('scrName'); };
+  $('bFree').onclick = () => Net.send({ t: 'mode', v: 'free' });
+  $('bVs').onclick = () => Net.send({ t: 'mode', v: 'vs' });
+  $('bOverBack').onclick = () => { phase = 'lobby'; show('scrLobby'); drawLobby(); };
   $('bBusyBack').onclick = () => { Net.disconnect(); online = false; phase = 'name'; show('scrName'); };
   quitBtn.onclick = () => {
     if (online) { Net.send({ t: 'leave' }); phase = 'lobby'; show('scrLobby'); drawLobby(); }
@@ -538,7 +826,8 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
 window.HANKY = {
   get world() { return world; }, get pred() { return pred; }, get phase() { return phase; },
   get snaps() { return snaps.length; }, get pending() { return pending.length; },
-  get slot() { return slot; }, get marks() { return lastMarks; }, Render
+  get slot() { return slot; }, get marks() { return lastMarks; }, get shots() { return myShots.length; },
+  get fight() { return fightIn; }, get view() { return lastView; }, Render
 };
 
 /* Which build is actually cached, so a stale copy is visible rather than
