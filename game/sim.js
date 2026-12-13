@@ -10,7 +10,13 @@
 
 /* ---------------- constants ---------------- */
 
-const WW = 2200, WH = 1300;                 /* fixed arena, same for everyone */
+const WW = 2200;
+/* SKY is the arena you fight in and the height every platform is placed
+   against — it has not moved. The world simply carries on underneath it:
+   UNDER is earth, and all of it can be dug out bar the bedrock at the very
+   bottom. Anything that belongs in the air measures against SKY, anything
+   that belongs to the world against WH. */
+const SKY = 1300, UNDER = 420, WH = SKY + UNDER;
 const G = 2600, SPD = 330, JUMP = 830;
 const TICK = 1 / 60;
 
@@ -18,7 +24,8 @@ const TICK = 1 / 60;
    anything can be chewed out of it. CELL is the smallest bite. */
 const CELL = 10;
 const COLS = Math.ceil(WW / CELL), ROWS = Math.ceil(WH / CELL);
-const GROUND_H = 96, PLAT_H = 28;
+const SURFACE = SKY - 96;                   /* the ground's top, where it always was */
+const GROUND_H = WH - SURFACE, PLAT_H = 28;
 const BEDROCK = 3;                          /* bottom rows nothing can break */
 
 /* how much each thing takes out */
@@ -45,7 +52,7 @@ const VENT_BOX = {
    only way to one is to dig it out — the renderer draws them under the
    terrain, which means a chest hides itself until you have cleared the dirt
    off it. Open one and it hands you a gun or something to wear. */
-const CHEST_W = 30, CHEST_H = 20, CHESTS = 7, CHEST_APART = 170;
+const CHEST_W = 30, CHEST_H = 20, CHESTS = 10, CHEST_APART = 150;
 
 /* Every gun is a different way of arguing with the scenery: the scattergun
    shreds a wall, the slugger takes a bite out of it, the drill goes through.
@@ -81,7 +88,7 @@ const colorOf = id => COLORS.find(c => c.id === id) || COLORS[0];
 /* enemies stay grey-and-bone so colored blocks always read as players.
    The `lying` kinds are tanks: they cannot stand up, so they are drawn long
    and low, on treads, with the visor bar along the hull. */
-const KINDS = ['walker', 'brute', 'hopper', 'flyer', 'tank', 'heavy', 'stanky'];
+const KINDS = ['walker', 'brute', 'hopper', 'flyer', 'tank', 'heavy', 'stanky', 'mole'];
 const TYPES = {
   walker: { w: 24, h: 40, hp: 45,  spd: 135, dmg: 8,  visor: '#e4e4e8', body: '#3a3a3d', pts: 120 },
   brute:  { w: 36, h: 56, hp: 115, spd: 78,  dmg: 15, visor: '#e4e4e8', body: '#232326', pts: 260 },
@@ -89,8 +96,18 @@ const TYPES = {
   flyer:  { w: 26, h: 26, hp: 30,  spd: 95,  dmg: 10, visor: '#e4e4e8', body: '#5c5c66', pts: 200 },
   tank:   { w: 48, h: 26, hp: 60,  spd: 120, dmg: 9,  visor: '#141416', body: '#7a7a82', pts: 100, lying: true },
   heavy:  { w: 64, h: 32, hp: 130, spd: 85,  dmg: 15, visor: '#141416', body: '#55555c', pts: 220, lying: true },
-  stanky: { w: 88, h: 40, hp: 320, spd: 380, dmg: 14, visor: '#141416', body: '#e8172a', pts: 0,   lying: true }
+  stanky: { w: 88, h: 40, hp: 320, spd: 380, dmg: 14, visor: '#141416', body: '#e8172a', pts: 0,   lying: true },
+  /* lives in the earth: dirt-coloured, long and low, all claws */
+  mole:   { w: 32, h: 26, hp: 70,  spd: 145, dmg: 13, visor: '#d8d2c6', body: '#554c44', pts: 240 }
 };
+
+/* Mole monsters are asleep in the dirt until something disturbs them, and
+   then they come at you through it rather than around it. */
+const MOLES = 4, MOLE_APART = 260;
+const MOLE_SENSE = 170;        /* how close you get before it notices */
+const MOLE_BURROW = 3.4;       /* how long it will travel underground */
+const MOLE_SPD = 170;          /* how fast it swims through dirt */
+const MOLE_BORE = 12;          /* the tunnel it leaves behind it */
 
 const LAYOUT = [
   [0.02, 0.815, 0.15], [0.22, 0.735, 0.10], [0.38, 0.855, 0.20], [0.645, 0.775, 0.13], [0.855, 0.700, 0.12],
@@ -110,9 +127,9 @@ const COMBO_WINDOW = 4, TAUNT_TIME = 1.5;
 /* ---------------- world ---------------- */
 
 function buildPlats() {
-  const plats = [{ x: 0, y: WH - GROUND_H, w: WW, h: GROUND_H }];
+  const plats = [{ x: 0, y: SURFACE, w: WW, h: GROUND_H }];
   for (const [fx, fy, fw] of LAYOUT)
-    plats.push({ x: Math.round(fx * WW), y: Math.round(fy * WH), w: Math.round(Math.max(70, fw * WW)), h: PLAT_H });
+    plats.push({ x: Math.round(fx * WW), y: Math.round(fy * SKY), w: Math.round(Math.max(70, fw * WW)), h: PLAT_H });
   return plats;
 }
 
@@ -187,7 +204,7 @@ function carve(w, x, y, r) {
 
 /* ---------------- buried treasure ---------------- */
 
-const SOIL_ROW = Math.floor((WH - GROUND_H) / CELL);   /* first row of ground */
+const SOIL_ROW = Math.floor(SURFACE / CELL);           /* first row of ground */
 const DEEP_ROW = ROWS - BEDROCK - 1;                   /* last row you may dig */
 
 function boxSolid(g, x, y, bw, bh) {
@@ -196,6 +213,16 @@ function boxSolid(g, x, y, bw, bh) {
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (!cellSolid(g, c, r)) return false;
   return true;
 }
+/* Is there clear sky straight up from here? Used to tell "I have broken out
+   of the ground" from "I am sitting in the tunnel I just dug", which the
+   bare-box test cannot: a digger always looks bare to itself. */
+function openAbove(g, x, y, bw) {
+  const c0 = Math.max(0, Math.floor(x / CELL)), c1 = Math.min(COLS - 1, Math.floor((x + bw - 1) / CELL));
+  const r1 = Math.floor(y / CELL);
+  for (let r = SOIL_ROW; r < r1; r++) for (let c = c0; c <= c1; c++) if (cellSolid(g, c, r)) return false;
+  return true;
+}
+
 /* how much of a box has had the dirt taken off it, 0…1 */
 function boxBare(g, x, y, bw, bh) {
   const c0 = Math.floor(x / CELL), c1 = Math.floor((x + bw - 1) / CELL);
@@ -214,7 +241,10 @@ function buryChests(w) {
   for (let i = 0; i < CHESTS; i++) {
     for (let tries = 0; tries < 40; tries++) {
       const x = Math.round(100 + Math.random() * (WW - 200 - CHEST_W));
-      const y = (SOIL_ROW + 1 + Math.floor(Math.random() * rows)) * CELL;
+      /* weighted shallow with a long tail, so the first spadeful can pay and
+         the deep ones are still worth the climb down */
+      const deep = Math.pow(Math.random(), 1.7);
+      const y = (SOIL_ROW + 1 + Math.floor(deep * rows)) * CELL;
       if (y + CHEST_H > DEEP_ROW * CELL + CELL) continue;
       if (w.chests.some(c => Math.abs(c.x - x) < CHEST_APART)) continue;
       if (!boxSolid(w.grid, x, y, CHEST_W, CHEST_H)) continue;
@@ -266,10 +296,93 @@ function openChest(w, c, p) {
   }
 }
 
+/* ---------------- moles ---------------- */
+
+/* Asleep in the earth at the start of a round, well apart and deep enough
+   that you meet them by digging rather than by walking past. */
+function buryMoles(w) {
+  const rows = DEEP_ROW - SOIL_ROW - 7;
+  if (rows < 1) return;
+  const T = TYPES.mole;
+  for (let i = 0; i < MOLES; i++) {
+    for (let tries = 0; tries < 40; tries++) {
+      const x = Math.round(140 + Math.random() * (WW - 280 - T.w));
+      const y = (SOIL_ROW + 5 + Math.floor(Math.random() * rows)) * CELL;
+      if (y + T.h > DEEP_ROW * CELL) continue;
+      if (w.enemies.some(o => o.kind === 'mole' && Math.abs(o.x - x) < MOLE_APART)) continue;
+      if (!boxSolid(w.grid, x, y, T.w, T.h)) continue;
+      w.enemies.push(makeEnemy(w, 'mole', x, y, { hidden: true }));
+      break;
+    }
+  }
+}
+
+/* Nothing touches a sleeping mole and nothing draws it. It wakes when you
+   dig it out, or when you come close enough through the dirt. */
+function wakeMole(w, e, target) {
+  /* It notices two things: its dirt being disturbed, and company down here.
+     Somebody walking about on the surface is somebody else's problem. */
+  const under = target && target.y + target.h > SURFACE + 24;
+  const near = under && Math.hypot(
+    (target.x + target.w / 2) - (e.x + e.w / 2),
+    (target.y + target.h / 2) - (e.y + e.h / 2)) < MOLE_SENSE;
+  if (!near && boxBare(w.grid, e.x, e.y, e.w, e.h) < 0.25) return;
+  e.hidden = false; e.burrow = MOLE_BURROW; e.digOut = false; e.vx = 0; e.vy = 0;
+  burst(w, e.x + e.w / 2, e.y + e.h / 2, '#6b5a4a', 14);
+  popText(w, e.x + e.w / 2, e.y - 18, 'SOMETHING MOVED', '#554c44');
+  shake(w, 9);
+}
+
+/* Straight at you, through whatever is in the way — gravity and walls do
+   not apply to something swimming in soil. Anything else that ends up
+   buried borrows the same move to claw its way back to the surface, which
+   is the only way out of a shaft deeper than a jump. */
+function burrowThrough(w, e, dt, target) {
+  e.burrow -= dt;
+  if (e.digOut) {
+    e.vx += (0 - e.vx) * Math.min(1, dt * 4);
+    e.vy += (-MOLE_SPD - e.vy) * Math.min(1, dt * 4);
+  } else if (target) {
+    const dx = (target.x + target.w / 2) - (e.x + e.w / 2);
+    const dy = (target.y + target.h / 2) - (e.y + e.h / 2);
+    const d = Math.hypot(dx, dy) || 1;
+    e.vx += (dx / d * MOLE_SPD - e.vx) * Math.min(1, dt * 4);
+    e.vy += (dy / d * MOLE_SPD - e.vy) * Math.min(1, dt * 4);
+  }
+  e.x = Math.max(0, Math.min(WW - e.w, e.x + e.vx * dt));
+  e.y = Math.max(0, Math.min(DEEP_ROW * CELL + CELL - e.h, e.y + e.vy * dt));
+  e.tilt = e.vx / 900;
+  /* the tunnel it leaves, on a cadence so one mole is not a flood of craters */
+  e.boreT -= dt;
+  if (e.boreT <= 0) {
+    e.boreT = 0.12;
+    carve(w, e.x + e.w / 2, e.y + e.h / 2, Math.max(MOLE_BORE, Math.round(e.w * 0.62)));
+  }
+  /* out of time, or out of the dirt: either way it is in the open now */
+  /* An escape is over when it reaches the surface — "there is sky above me"
+     is already true at the bottom of the shaft it fell down. A mole hunting
+     is over the moment it breaks out of undug earth. */
+  const arrived = e.digOut ? e.y + e.h <= SOIL_ROW * CELL + 12
+                           : openAbove(w.grid, e.x, e.y, e.w);
+  /* Out of time but still in the dirt: stopping here would leave it set in
+     rock. Give up the hunt and head for the surface instead. */
+  if (!arrived && e.burrow <= 0 && !e.digOut && boxBare(w.grid, e.x, e.y, e.w, e.h) < 0.6) {
+    e.digOut = true; e.burrow = 7;
+    return;
+  }
+  if (e.burrow <= 0 || arrived) {
+    e.burrow = 0; e.digOut = false; e.pen = 0; e.anchor = e.x;
+    e.vy = -230; e.vx = Math.sign(e.vx || 1) * TYPES[e.kind].spd;
+    carve(w, e.x + e.w / 2, e.y + e.h / 2, 26);
+    burst(w, e.x + e.w / 2, e.y + e.h / 2, '#6b5a4a', 18);
+    shake(w, 8);
+  }
+}
+
 /* ---------------- what comes out of the hole ---------------- */
 
 const VENT_FLOOR = (ROWS - BEDROCK) * CELL;   /* the top of the bedrock */
-const VENT_SOIL = Math.floor((WH - GROUND_H) / CELL) * CELL;   /* the old ground line */
+const VENT_SOIL = SOIL_ROW * CELL;                     /* the ground line */
 /* what each one stands on: the palm is planted up at ground level so its
    coconuts sit at your feet instead of down the shaft */
 const ventFoot = kind => (kind === 'palm' ? VENT_SOIL : VENT_FLOOR);
@@ -323,7 +436,7 @@ function rebuildTerrain(w) {
   w.rb++;
   w.dig.length = 0;                          /* craters before this are moot */
   w.vents.length = 0;                        /* and the holes they came out of */
-  buryChests(w);                             /* new ground, new treasure in it */
+  buryChests(w); buryMoles(w);               /* new ground, new things in it */
   for (const p of w.players) { p.grab = 0; p.grabCd = 0; }
   for (const p of w.players) {
     if (p.dead || p.out) continue;
@@ -360,7 +473,7 @@ function buildBg() {
   const bg = [];
   for (let i = 0; i < 26; i++)
     bg.push({
-      x: Math.round(Math.random() * WW), y: Math.round(Math.random() * (WH - 150)),
+      x: Math.round(Math.random() * WW), y: Math.round(Math.random() * (SKY - 150)),
       w: Math.round(80 + Math.random() * 220), h: Math.round(60 + Math.random() * 180)
     });
   return bg;
@@ -388,7 +501,7 @@ function buildWorld(mode, seed) {
 
 function createWorld(mode, seed) {
   const w = buildWorld(mode, seed);
-  if (w.mode !== 'story') buryChests(w);     /* scripted levels stay as written */
+  if (w.mode !== 'story') { buryChests(w); buryMoles(w); }   /* scripted levels stay as written */
   return w;
 }
 
@@ -517,7 +630,8 @@ function makeEnemy(w, kind, x, y, opt) {
        waiting for someone to stand them up. `ext` hands the brain to the
        story script instead of the patrol AI. */
     raise: !!opt.raise, dazed: 0, ext: !!opt.ext,
-    climb: 0, pen: 0, anchor: x
+    climb: 0, pen: 0, anchor: x,
+    hidden: !!opt.hidden, burrow: 0, boreT: 0, digOut: false, sunk: 0
   };
 }
 
@@ -557,7 +671,7 @@ function spawnWave(w) {
     else if (w.wave >= 3 && r < 0.42) kind = 'brute';
     else if (w.wave >= 4 && r < 0.60) kind = 'flyer';
     let x, y;
-    if (kind === 'flyer') { x = Math.random() * (WW - 60) + 30; y = WH * 0.15 + Math.random() * WH * 0.5; }
+    if (kind === 'flyer') { x = Math.random() * (WW - 60) + 30; y = SKY * 0.15 + Math.random() * SKY * 0.5; }
     else {
       const p = platformNear(w);
       x = p.x + 15 + Math.random() * Math.max(10, p.w - 50); y = p.y - 70;
@@ -837,7 +951,7 @@ function step(w, dt) {
         const hb = { x: p.face > 0 ? p.x + p.w : p.x - range, y: p.y - 12, w: range, h: p.h + 24 };
         let hit = false;
         for (const e of w.enemies) {
-          if (e.dead || !overlap(hb, e)) continue;
+          if (e.dead || e.hidden || !overlap(hb, e)) continue;
           e.hp -= 36; e.flash = 0.18; e.stun = 0.28;
           e.vx = ((e.x + e.w / 2) < (p.x + p.w / 2) ? -1 : 1) * 330; e.vy = -60;
           burst(w, e.x + e.w / 2, e.y + e.h / 2, '#57575a', 8); hit = true;
@@ -890,7 +1004,7 @@ function step(w, dt) {
       }
     }
     if (!b.dead) for (const e of w.enemies) {
-      if (e.dead) continue;
+      if (e.dead || e.hidden) continue;
       if (b.x > e.x && b.x < e.x + e.w && b.y > e.y && b.y < e.y + e.h) {
         b.dead = true; e.hp -= dmg; e.flash = 0.14; e.vx += Math.sign(b.vx) * (bg ? bg.kick : 70);
         burst(w, b.x, b.y, b.color, 4);
@@ -920,7 +1034,11 @@ function step(w, dt) {
     if (e.flash > 0) e.flash -= dt;
     if (e.stun > 0) e.stun -= dt;
     const target = nearestPlayer(w, e);
-    if (e.kind === 'flyer') {
+    /* a sleeping mole is not in the world yet: nothing hits it, nothing sees it */
+    if (e.kind === 'mole' && e.hidden) { wakeMole(w, e, target); continue; }
+    if (e.burrow > 0) {
+      burrowThrough(w, e, dt, target);
+    } else if (e.kind === 'flyer') {
       e.bob += dt * 3;
       if (e.stun <= 0 && target) {
         const dx = (target.x + target.w / 2) - (e.x + e.w / 2), dy = (target.y + target.h / 2) - (e.y + e.h / 2);
@@ -946,6 +1064,19 @@ function step(w, dt) {
       /* pacing the same few metres means walled in, not patrolling */
       if (e.climb > 0) e.climb -= dt;
       if (Math.abs(e.x - e.anchor) > 110) { e.anchor = e.x; e.pen = 0; } else e.pen += dt;
+      /* Properly buried — down a shaft far deeper than anything can jump.
+         Pacing it forever would hold a co-op wave open for good, so it digs
+         straight up instead. In a world where everything digs, so do they. */
+      /* How long it has been under the surface, which is the thing that
+         actually matters and the thing pacing cannot fake: a shaft deeper
+         than a jump would otherwise hold a co-op wave open for good. */
+      const sunkNow = e.y + e.h > SOIL_ROW * CELL + 60;
+      if (sunkNow) e.sunk += dt;
+      else if (e.onGround) e.sunk = 0;    /* a jump that peeks out is not an escape */
+      if (e.sunk > 7 && !e.ext && !e.dazed) {
+        e.burrow = 7; e.digOut = true; e.sunk = 0;
+        burst(w, e.x + e.w / 2, e.y, '#6b5a4a', 8);
+      }
       if (e.onGround && e.stun <= 0 && !e.ext && !e.dazed && (e.hitWall || !groundAhead(w, e))) {
         /* walk off the edge when someone is down there; otherwise turn around */
         const dive = !e.hitWall && target && target.y > e.y + 90;
@@ -986,7 +1117,9 @@ function step(w, dt) {
 
   /* mode rules */
   if (w.mode === 'coop') {
-    if (w.enemies.length === 0) {
+    /* sleeping moles are scenery until something wakes them, so they do not
+       hold the wave open; an awake one does, and an awake one can be killed */
+    if (!w.enemies.some(e => !e.hidden)) {
       w.spawnT -= dt;
       if (w.spawnT <= 0) {
         if (w.wave > 0) {
@@ -1047,7 +1180,7 @@ function stepVents(w, dt) {
         hurtPlayer(w, p, 14, away * 220, -420, null);
       }
       for (const e of w.enemies) {
-        if (e.dead || !overlap(box, e)) continue;
+        if (e.dead || e.hidden || !overlap(box, e)) continue;
         e.hp -= 60 * dt; e.flash = 0.12; e.vy = Math.min(e.vy, -120);
         if (e.hp <= 0) killEnemy(w, e, null);
       }
@@ -1066,7 +1199,7 @@ function stepVents(w, dt) {
         }
       }
       for (const e of w.enemies) {
-        if (e.dead || !overlap(box, e)) continue;
+        if (e.dead || e.hidden || !overlap(box, e)) continue;
         e.hp -= 26 * dt; e.flash = 0.1;
         if (e.hp <= 0) killEnemy(w, e, null);
       }
@@ -1129,9 +1262,10 @@ function encode(w) {
       r1(p.taunt), r1(p.held), r1(p.grab),
       GUNS.indexOf(p.gun), p.ammo, SKINS.indexOf(p.skin)
     ]),
-    e: w.enemies.map(e => [
+    e: w.enemies.filter(e => !e.hidden).map(e => [
       e.id, KINDS.indexOf(e.kind), Math.round(e.x), Math.round(e.y), Math.round(e.vx),
-      Math.round(e.hp), r1(e.tilt), r1(e.walk), r1(e.bob), r1(e.flash)
+      Math.round(e.hp), r1(e.tilt), r1(e.walk), r1(e.bob), r1(e.flash),
+      e.burrow > 0 ? 1 : 0
     ]),
     b: w.bullets.map(b => [b.id, Math.round(b.x), Math.round(b.y), Math.round(b.vx), Math.round(b.vy), b.color, GUNS.indexOf(b.g)]),
     h: w.hearts.map(h => [h.id, Math.round(h.x), Math.round(h.y), r1(h.t)]),
@@ -1161,6 +1295,7 @@ function decode(s) {
     enemies: s.e.map(a => ({
       id: a[0], kind: KINDS[a[1]], x: a[2], y: a[3], vx: a[4], hp: a[5],
       maxHp: TYPES[KINDS[a[1]]].hp, tilt: a[6], walk: a[7], bob: a[8], flash: a[9],
+      burrow: a[10] || 0,
       w: TYPES[KINDS[a[1]]].w, h: TYPES[KINDS[a[1]]].h
     })),
     bullets: s.b.map(a => ({ id: a[0], x: a[1], y: a[2], vx: a[3], vy: a[4], color: a[5], g: GUNS[a[6]] || '' })),
@@ -1175,7 +1310,7 @@ function decode(s) {
 }
 
 return {
-  WW, WH, G, SPD, JUMP, TICK, COLORS, TYPES, KINDS, VS_LIVES,
+  WW, WH, SKY, SURFACE, G, SPD, JUMP, TICK, COLORS, TYPES, KINDS, VS_LIVES,
   CELL, COLS, ROWS, BEDROCK,
   colorOf, createWorld, addPlayer, removePlayer, getPlayer, spawnPoint, revive,
   step, movePlayer, edgesOf, moveBody, overlap, scoreboard, encode, decode, buildBg,

@@ -83,10 +83,45 @@ jumps somebody measured out; a slam through the third step of a climb would
 strand you halfway up it. So you can trench the scrapyard all you like, and
 the route stays where the level put it.
 
+## Under the ground
+
+The arena you fight in has not moved, but the world now carries on a long
+way below it. Where there used to be 70 pixels of diggable floor there are
+now **490** — nearly seven times as deep — in layers that darken as you go,
+down to bedrock that nothing breaks. A shaft to the bottom is an expedition,
+and the camera follows you down it.
+
+Everything that was true of the surface is true all the way down: the ground
+is the same grid of ten-pixel blocks, it comes apart the same way, and
+whatever you knock loose stays knocked loose until the arena is rebuilt.
+
+Anything that falls down a shaft deeper than it can jump would otherwise
+pace the bottom of it forever, and in co-op a single trapped enemy holds the
+wave open for good. So they claw their way out: an enemy that has been under
+the surface too long digs upward through the earth and surfaces. In a world
+where everything digs, so do they.
+
+## Mole monsters
+
+Four of them are asleep in the earth at the start of a round, well down and
+well apart. Nothing marks them and nothing sends them over the wire — until
+something wakes them, a sleeping mole is not in the world at all. Shots pass
+through the dirt they are in.
+
+Two things wake one: digging out the dirt around it, or coming down into the
+earth near it. Somebody walking about on the surface is somebody else's
+problem.
+
+Awake, it does not come round the terrain, it comes **through** it — straight
+at you, ignoring gravity and walls, throwing earth out as it goes and leaving
+a tunnel behind. It breaks cover the moment it reaches air, and from then on
+it fights like anything else: solid, shootable, slammable.
+
 ## Buried treasure
 
-Seven chests are sealed into the ground when a round starts, a cell or more
-under the surface and spread out so one trench will not turn up the lot.
+Ten chests are sealed into the ground when a round starts, spread out so one
+trench will not turn up the lot and weighted shallow with a long tail, so the
+first spadeful can pay and the deep ones are worth the climb down.
 Nothing marks them: the renderer draws a chest *under* the terrain, so a
 buried one is painted over by the ground it is buried in and shows itself
 only once you have taken the dirt off it. Walk into one and it opens.
@@ -109,7 +144,7 @@ The rest of the chests hold a **crown**, **shades**, a **racing stripe**,
 survive going down — they go *over* your block, never instead of it, so in
 versus you can still read the colour coming at you.
 
-Co-op buries a fresh seven every time the arena is rebuilt between waves, so
+Co-op buries a fresh ten every time the arena is rebuilt between waves, so
 there is a reason to keep digging. Versus hides one lot for the round. Story
 levels have none, for the same reason they keep their ledges.
 

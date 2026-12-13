@@ -12,7 +12,10 @@
 })(typeof self !== 'undefined' ? self : this, function (S) {
 'use strict';
 
-const WW = S.WW, WH = S.WH;
+/* The campaign is written against the arena you can see, so it measures
+   everything against SKY. The world now carries on below that as deep
+   earth; only the floor slab reaches down into it. */
+const WW = S.WW, WH = S.SKY;
 const THICK = 18, GROUND = 64;
 
 /* ---------------- looks ---------------- */
@@ -45,7 +48,9 @@ const VOICES = {
    Ground level is 1236; a double jump climbs about 240, so keep each step
    under that or reach-test.js will say so. */
 function plats(list, opt) {
-  const out = (opt && opt.noFloor) ? [] : [{ x: 0, y: WH - GROUND, w: WW, h: GROUND }];
+  /* the floor runs all the way to the bottom of the world, so digging into
+     a level goes somewhere instead of dropping you out of it */
+  const out = (opt && opt.noFloor) ? [] : [{ x: 0, y: WH - GROUND, w: WW, h: S.WH - (WH - GROUND) }];
   for (const [fx, fy, fw, fh] of list)
     out.push({
       x: Math.round(fx * WW), y: Math.round(fy * WH),

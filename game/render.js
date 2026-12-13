@@ -14,7 +14,10 @@ const cam = { x: 0, y: 0, init: false };
 const THEME = {
   sky: '#cfcfd1', glow: 'rgba(255,255,255,.8)',
   bg: '#c2c2c6', bgSide: '#b0b0b5', plat: '#57575a', platSide: '#2c2c2e',
-  rock: '#43434a', ink: '#141416'
+  rock: '#3a3a40', ink: '#141416',
+  /* the earth in layers, so a deep shaft reads as depth and not as one
+     enormous grey slab. Platforms are not earth and keep `plat`. */
+  strata: ['#60594e', '#565149', '#4c4944', '#45443f', '#3f3f3d']
 };
 
 function init(canvas) {
@@ -64,11 +67,12 @@ function slab(x, y, w, h, face, side, d) {
    cell would be thousands of fills a frame. Merge each row into runs first —
    an untouched platform is a single rect, a chewed one a handful. */
 
-const runs = { x: [], y: [], w: [], rock: [], n: 0 };
+const runs = { x: [], y: [], w: [], rock: [], band: [], n: 0 };
 const caps = { x: [], y: [], w: [], n: 0 };
 
 function scanTerrain(grid, S, camx, camy) {
   const CELL = S.CELL, COLS = S.COLS, ROWS = S.ROWS, deep = S.ROWS - S.BEDROCK;
+  const soil = Math.floor(S.SURFACE / CELL), span = Math.max(1, (deep - soil) / 5);
   const c0 = Math.max(0, Math.floor(camx / CELL) - 1), c1 = Math.min(COLS - 1, Math.floor((camx + W) / CELL) + 1);
   const r0 = Math.max(0, Math.floor(camy / CELL) - 1), r1 = Math.min(ROWS - 1, Math.floor((camy + H) / CELL) + 1);
   runs.n = 0; caps.n = 0;
@@ -81,6 +85,8 @@ function scanTerrain(grid, S, camx, camy) {
       else if (!solid && s >= 0) {
         const i = runs.n++;
         runs.x[i] = s * CELL; runs.y[i] = r * CELL; runs.w[i] = (c - s) * CELL; runs.rock[i] = r >= deep;
+        /* -1 above the soil line: that is a platform, not earth */
+        runs.band[i] = r < soil ? -1 : Math.min(4, Math.floor((r - soil) / span));
         s = -1;
       }
       /* the lit top edge: solid cell with open sky directly above it */
@@ -99,9 +105,11 @@ function drawTerrain(S, th) {
   const CELL = S.CELL, d = 7;
   ctx.fillStyle = th.platSide;
   for (let i = 0; i < runs.n; i++) ctx.fillRect(runs.x[i], runs.y[i], runs.w[i] + d, CELL + d);
+  const strata = th.strata;
   for (let i = 0; i < runs.n; i++) {
-    /* bedrock reads denser; an area that names no rock colour just uses its own */
-    ctx.fillStyle = runs.rock[i] ? (th.rock || th.plat) : th.plat;
+    /* bedrock reads densest; an area that names no layers just uses its own */
+    ctx.fillStyle = runs.rock[i] ? (th.rock || th.plat)
+      : (strata && runs.band[i] >= 0) ? strata[runs.band[i]] : th.plat;
     ctx.fillRect(runs.x[i], runs.y[i], runs.w[i], CELL);
   }
   ctx.fillStyle = 'rgba(255,255,255,.10)';
@@ -569,7 +577,38 @@ function drawTank(x, y, w, h, body, opt) {
   ctx.restore();
 }
 
+/* A thing that lives in the dirt: long, low, dirt-coloured, all claws and
+   snout, eyes screwed shut against the soil. While it is burrowing it
+   throws earth out around itself, which is the only warning you get. */
+function drawMole(e) {
+  const cx = e.x + e.w / 2, cy = e.y + e.h / 2, f = Math.sign(e.vx || 1);
+  const t = performance.now() / 1000;
+  if (e.burrow > 0) {
+    /* earth thrown out around it — light, so it reads against the dark it
+       is swimming through, and the only warning you get */
+    for (let i = 0; i < 9; i++) {
+      const a = t * 7 + i * 0.7, r = e.w * 0.62 + Math.sin(t * 9 + i) * 8;
+      ctx.fillStyle = i % 2 ? '#8a7a62' : '#6f6453';
+      ctx.fillRect(cx + Math.cos(a) * r - 4, cy + Math.sin(a) * r - 4, 8, 8);
+    }
+  }
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(f, 1); ctx.rotate((e.tilt || 0) * f);
+  ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(-e.w / 2 + 5, -e.h / 2 + 5, e.w, e.h);
+  ctx.fillStyle = e.flash > 0 ? '#c9c9cc' : '#554c44';
+  ctx.fillRect(-e.w / 2, -e.h / 2, e.w, e.h);
+  ctx.fillStyle = '#6b5a4a';                                  /* snout */
+  ctx.fillRect(e.w / 2 - 5, -e.h / 2 + 6, 11, e.h - 12);
+  ctx.fillStyle = '#2b2522'; ctx.fillRect(e.w / 2 + 3, -2, 5, 5);     /* nose */
+  ctx.fillStyle = '#d8d2c6'; ctx.fillRect(1, -e.h / 2 + 7, 7, 3);     /* shut eye */
+  ctx.fillStyle = '#e6dcc8';                                  /* digging claws */
+  for (let i = 0; i < 3; i++) ctx.fillRect(e.w / 2 - 14 + i * 5, e.h / 2 - 6, 3, 10);
+  ctx.fillStyle = '#3f3831'; ctx.fillRect(-e.w / 2 - 4, -3, 5, 6);    /* stubby tail */
+  ctx.restore();
+  bar(cx - 15, e.y - 10, 30, 4, e.hp / e.maxHp, '#554c44');
+}
+
 function drawEnemy(e, TYPES) {
+  if (e.kind === 'mole') { drawMole(e); return; }
   const T = TYPES[e.kind], cx = e.x + e.w / 2, cy = e.y + e.h / 2, ef = Math.sign(e.vx || 1);
   if (T.lying) {
     drawTank(e.x, e.y, e.w, e.h, e.flash > 0 ? '#e6e6ea' : T.body,
