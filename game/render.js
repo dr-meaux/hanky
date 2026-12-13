@@ -24,6 +24,10 @@ const FOG_NEAR = 48, FOG_FAR = 175;
    `dist` is how far it would like to be; a wall in the way pulls it in. */
 const cam = { yaw: 0.7, pitch: 0.42, dist: 9, tx: 0, ty: 0, tz: 0, ex: 0, ey: 0, ez: 0, ready: false };
 const PITCH_MIN = -0.25, PITCH_MAX = 1.35, DIST_MIN = 3.5, DIST_MAX = 18;
+/* Over the right shoulder, so the crosshair in the middle of the screen
+   lands on the world and not on the back of your own block. Looking down
+   it slides back behind your head, so you can dig straight down. */
+const SHOULDER = 0.8;
 
 const stats = { chunks: 0, drawn: 0, verts: 0, meshed: 0, meshMs: 0 };
 
@@ -249,8 +253,15 @@ function look(dYaw, dPitch, dZoom) {
   if (dZoom) cam.dist = Math.max(DIST_MIN, Math.min(DIST_MAX, cam.dist * Math.pow(1.12, dZoom)));
 }
 
-function placeCamera(focus, dt) {
-  const tx = focus.x, ty = focus.y + 1.35, tz = focus.z;
+function placeCamera(focus, dt, shoulder) {
+  const hx = focus.x, hy = focus.y + S.EYE, hz = focus.z;
+  const b = basis();
+  let off = shoulder ? SHOULDER * Math.max(0, Math.min(1, (1.1 - cam.pitch) / 0.5)) : 0;
+  if (off && world) {
+    const hit = S.raycast(world, hx, hy, hz, b.rx, 0, b.rz, off + 0.35);
+    if (hit) off = Math.max(0, hit.t - 0.35);
+  }
+  const tx = hx + b.rx * off, ty = hy, tz = hz + b.rz * off;
   const k = cam.ready ? Math.min(1, dt * 14) : 1;
   cam.tx += (tx - cam.tx) * k; cam.ty += (ty - cam.ty) * k; cam.tz += (tz - cam.tz) * k;
 
@@ -269,6 +280,15 @@ function placeCamera(focus, dt) {
   const ke = !cam.ready ? 1 : back ? Math.min(1, dt * 6) : 1;
   cam.ex += (ex - cam.ex) * ke; cam.ey += (ey - cam.ey) * ke; cam.ez += (ez - cam.ez) * ke;
   cam.ready = true;
+}
+
+/* The line through the crosshair, out into the world. It starts at the
+   point the camera looks at — just over your shoulder, never inside a
+   wall — not at the camera, which can be tucked right up against one. */
+function aim() {
+  const dx = cam.tx - cam.ex, dy = cam.ty - cam.ey, dz = cam.tz - cam.ez;
+  const l = Math.hypot(dx, dy, dz) || 1;
+  return { ox: cam.tx, oy: cam.ty, oz: cam.tz, dx: dx / l, dy: dy / l, dz: dz / l };
 }
 
 /* ---------------- what is on screen ---------------- */
@@ -335,8 +355,8 @@ function frame(v, o) {
   for (const p of v.players) ys.set(p.id, me && p.id === me.id ? smoothY(p, dt) : p.y);
 
   const focus = me || v.players[0];
-  if (focus) placeCamera({ x: focus.x, y: ys.get(focus.id), z: focus.z }, dt);
-  else placeCamera({ x: S.SX / 2, y: S.SURFACE + 0.5, z: S.SZ / 2 }, dt);
+  if (focus) placeCamera({ x: focus.x, y: ys.get(focus.id), z: focus.z }, dt, !!me);
+  else placeCamera({ x: S.SX / 2, y: S.SURFACE + 0.5, z: S.SZ / 2 }, dt, false);
 
   /* 62 degrees tall suits a landscape screen; held upright that leaves a
      slot of a view, so there it widens until about 58 degrees fit across */
@@ -395,6 +415,31 @@ function frame(v, o) {
     gl.uniform1f(L.uAlpha, 0.3 * Math.max(0.25, 1 - h / 14));
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
+
+  /* what a build would put up: the blocks in the built colour, see-through */
+  if (o.ghost && o.ghost.length) {
+    bindVerts(cubeBuf);
+    const bc = S.MAT[S.BRICK].rgb;
+    gl.uniform3f(L.uTint, bc[0] / 255, bc[1] / 255, bc[2] / 255);
+    gl.uniform1f(L.uAlpha, 0.42);
+    for (const c of o.ghost) {
+      boxModel(MODEL, c[0] + 0.5, c[1] + 0.02, c[2] + 0.5, 0, 0.96, 0.96, 0.96, 0, 0, 0);
+      gl.uniformMatrix4fv(L.uModel, false, MODEL);
+      gl.drawArrays(gl.TRIANGLES, 0, 36);
+    }
+  }
+
+  /* the block under the crosshair, darker the further a dig has got */
+  if (o.target) {
+    const t = o.target;
+    bindVerts(cubeBuf);
+    gl.uniform3f(L.uTint, 0.05, 0.05, 0.06);
+    gl.uniform1f(L.uAlpha, 0.13 + 0.5 * (t.p || 0));
+    boxModel(MODEL, t.x + 0.5, t.y - 0.012, t.z + 0.5, 0, 1.024, 1.024, 1.024, 0, 0, 0);
+    gl.uniformMatrix4fv(L.uModel, false, MODEL);
+    gl.drawArrays(gl.TRIANGLES, 0, 36);
+  }
+
   gl.depthMask(true);
   gl.disable(gl.BLEND);
   gl.uniform1f(L.uAlpha, 1);
@@ -413,17 +458,31 @@ function drawHud(v, o, ys, dt) {
     hx.fillStyle = 'rgba(255,255,255,.6)'; hx.fillText(p.name || '', s.x + 1, s.y + 1);
     hx.fillStyle = '#141416'; hx.fillText(p.name || '', s.x, s.y);
   }
+  /* the crosshair, with a ring that fills as a dig goes in */
+  if (o.cross) {
+    const cx = W / 2, cy = H / 2;
+    hx.lineCap = 'round';
+    hx.strokeStyle = 'rgba(255,255,255,.75)'; hx.lineWidth = 4;
+    hx.beginPath(); hx.moveTo(cx - 7, cy); hx.lineTo(cx + 7, cy); hx.moveTo(cx, cy - 7); hx.lineTo(cx, cy + 7); hx.stroke();
+    hx.strokeStyle = o.target ? '#141416' : 'rgba(20,20,22,.45)'; hx.lineWidth = 2;
+    hx.beginPath(); hx.moveTo(cx - 6, cy); hx.lineTo(cx + 6, cy); hx.moveTo(cx, cy - 6); hx.lineTo(cx, cy + 6); hx.stroke();
+    const p = o.target && o.target.p;
+    if (p > 0) {
+      hx.strokeStyle = '#141416'; hx.lineWidth = 3;
+      hx.beginPath(); hx.arc(cx, cy, 13, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); hx.stroke();
+    }
+  }
   if (hintT > 0) {
     hintT -= dt;
     hx.globalAlpha = Math.min(1, hintT);
-    /* along the bottom; on a narrow phone above the jump button instead,
-       and shrunk to fit */
+    /* above the hotbar; on a narrow phone above the buttons instead, and
+       shrunk to fit */
     let size = 12;
     hx.font = 'bold 12px "Courier New",monospace';
     const tw = hx.measureText(hint).width;
     if (tw > W - 24) { size = Math.max(8, Math.floor(12 * (W - 24) / tw)); hx.font = 'bold ' + size + 'px "Courier New",monospace'; }
     hx.fillStyle = 'rgba(20,20,22,.6)';
-    hx.fillText(hint, W / 2, W < 600 ? H - 160 : H - 22);
+    hx.fillText(hint, W / 2, W < 600 ? H - 240 : H - 86);
     hx.globalAlpha = 1;
   }
   if (o.label) {
@@ -435,7 +494,7 @@ function drawHud(v, o, ys, dt) {
 }
 
 return {
-  init, resize, setWorld, frame, look, basis, setHint, cam, stats,
+  init, resize, setWorld, frame, look, basis, aim, setHint, cam, stats,
   get width() { return W; }, get height() { return H; }
 };
 });

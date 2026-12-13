@@ -15,14 +15,38 @@ html,body{height:100%;overflow:hidden;background:#cfcfd1;
 #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;
   background:#57575a;border:3px solid #141416;transform:translate(-50%,-50%);}
 #btns{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));
-  width:110px;height:110px;pointer-events:none;}
+  width:230px;height:200px;pointer-events:none;}
 .btn{position:absolute;border-radius:50%;display:grid;place-items:center;
   font-weight:700;letter-spacing:1px;color:#fff;border:3px solid #141416;
   pointer-events:auto;touch-action:none;user-select:none;font-size:12px;}
 .btn.on{transform:scale(.92);filter:brightness(1.25);}
-#bJump{right:8px;bottom:8px;width:84px;height:84px;background:#57575a;}
+#bJump{left:0;bottom:16px;width:74px;height:74px;background:#57575a;}
+#bBuild{right:78px;bottom:84px;width:78px;height:78px;background:#a89a80;color:#141416;}
+#bDig{right:0;bottom:4px;width:84px;height:84px;background:#635c51;}
 .btn[hidden]{display:none;}
-body.hideControls .zone,body.hideControls #stick,body.hideControls #btns{display:none;}
+body.hideControls .zone,body.hideControls #stick,body.hideControls #btns,body.hideControls #hotbar{display:none;}
+
+/* ---- the hotbar: what BUILD puts up ---- */
+#hotbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));
+  display:flex;gap:6px;align-items:stretch;pointer-events:none;}
+#hotbar .slot{pointer-events:auto;touch-action:none;position:relative;width:66px;padding:8px 2px 6px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  color:#141416;background:rgba(255,255,255,.55);border:3px solid #141416;font-size:10px;letter-spacing:1px;}
+#hotbar .slot b{font-size:10px;}
+#hotbar .slot span{font-size:9px;font-weight:400;color:#6a6a70;letter-spacing:0;}
+#hotbar .slot i{position:absolute;left:3px;top:1px;font-size:8px;font-style:normal;color:#6a6a70;}
+#hotbar .slot.sel{background:#141416;color:#fff;}
+#hotbar .slot.sel span,#hotbar .slot.sel i{color:#b7b7bd;}
+#inv{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;
+  padding:0 6px;background:#a89a80;border:3px solid #141416;}
+#inv b{font-size:15px;}
+#inv span{font-size:8px;letter-spacing:1px;}
+/* thumbs are at the bottom of a phone, so the bar goes to the top */
+@media (pointer: coarse) {
+  #hotbar{top:calc(48px + env(safe-area-inset-top));bottom:auto;gap:4px;}
+  #hotbar .slot{width:58px;}
+  #hotbar .slot i{display:none;}
+}
 
 .pill{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
   font:inherit;font-weight:700;font-size:11px;letter-spacing:2px;padding:7px 14px;

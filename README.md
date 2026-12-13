@@ -4,12 +4,12 @@ The block that stood up, in a world made of blocks. A third-person game in
 the browser — no build step, no bundler, no engine, plain scripts and raw
 WebGL — for one player offline or up to four over a websocket.
 
-> **This is the 3D rebuild, and it is early.** Right now you can walk, jump
-> and look around a shared block world with friends. Digging, building,
-> fighting, the waves, the chests, the moles and the things that come out
-> of holes all come back in the phases below. The finished 2D game is
-> commit [`b97610f`](https://github.com/dr-meaux/hanky/tree/b97610f) — check
-> that out to play it.
+> **This is the 3D rebuild, and it is early.** Right now you can walk,
+> jump, dig and build in a shared block world with friends. Fighting, the
+> waves, the chests, the moles and the things that come out of holes all
+> come back in the phases below. The finished 2D game is commit
+> [`b97610f`](https://github.com/dr-meaux/hanky/tree/b97610f) — check that
+> out to play it.
 
 ## What is there now
 
@@ -23,31 +23,56 @@ WebGL — for one player offline or up to four over a websocket.
   in the air. One jump clears a wall two blocks high and a double jump four.
   Walking into a ledge one block high steps you up onto it, Minecraft-style,
   so the ground never snags you.
+- **Digging.** Aim the crosshair at a block and hold DIG. Soft earth goes in
+  a fifth of a second, deep stone takes three times as long, the bedrock
+  never goes. Look straight down and keep digging and you dig a shaft.
+- **Building.** Every block you dig is a block in hand (you start with 30).
+  BUILD puts up whichever piece is picked on the hotbar:
+
+  | | | Costs |
+  | --- | --- | --- |
+  | **BLOCK** | one block, on the face the crosshair is on | 1 |
+  | **WALL** | three across and three high, right in front of you | up to 9 |
+  | **FLOOR** | three by three at your feet, out ahead — a bridge over a gap | up to 9 |
+  | **STAIRS** | three wide, three steps up, away from you — walk straight up them | up to 9 |
+
+  The pieces are set out from where you stand and the way you look,
+  snapped to the grid, so a phone needs no careful aiming: look, tap. A
+  piece only fills the blocks that are empty, and only those cost
+  anything. Nothing gets built through a player. A see-through copy shows
+  where a piece will go when you pick it and while you hold BUILD.
+  Everything built is one pale colour, so a wall somebody put up never
+  passes for the ground.
 - **Solo** (**PLAY**, works offline) and **online** (**JOIN LOBBY**). In an
   online room anyone who joins or readies up while the world is open walks
-  straight in.
+  straight in, and gets the world as it is now — holes, walls and all.
 
 ## Controls
 
 | | Touch | Keyboard and mouse |
 | --- | --- | --- |
 | Move | left half of the screen (virtual stick) | `W` `A` `S` `D` |
-| Look | drag on the right half | drag anywhere, or the arrow keys |
-| Zoom | — | mouse wheel |
+| Look | drag on the right half — or slide off DIG / BUILD while holding them | the mouse, once a click has taken it; or drag, or the arrow keys |
+| Dig | hold `DIG` | hold the left button, or `F` |
+| Build | `BUILD` (hold to keep building) | right button, or `R` |
+| Pick a piece | tap it on the bar at the top | wheel, or `1`–`4` |
+| Zoom | — | `Z` / `X` |
 | Jump (twice for a double) | `JUMP` | space |
-| Back to the menu / lobby | `MENU` / `LOBBY` | `Esc` |
+| Back to the menu / lobby | `MENU` / `LOBBY` | `Esc` (the first one gives the mouse back) |
 
 Moving is relative to the camera: forward is always away from you, into
-the screen.
+the screen. The camera sits over your right shoulder so the crosshair
+lands on the world rather than on you; look down and it moves back over
+your head, so you can dig straight down.
 
 ## The plan
 
 | Phase | | |
 | --- | --- | --- |
 | 0 | Keep the 2D game, settle the numbers | done |
-| 1 | A networked block world you can walk around | **this** |
-| 2 | Dig and build: break blocks, place them, a hotbar | next |
-| 3 | The brawler comes back: shooting, slamming, health, versus | |
+| 1 | A networked block world you can walk around | done |
+| 2 | Dig and build: break blocks, place them, a hotbar | **this** |
+| 3 | The brawler comes back: shooting, slamming, health, versus | next |
 | 4 | Waves, chests, the things in holes, moles — co-op | |
 | 5 | Polish: sound, particles, skins, performance on old phones | |
 
@@ -78,9 +103,9 @@ installs as a PWA and plays solo offline, and the service worker caches this
 site only — a library from a CDN would break offline play.
 
 **Collision** is a box against the blocks, one axis at a time (x, then z,
-then y), so a wall stops you sideways without stopping your fall. The camera
-uses a voxel ray walk (Amanatides & Woo) to stay out of walls; building will
-use the same one to aim.
+then y), so a wall stops you sideways without stopping your fall. A voxel
+ray walk (Amanatides & Woo) keeps the camera out of walls and finds what
+the crosshair is on.
 
 **On the wire.** The world goes out once, as a binary frame: runs of one
 material as a byte and a varint count. A fresh world packs to about 6 KB.
@@ -92,6 +117,20 @@ Your own block is predicted locally on the same physics, so it moves the
 instant you push the stick, and eases back onto the server's word when the
 two drift apart. Everyone else is drawn a tenth of a second behind and
 interpolated.
+
+**Digging and building are predicted too.** Your client times the dig,
+takes the block out of its own copy the moment the dig is done, and only
+then tells the server; a build goes up on your screen the instant you tap.
+The server runs the same rule from `sim.js` and checks the block is in
+reach of where it has you (with two blocks of slack for the round trip),
+that it is a block that can go, that you are not digging faster than the
+game allows (a small store of working time that refills at a second a
+second, so a bunch of messages after a hiccup still goes through), that
+you have the blocks, and that nobody is standing where a block would go.
+What it accepts rides out to everyone with the next snapshot. What it
+turns down comes back to you alone, as the blocks really are, and your
+copy is put right. Your block count is the server's, plus whatever you
+have done that it has not answered yet.
 
 ## Playing together
 

@@ -43,17 +43,20 @@ const colorOf = id => COLORS.find(c => c.id === id) || COLORS[0];
 /* Materials. The index is the byte stored in the world; the colour is the
    face before light. Same house style as 2D: grey and earth, and nothing
    bright that could be mistaken for a player. The earth darkens with depth
-   so a deep shaft reads as depth. */
-const AIR = 0, SOIL = 1, DIRT = 2, STONE = 3, DEEP = 4, ROCK = 5, SLAB = 6, PILLAR = 7;
+   so a deep shaft reads as depth. Anything somebody built is one pale warm
+   tone, so a wall that was put there never passes for the ground.
+   `dig` is how long a block takes to dig out, in seconds; 0 never goes. */
+const AIR = 0, SOIL = 1, DIRT = 2, STONE = 3, DEEP = 4, ROCK = 5, SLAB = 6, PILLAR = 7, BRICK = 8;
 const MAT = [
   null,
-  { id: 'soil',    rgb: [0x7a, 0x72, 0x64] },
-  { id: 'dirt',    rgb: [0x63, 0x5c, 0x51] },
-  { id: 'stone',   rgb: [0x56, 0x53, 0x4e] },
-  { id: 'deep',    rgb: [0x4a, 0x48, 0x45] },
-  { id: 'bedrock', rgb: [0x36, 0x36, 0x3c] },
-  { id: 'slab',    rgb: [0x84, 0x84, 0x8a] },
-  { id: 'pillar',  rgb: [0x66, 0x66, 0x6c] }
+  { id: 'soil',    rgb: [0x7a, 0x72, 0x64], dig: 0.2 },
+  { id: 'dirt',    rgb: [0x63, 0x5c, 0x51], dig: 0.25 },
+  { id: 'stone',   rgb: [0x56, 0x53, 0x4e], dig: 0.45 },
+  { id: 'deep',    rgb: [0x4a, 0x48, 0x45], dig: 0.6 },
+  { id: 'bedrock', rgb: [0x36, 0x36, 0x3c], dig: 0 },
+  { id: 'slab',    rgb: [0x84, 0x84, 0x8a], dig: 0.5 },
+  { id: 'pillar',  rgb: [0x66, 0x66, 0x6c], dig: 0.5 },
+  { id: 'built',   rgb: [0xa8, 0x9a, 0x80], dig: 0.35 }
 ];
 
 /* layers are contiguous in memory, which is exactly what run-length
@@ -205,7 +208,10 @@ function makePlayer(w, opt) {
     yaw: 0,                    /* the way the block faces, radians; 0 looks down +z */
     onGround: false, jumps: 1,
     in: { mx: 0, mz: 0, jump: false }, prevJump: false, pj: false,
-    teleport: 0
+    teleport: 0,
+    inv: INV_START,            /* blocks in hand, to build with */
+    work: WORK_MAX, workAt: 0, /* how much digging and building it has in it right now */
+    seq: 0                     /* the last dig or build the server has dealt with */
   };
   spawnPoint(w, p);
   return p;
@@ -366,6 +372,139 @@ function raycast(w, ox, oy, oz, dx, dy, dz, max) {
   return null;
 }
 
+/* ---------------- digging and building ---------------- */
+
+/* You reach five blocks from your eyes, and your eyes are where the camera
+   looks from. Every dug block is one block in hand; every built block is
+   one out of it. */
+const REACH = 5;
+const EYE = 1.35;
+const INV_START = 30, INV_MAX = 999;
+
+/* What you can build. It is all still whole blocks, so collision and the
+   mesher never learn a new shape: a piece is a pattern laid down in one go,
+   set out from where you stand and the way you look. One tap puts up cover,
+   or a bridge, or a way up — no aiming at a phone screen. */
+const PIECES = [
+  { id: 'block',  label: 'BLOCK' },    /* one, where you aim */
+  { id: 'wall',   label: 'WALL' },     /* three across and three high, in front of you */
+  { id: 'floor',  label: 'FLOOR' },    /* three by three at your feet, out ahead: a bridge */
+  { id: 'stairs', label: 'STAIRS' }    /* three wide, three steps up, away from you */
+];
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];      /* +x, +z, -x, -z */
+
+/* the way you look, snapped to the nearest of the four */
+function dirOf(fx, fz) { return Math.abs(fx) >= Math.abs(fz) ? (fx >= 0 ? 0 : 2) : (fz >= 0 ? 1 : 3); }
+
+/* where a piece starts: the first row of blocks in front of you that your
+   body is not in, at the height of your feet */
+function anchorOf(p, dir) {
+  const f = DIRS[dir & 3];
+  let ax = Math.floor(p.x), az = Math.floor(p.z);
+  if (f[0] > 0) ax = Math.floor(p.x + p.hw - EPS) + 1; else if (f[0] < 0) ax = Math.floor(p.x - p.hw + EPS) - 1;
+  if (f[1] > 0) az = Math.floor(p.z + p.hw - EPS) + 1; else if (f[1] < 0) az = Math.floor(p.z - p.hw + EPS) - 1;
+  return [ax, Math.floor(p.y + EPS), az];
+}
+
+/* every block a piece covers, whether or not there is room for it */
+function pieceCells(kind, ax, ay, az, dir) {
+  if (kind === 0) return [[ax, ay, az]];
+  const f = DIRS[dir & 3], rx = -f[1], rz = f[0];       /* across: the forward turned a quarter */
+  const out = [];
+  for (let a = -1; a <= 1; a++) for (let k = 0; k < 3; k++) {
+    if (kind === 1) out.push([ax + rx * a, ay + k, az + rz * a]);
+    else if (kind === 2) out.push([ax + f[0] * k + rx * a, ay - 1, az + f[1] * k + rz * a]);
+    else out.push([ax + f[0] * k + rx * a, ay + k, az + f[1] * k + rz * a]);
+  }
+  return out;
+}
+
+/* nobody gets a block built through them */
+function overlapsBody(x, y, z, bodies) {
+  for (const b of bodies) {
+    if (b.x + b.hw - EPS > x && b.x - b.hw + EPS < x + 1 &&
+        b.y + b.h - EPS > y && b.y + EPS < y + 1 &&
+        b.z + b.hw - EPS > z && b.z - b.hw + EPS < z + 1) return true;
+  }
+  return false;
+}
+function canPlace(w, x, y, z, bodies) {
+  if (x < 0 || y < 0 || z < 0 || x >= SX || y >= SY || z >= SZ) return false;
+  if (w.vox[idx(x, y, z)] !== AIR) return false;
+  return !overlapsBody(x, y, z, bodies);
+}
+function canDig(w, x, y, z) {
+  const m = voxAt(w, x, y, z);
+  return m !== AIR && MAT[m].dig > 0;
+}
+
+/* within reach: the nearest point of the block, from your eyes */
+function inReach(p, x, y, z, slack) {
+  const ex = p.x, ey = p.y + EYE, ez = p.z;
+  const nx = Math.max(x, Math.min(x + 1, ex)), ny = Math.max(y, Math.min(y + 1, ey)), nz = Math.max(z, Math.min(z + 1, ez));
+  return Math.hypot(nx - ex, ny - ey, nz - ez) <= REACH + (slack || 0);
+}
+/* a piece is set out from where you stand, so it has to start next to you */
+function nearFeet(p, ax, ay, az, slack) {
+  slack = slack || 0;
+  return Math.hypot(ax + 0.5 - p.x, az + 0.5 - p.z) <= 2.2 + slack &&
+         Math.abs(ay - Math.floor(p.y + EPS)) <= 1 + slack;
+}
+
+/* The server's check that nobody digs or builds faster than the game lets
+   them: a store of working time that fills at one second a second, and that
+   every dig and build draws on. It holds a second and a bit, so a few
+   actions that arrive bunched up after a network hiccup still go through.
+   Leave `now` out (solo play, a client guessing ahead) and nothing is paced. */
+const WORK_MAX = 1.25;
+function pace(p, now, cost) {
+  if (now == null) return true;
+  p.work = Math.min(WORK_MAX, p.work + Math.max(0, now - p.workAt));
+  p.workAt = now;
+  if (p.work < cost) return false;
+  p.work -= cost;
+  return true;
+}
+
+/* Dig one block out. The client times the dig and asks once it is done;
+   the server checks it is a block, in reach, and not too soon. `o` is
+   { now, slack } — the server's clock, and how far it lets a player's
+   position be behind what that player saw. */
+function dig(w, p, x, y, z, o) {
+  o = o || {};
+  if (!canDig(w, x, y, z)) return false;
+  if (!inReach(p, x, y, z, o.slack)) return false;
+  if (!pace(p, o.now, MAT[voxAt(w, x, y, z)].dig * 0.75)) return false;
+  setVoxel(w, x, y, z, AIR, true);
+  p.inv = Math.min(INV_MAX, p.inv + 1);
+  return true;
+}
+
+/* the blocks of a piece there is room for: what building it would fill */
+function plan(w, kind, ax, ay, az, dir, bodies) {
+  return pieceCells(kind, ax, ay, az, dir).filter(c => canPlace(w, c[0], c[1], c[2], bodies));
+}
+
+/* Build the blocks of a piece that the builder claims. The claim is what
+   the builder's own copy of the world had room for; each block in it must
+   belong to the piece and be free here too. Whatever is turned down comes
+   back, so the server can tell the builder what is really there. */
+function build(w, p, kind, ax, ay, az, dir, claim, bodies, o) {
+  o = o || {};
+  const shape = pieceCells(kind, ax, ay, az, dir);
+  const near = kind === 0 ? inReach(p, ax, ay, az, o.slack) : nearFeet(p, ax, ay, az, o.slack);
+  const ok = near && pace(p, o.now, kind === 0 ? 0.12 : 0.25);
+  const rejected = [];
+  for (const c of claim) {
+    const inShape = shape.some(q => q[0] === c[0] && q[1] === c[1] && q[2] === c[2]);
+    if (ok && inShape && p.inv > 0 && canPlace(w, c[0], c[1], c[2], bodies)) {
+      setVoxel(w, c[0], c[1], c[2], BRICK, true);
+      p.inv--;
+    } else rejected.push(c);
+  }
+  return rejected;
+}
+
 /* ---------------- the world on the wire ---------------- */
 
 /* Runs of one material, bottom layer up, as a material byte and a varint
@@ -420,7 +559,7 @@ function encode(w) {
     m: w.mode,
     p: w.players.map(p => [
       p.id, c(p.x), c(p.y), c(p.z), c(p.vx), c(p.vy), c(p.vz),
-      Math.round(p.yaw * 100), p.onGround ? 1 : 0, p.teleport
+      Math.round(p.yaw * 100), p.onGround ? 1 : 0, p.teleport, p.inv, p.seq
     ]),
     ed: w.edits
   };
@@ -432,7 +571,7 @@ function decode(s) {
     players: s.p.map(a => ({
       id: a[0], x: a[1] / 100, y: a[2] / 100, z: a[3] / 100,
       vx: a[4] / 100, vy: a[5] / 100, vz: a[6] / 100,
-      yaw: a[7] / 100, onGround: !!a[8], teleport: a[9],
+      yaw: a[7] / 100, onGround: !!a[8], teleport: a[9], inv: a[10], seq: a[11],
       hw: PW / 2, h: PH
     })),
     edits: s.ed || []
@@ -442,8 +581,10 @@ function decode(s) {
 return {
   SX, SY, SZ, CHUNK, CX, CY, CZ, SURFACE, BEDROCK,
   TICK, G, SPD, JUMP, PW, PH,
-  COLORS, colorOf, AIR, MAT,
+  COLORS, colorOf, AIR, BRICK, MAT,
   idx, voxAt, solidAt, setVoxel, topAt,
+  REACH, EYE, INV_START, INV_MAX, PIECES, DIRS,
+  dirOf, anchorOf, pieceCells, canPlace, canDig, inReach, plan, dig, build,
   createWorld, addPlayer, removePlayer, getPlayer, spawnPoint,
   movePlayer, edgesOf, moveBody, bodySolid, step, raycast,
   packWorld, unpackWorld, encode, decode

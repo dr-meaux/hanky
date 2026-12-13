@@ -1,7 +1,8 @@
 /* HANKY 3D — screens, lobby, and the loop that ties input, net and rendering
    together. Solo runs the simulation here; online renders the server's
    world, interpolated, with your own block predicted locally so the stick
-   still feels instant. */
+   still feels instant — and your own digging and building too, so a block
+   goes the moment your dig is done, not a round trip later. */
 (function () {
 'use strict';
 
@@ -28,6 +29,13 @@ let pendEdges = { jump: false }, sendAcc = 0;
 let lobby = { players: [], mode: 'free', state: 'lobby', room: '' };
 let waitMsg = '';
 
+/* digging and building */
+let slot = 0;               /* which piece BUILD puts up: block, wall, floor, stairs */
+let digCell = '', digT = 0, buildT = 0, ghostT = 0;
+let seq = 0, pending = [];  /* online: digs and builds sent and not yet answered */
+let srvInv = S.INV_START, shownInv = -1;
+let lastMarks = null;
+
 /* an arena to slowly circle behind the menus; built once, never played in */
 const menu = S.createWorld({ seed: 2024 });
 let onMenuWorld = false;
@@ -41,6 +49,7 @@ function backdrop() {
   onMenuWorld = true;
 }
 function show(which) {
+  Input.unlock();
   for (const id of SCREENS) $(id).hidden = (id !== which);
   overlay.classList.remove('hide');
   document.body.classList.add('hideControls');
@@ -54,8 +63,10 @@ function showGame() {
   quitBtn.textContent = online ? 'LOBBY' : 'MENU';
   Input.clear();
   Render.cam.dist = 9; Render.cam.pitch = 0.42;
-  Render.setHint(touchy ? 'LEFT THUMB MOVES  ·  RIGHT THUMB LOOKS  ·  JUMP TWICE'
-                        : 'WASD MOVES  ·  DRAG OR ARROWS LOOK  ·  SPACE JUMPS, TWICE', 7);
+  digCell = ''; digT = 0; buildT = 0; ghostT = 3;
+  drawHotbar();
+  Render.setHint(touchy ? 'HOLD DIG  ·  TAP BUILD  ·  PICK A PIECE UP TOP'
+                        : 'CLICK TO AIM  ·  LEFT DIGS  ·  RIGHT BUILDS  ·  WHEEL PICKS A PIECE', 8);
 }
 function busy(title, msg, back) {
   $('busyTitle').textContent = title;
@@ -108,7 +119,7 @@ function stepSolo(dt, edges) {
   while (acc >= S.TICK && guard-- > 0) { S.step(world, S.TICK); acc -= S.TICK; }
   if (guard <= 0) acc = 0;
   world.edits.length = 0;
-  return { view: { players: world.players }, me: p };
+  return { view: { players: world.players }, me: p, bodies: world.players };
 }
 
 /* ---------------- online ---------------- */
@@ -145,6 +156,7 @@ Net.on('welcome', m => {
   roster = {};
   for (const p of m.players) roster[p.id] = p;
   snaps = []; renderTime = 0; pred = null; predTele = -1; predAcc = 0;
+  seq = 0; pending = []; srvInv = S.INV_START;
   waitMsg = '';
   play(w);
 })
@@ -157,8 +169,12 @@ Net.on('welcome', m => {
   snaps.push(d);
   if (snaps.length > 24) snaps.shift();
   if (!renderTime) renderTime = d.time - DELAY;
+  const mine = d.players.find(p => p.id === Net.id);
+  if (mine) { srvInv = mine.inv; pending = pending.filter(q => q.s > mine.seq); }
   reconcile(d);
 })
+/* the server turned down something we had already shown: put back what is really there */
+.on('fx', m => { if (world && Array.isArray(m.c)) for (const c of m.c) S.setVoxel(world, c[0], c[1], c[2], c[3]); })
 .on('end', () => { if (phase !== 'play') return; phase = 'lobby'; show('scrLobby'); drawLobby(); })
 .on('err', m => {
   if (m.fatal) { busy('NO ROOM', m.msg, true); Net.disconnect(); }
@@ -179,7 +195,7 @@ function initPred(sp) {
   pred = {
     id: sp.id, x: sp.x, y: sp.y, z: sp.z, vx: sp.vx, vy: sp.vy, vz: sp.vz,
     hw: S.PW / 2, h: S.PH, yaw: sp.yaw, onGround: sp.onGround, jumps: 1,
-    in: { mx: 0, mz: 0, jump: false }, prevJump: false, pj: false
+    in: { mx: 0, mz: 0, jump: false }, prevJump: false, pj: false, inv: sp.inv
   };
 }
 
@@ -241,7 +257,7 @@ function stepOnline(dt, edges) {
 
   predict(dt, mv, edges);
 
-  if (!snaps.length) return { view: { players: [] }, me: null };
+  if (!snaps.length) return { view: { players: [] }, me: null, bodies: [] };
 
   const latest = snaps[snaps.length - 1];
   const target = latest.time - DELAY;
@@ -266,7 +282,124 @@ function stepOnline(dt, edges) {
   });
   const me = players.find(p => p.id === Net.id) || null;
   if (me && pred) Object.assign(me, { x: pred.x, y: pred.y, z: pred.z, yaw: pred.yaw, onGround: pred.onGround });
-  return { view: { players }, me };
+  return { view: { players }, me: pred ? me : null, bodies: players };
+}
+
+/* ---------------- digging and building ---------------- */
+
+/* blocks in hand: solo it is simply yours; online it is the server's count
+   with everything it has not answered yet already taken into account */
+function inHand(me) {
+  if (!online) return me ? me.inv : 0;
+  let n = srvInv;
+  for (const q of pending) n += q.d;
+  return Math.max(0, n);
+}
+
+function selectSlot(k) {
+  slot = ((k % S.PIECES.length) + S.PIECES.length) % S.PIECES.length;
+  ghostT = 2.5;
+  drawHotbar();
+}
+
+/* what the crosshair is on, if it is within reach of your hands */
+function aimAt(me) {
+  const a = Render.aim();
+  const hit = S.raycast(world, a.ox, a.oy, a.oz, a.dx, a.dy, a.dz, 40);
+  if (!hit || hit.t <= 0) return null;
+  return S.inReach(me, hit.x, hit.y, hit.z) ? hit : null;
+}
+
+/* What BUILD would put up right now. A single block goes against the face
+   you aim at; the bigger pieces are set out from where you stand, facing
+   the way you look, so they need no aiming at all. */
+function planFor(me, hit, bodies) {
+  if (slot === 0) {
+    if (!hit) return null;
+    const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz;
+    if (!S.inReach(me, x, y, z) || !S.canPlace(world, x, y, z, bodies)) return null;
+    return { kind: 0, a: [x, y, z], dir: 0, claim: [[x, y, z]] };
+  }
+  const b = Render.basis(), dir = S.dirOf(b.fx, b.fz), a = S.anchorOf(me, dir);
+  const claim = S.plan(world, slot, a[0], a[1], a[2], dir, bodies);
+  return claim.length ? { kind: slot, a, dir, claim } : null;
+}
+
+function doDig(x, y, z) {
+  if (!online) { S.dig(world, world.players[0], x, y, z); return; }
+  /* show it now; the server agrees, or sends back what is really there */
+  if (!pred || !S.dig(world, pred, x, y, z)) return;
+  world.edits.length = 0;
+  const s = ++seq;
+  pending.push({ s, d: 1 });
+  Net.send({ t: 'd', s, x, y, z });
+}
+
+function doBuild(me, plan, bodies) {
+  if (!plan) return;
+  const have = inHand(me), need = plan.claim.length;
+  if (have < need) {
+    Render.setHint(have ? 'THAT NEEDS ' + need + ' BLOCKS — YOU HAVE ' + have : 'NO BLOCKS LEFT — DIG SOME', 2);
+    return;
+  }
+  ghostT = 1;
+  const a = plan.a;
+  if (!online) { S.build(world, world.players[0], plan.kind, a[0], a[1], a[2], plan.dir, plan.claim, bodies); return; }
+  if (!pred) return;
+  pred.inv = have;
+  S.build(world, pred, plan.kind, a[0], a[1], a[2], plan.dir, plan.claim, bodies);
+  world.edits.length = 0;
+  const s = ++seq;
+  pending.push({ s, d: -need });
+  Net.send({ t: 'b', s, k: plan.kind, x: a[0], y: a[1], z: a[2], r: plan.dir, c: plan.claim });
+}
+
+/* A dig takes as long as the block is hard, and starts over if you look
+   away; holding BUILD keeps building, a block at a time or a piece at a
+   time. Returns what the renderer should mark. */
+function tools(dt, me, bodies, edges) {
+  if (edges.slot >= 0) selectSlot(edges.slot);
+  if (edges.cycle) selectSlot(slot + edges.cycle);
+  if (!me) { digT = 0; digCell = ''; return { target: null, ghost: null }; }
+
+  const hit = aimAt(me);
+  let target = null;
+  if (hit && S.canDig(world, hit.x, hit.y, hit.z)) {
+    target = { x: hit.x, y: hit.y, z: hit.z, p: 0 };
+    if (Input.state.dig) {
+      const key = hit.x + ',' + hit.y + ',' + hit.z;
+      if (key !== digCell) { digCell = key; digT = 0; }
+      digT += dt;
+      const need = S.MAT[S.voxAt(world, hit.x, hit.y, hit.z)].dig;
+      target.p = Math.min(1, digT / need);
+      if (digT >= need) { doDig(hit.x, hit.y, hit.z); digT = 0; digCell = ''; target = null; }
+    } else { digT = 0; digCell = ''; }
+  } else { digT = 0; digCell = ''; }
+
+  let plan = planFor(me, hit, bodies);
+  if (edges.build) buildT = 0;
+  if (Input.state.build || edges.build) {
+    buildT -= dt;
+    if (buildT <= 0) {
+      doBuild(me, plan, bodies);
+      buildT = slot === 0 ? 0.22 : 0.4;
+      plan = planFor(me, aimAt(me), bodies);
+    }
+  } else buildT = 0;
+
+  ghostT = Math.max(0, ghostT - dt);
+  const ghost = plan && (ghostT > 0 || Input.state.build) ? plan.claim : null;
+  return { target, ghost };
+}
+
+function drawHotbar() {
+  const slots = document.querySelectorAll('#hotbar .slot');
+  slots.forEach((el, i) => el.classList.toggle('sel', i === slot));
+}
+function drawInv(n) {
+  if (n === shownInv) return;
+  shownInv = n;
+  $('invN').textContent = n;
 }
 
 /* ---------------- lobby UI ---------------- */
@@ -325,16 +458,21 @@ function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const edges = Input.takeEdges();
 
-  let frame = null;
+  let frame = null, marks = { target: null, ghost: null };
   if (phase === 'play') {
     applyLook(dt);
     frame = online ? stepOnline(dt, edges) : stepSolo(dt, edges);
+    marks = lastMarks = tools(dt, frame.me, frame.bodies, edges);
+    drawInv(inHand(frame.me));
   } else {
     Input.takeLook();
     Render.look(dt * 0.06, 0, 0);            /* a slow turn round the arena behind the menus */
   }
 
-  Render.frame(frame ? frame.view : { players: [] }, { dt, me: frame ? frame.me : null });
+  Render.frame(frame ? frame.view : { players: [] }, {
+    dt, me: frame ? frame.me : null,
+    target: marks.target, ghost: marks.ghost, cross: !!(frame && frame.me)
+  });
 
   if (phase === 'play' && online) {
     netInfo.hidden = false;
@@ -359,6 +497,12 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
   $('fServer').value = Net.defaultUrl();
   $('fServer').placeholder = 'ws://localhost:8080';
 
+  /* pointerdown, not click: a click would leave the slot focused, and the
+     next press of space would pick it again instead of jumping */
+  document.querySelectorAll('#hotbar .slot').forEach((el, i) => {
+    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); selectSlot(i); });
+  });
+
   $('bJoin').onclick = joinLobby;
   $('bSolo').onclick = startSolo;
   $('fName').addEventListener('keydown', e => { if (e.key === 'Enter') joinLobby(); });
@@ -376,7 +520,14 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
     if (online) { Net.send({ t: 'leave' }); phase = 'lobby'; show('scrLobby'); drawLobby(); }
     else { phase = 'name'; show('scrName'); }
   };
-  addEventListener('keydown', e => { if (e.key === 'Escape' && phase === 'play') quitBtn.onclick(); });
+  /* the first Esc only gives the mouse back; the next one leaves */
+  let unlockedAt = 0;
+  document.addEventListener('pointerlockchange', () => { if (!Input.locked()) unlockedAt = performance.now(); });
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || phase !== 'play') return;
+    if (Input.locked() || performance.now() - unlockedAt < 300) return;
+    quitBtn.onclick();
+  });
 
   show('scrName');
   requestAnimationFrame(loop);
@@ -386,7 +537,8 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
    with the console open. Nothing in the game reads it. */
 window.HANKY = {
   get world() { return world; }, get pred() { return pred; }, get phase() { return phase; },
-  get snaps() { return snaps.length; }, Render
+  get snaps() { return snaps.length; }, get pending() { return pending.length; },
+  get slot() { return slot; }, get marks() { return lastMarks; }, Render
 };
 
 /* Which build is actually cached, so a stale copy is visible rather than

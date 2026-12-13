@@ -17,6 +17,10 @@ const SNAP_EVERY = 3;                 /* → 20 snapshots a second */
 const MAX_PLAYERS = Sim.COLORS.length;
 const MAX_ROOMS = 64;
 const IDLE_ROOM_MS = 5 * 60 * 1000;
+/* How far, in blocks, a player's position here may be behind where that
+   player saw themselves when they dug or built: they predict ahead of us by
+   about half a round trip. */
+const SLACK = 2;
 
 /* ---------------- static files ---------------- */
 
@@ -115,6 +119,20 @@ function pushRoster(room) {
   if (!room.world) return;
   broadcast(room, { t: 'roster', players: room.world.players.map(p => ({ id: p.id, name: p.name, color: p.color })) });
 }
+
+/* a whole number in a range, or null — nothing from a socket is trusted */
+function int(v, lo, hi) { return Number.isInteger(v) && v >= lo && v <= hi ? v : null; }
+function cell(c) {
+  if (!Array.isArray(c) || c.length !== 3) return null;
+  const x = int(c[0], 0, Sim.SX - 1), y = int(c[1], 0, Sim.SY - 1), z = int(c[2], 0, Sim.SZ - 1);
+  return x === null || y === null || z === null ? null : [x, y, z];
+}
+/* Tell one player what is really in some blocks, after turning down a dig
+   or a build they had already shown on their own screen. */
+function fix(p, w, cells) {
+  if (cells.length) send(p, { t: 'fx', c: cells.map(c => [c[0], c[1], c[2], Sim.voxAt(w, c[0], c[1], c[2])]) });
+}
+function noteSeq(sp, s) { if (Number.isInteger(s) && s > sp.seq) sp.seq = s; }
 
 function cleanName(s) {
   /* control characters out, everything printable stays */
@@ -221,6 +239,27 @@ wss.on('connection', ws => {
         sp.in.mz = Math.max(-1, Math.min(1, Number(m.z) || 0));
         sp.in.jump = !!(m.f & 1);
         if (m.e & 1) sp.pj = true;
+        return;
+      }
+      case 'd': {                                  /* dig one block */
+        const w = room.world; if (!w) return;
+        const sp = Sim.getPlayer(w, p.id); if (!sp) return;
+        const c = cell([m.x, m.y, m.z]);
+        noteSeq(sp, m.s);
+        if (!c) return;
+        if (!Sim.dig(w, sp, c[0], c[1], c[2], { now: w.time, slack: SLACK })) fix(p, w, [c]);
+        return;
+      }
+      case 'b': {                                  /* build a piece, or a block */
+        const w = room.world; if (!w) return;
+        const sp = Sim.getPlayer(w, p.id); if (!sp) return;
+        noteSeq(sp, m.s);
+        const k = int(m.k, 0, Sim.PIECES.length - 1), r = int(m.r, 0, 3);
+        const a = cell([m.x, m.y, m.z]);
+        if (!Array.isArray(m.c) || m.c.length > 9) return;
+        const claim = m.c.map(cell).filter(Boolean);
+        if (k === null || r === null || !a) return fix(p, w, claim);
+        fix(p, w, Sim.build(w, sp, k, a[0], a[1], a[2], r, claim, w.players, { now: w.time, slack: SLACK }));
         return;
       }
       case 'color': {
