@@ -1,5 +1,6 @@
-/* HANKY — websocket client. Plain JSON over a plain WebSocket:
-   the client sends input, the server sends the truth. */
+/* HANKY 3D — websocket client. JSON over a plain WebSocket for everything
+   small; the world itself arrives once as a binary frame, because a
+   million and a half blocks is no job for text. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Net = factory();
@@ -42,9 +43,16 @@ function connect(url, join) {
   set('bb.server', url);
   try { ws = new WebSocket(url); }
   catch (err) { emit('error', 'Bad server address'); return; }
+  ws.binaryType = 'arraybuffer';
 
   ws.onopen = () => { send({ t: 'join', name: join.name, room: join.room, color: join.color }); emit('open'); };
   ws.onmessage = ev => {
+    /* a binary frame is a type byte and a payload; type 1 is the world */
+    if (ev.data instanceof ArrayBuffer) {
+      const b = new Uint8Array(ev.data);
+      if (b[0] === 1) emit('world', b.subarray(1));
+      return;
+    }
     let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
     if (m.t === 'welcome') myId = m.id;
     if (m.t === 'pong') { ping = Math.round(performance.now() - m.ts); return; }
@@ -57,14 +65,17 @@ function disconnect() { if (ws) { ws.onclose = null; try { ws.close(); } catch (
 function connected() { return !!ws && ws.readyState === 1; }
 function send(o) { if (connected()) ws.send(JSON.stringify(o)); }
 
-/* held buttons and freshly pressed edges packed into two small bitfields */
-function sendInput(state, edges) {
+/* The move goes out already turned into the world's own axes — the camera
+   is yours alone, so the server never needs to know which way you look.
+   Held buttons and fresh presses go as two small bitfields. */
+function sendInput(move, held, edges) {
   if (!connected()) return;
   send({
     t: 'i',
-    x: Math.round(state.x * 100) / 100,
-    f: (state.jump ? 1 : 0) | (state.a1 ? 2 : 0) | (state.a2 ? 4 : 0),
-    e: (edges.jump ? 1 : 0) | (edges.a1 ? 2 : 0) | (edges.a2 ? 4 : 0)
+    x: Math.round(move.x * 100) / 100,
+    z: Math.round(move.z * 100) / 100,
+    f: held.jump ? 1 : 0,
+    e: edges.jump ? 1 : 0
   });
   const now = performance.now();
   if (now - lastPing > 2000) { lastPing = now; send({ t: 'p', ts: now }); }

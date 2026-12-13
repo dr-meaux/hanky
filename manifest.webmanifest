@@ -1,7 +1,7 @@
 {
   "name": "HANKY",
   "short_name": "HANKY",
-  "description": "Four blocks, one arena. Team up against the waves or brawl each other over websockets — and play solo offline.",
+  "description": "A block world you can walk with three friends over websockets — and alone, offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

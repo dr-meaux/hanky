@@ -1,65 +1,61 @@
-/* HANKY — screens, lobby, and the loop that ties input, net and
-   rendering together. Solo play runs the simulation locally; online play
-   renders the server's world, interpolated, with your own block predicted
-   locally so the stick still feels immediate. */
+/* HANKY 3D — screens, lobby, and the loop that ties input, net and rendering
+   together. Solo runs the simulation here; online renders the server's
+   world, interpolated, with your own block predicted locally so the stick
+   still feels instant. */
 (function () {
 'use strict';
 
 const S = Sim;
 const $ = id => document.getElementById(id);
 
-const DELAY = 0.12;          /* render this far behind the server, for smooth interpolation */
+const DELAY = 0.1;          /* render this far behind the server, for smooth interpolation */
 const SEND_HZ = 30;
+const LOOK = 0.0062;        /* radians of swing per pixel dragged */
+const KEY_LOOK = 2.2;       /* radians a second with the arrow keys */
 
 const overlay = $('overlay'), quitBtn = $('quit'), netInfo = $('netInfo');
-const SCREENS = ['scrName', 'scrLobby', 'scrOver', 'scrBusy', 'scrStory', 'scrChapter'];
+const SCREENS = ['scrName', 'scrLobby', 'scrBusy'];
+const touchy = matchMedia('(pointer: coarse)').matches;
 
-let phase = 'name';        /* name | busy | lobby | play | over | story | chapter */
-let story = false;         /* the campaign is running, not the arena */
+let phase = 'name';         /* name | busy | lobby | play */
 let online = false;
-let world = null;                          /* solo: the real simulation */
-let acc = 0;
-let menu = S.createWorld('coop');          /* empty arena behind the menus */
-
-let statics = { grid: menu.grid, bg: menu.bg };
-let terRb = 0;                             /* last arena rebuild we have applied */
+let world = null;           /* solo: the real simulation. online: our copy of the server's */
+let acc = 0, predAcc = 0;
+let pendingWorld = null;    /* the arena arrives as a binary frame just before `begin` */
 let snaps = [], renderTime = 0, roster = {};
-let pred = null, predWorld = null, predTele = -1, predLock = false;
-let pendEdges = { jump: false, a1: false, a2: false }, sendAcc = 0;
-let lobby = { players: [], mode: 'coop', state: 'lobby', room: '' };
-let lastResult = null, waitMsg = '';
+let pred = null, predTele = -1;
+let pendEdges = { jump: false }, sendAcc = 0;
+let lobby = { players: [], mode: 'free', state: 'lobby', room: '' };
+let waitMsg = '';
+
+/* an arena to slowly circle behind the menus; built once, never played in */
+const menu = S.createWorld({ seed: 2024 });
+let onMenuWorld = false;
 
 /* ---------------- screens ---------------- */
 
+function backdrop() {
+  if (onMenuWorld) return;
+  Render.setWorld(menu);
+  Render.cam.dist = 34; Render.cam.pitch = 0.62;
+  onMenuWorld = true;
+}
 function show(which) {
   for (const id of SCREENS) $(id).hidden = (id !== which);
   overlay.classList.remove('hide');
   document.body.classList.add('hideControls');
   quitBtn.hidden = true;
-  showUse(false);
-  document.body.classList.remove('talking');
-}
-
-/* the TALK button belongs to the story and nothing else; .btn carries
-   display:grid, so the attribute alone would not hide it */
-function showUse(on, label) {
-  const el = $('bUse');
-  el.style.display = on ? 'grid' : 'none';
-  if (on && label) el.textContent = label;
+  if (which !== 'scrBusy') backdrop();
 }
 function showGame() {
   overlay.classList.add('hide');
   document.body.classList.remove('hideControls');
   quitBtn.hidden = false;
-  quitBtn.textContent = story ? 'CHAPTERS' : online ? 'LOBBY' : 'MENU';
-  showUse(false);
-  document.body.classList.remove('talking');
-}
-/* the attack buttons wear your color, so you always know which block is you */
-function paintControls(colorId) {
-  const c = S.colorOf(colorId);
-  $('bA1').style.background = c.body;
-  $('bA2').style.background = c.dark;
+  quitBtn.textContent = online ? 'LOBBY' : 'MENU';
+  Input.clear();
+  Render.cam.dist = 9; Render.cam.pitch = 0.42;
+  Render.setHint(touchy ? 'LEFT THUMB MOVES  ·  RIGHT THUMB LOOKS  ·  JUMP TWICE'
+                        : 'WASD MOVES  ·  DRAG OR ARROWS LOOK  ·  SPACE JUMPS, TWICE', 7);
 }
 function busy(title, msg, back) {
   $('busyTitle').textContent = title;
@@ -67,124 +63,55 @@ function busy(title, msg, back) {
   $('bBusyBack').hidden = !back;
   phase = 'busy'; show('scrBusy');
 }
-
-/* ---------------- solo ---------------- */
-
-function startSolo() {
-  online = false; story = false;
-  Story.stop();
-  Net.disconnect();
-  world = S.createWorld('coop');
-  S.addPlayer(world, { id: 1, name: nameField(), color: 'red' });
-  paintControls('red');
-  acc = 0;
-  Render.reset();
+function play(w) {
+  world = w;
+  Render.setWorld(w);
+  onMenuWorld = false;
   phase = 'play';
   showGame();
 }
 
+/* ---------------- moving and looking ---------------- */
+
+/* the stick means "away from the camera", so turn it into the world's axes */
+function worldMove() {
+  const b = Render.basis(), mx = Input.state.mx, my = Input.state.my;
+  return { x: b.rx * mx + b.fx * my, z: b.rz * mx + b.fz * my };
+}
+
+function applyLook(dt) {
+  const l = Input.takeLook();
+  Render.look(-l.dx * LOOK + Input.state.keyYaw * KEY_LOOK * dt,
+              l.dy * LOOK - Input.state.keyPitch * KEY_LOOK * dt,
+              l.zoom);
+}
+
+/* ---------------- solo ---------------- */
+
+function nameField() { return ($('fName').value || '').trim().slice(0, 12) || 'BLOCK'; }
+
+function startSolo() {
+  online = false;
+  Net.disconnect();
+  const w = S.createWorld({});
+  S.addPlayer(w, { id: 1, name: nameField(), color: 'red' });
+  acc = 0;
+  play(w);
+}
+
 function stepSolo(dt, edges) {
-  const p = world.players[0];
-  if (p) {
-    p.in.x = Input.state.x; p.in.jump = Input.state.jump; p.in.a1 = Input.state.a1; p.in.a2 = Input.state.a2;
-    if (edges.jump) p.pj = true;
-    if (edges.a1) p.p1 = true;
-    if (edges.a2) p.p2 = true;
-  }
+  const p = world.players[0], mv = worldMove();
+  p.in.mx = mv.x; p.in.mz = mv.z; p.in.jump = Input.state.jump;
+  if (edges.jump) p.pj = true;
   acc += dt;
   let guard = 8;
   while (acc >= S.TICK && guard-- > 0) { S.step(world, S.TICK); acc -= S.TICK; }
   if (guard <= 0) acc = 0;
-  Render.fx(world.fx, p ? p.id : 0); world.fx.length = 0; world.dig.length = 0;
-  if (world.over) { lastResult = world.result; showResult(); }
-  return { view: world, me: p };
-}
-
-/* ---------------- story ---------------- */
-
-/* The campaign is single player and entirely local: Story owns the world,
-   main just hands it input and paints whatever it gives back. */
-function openStory() {
-  online = false; story = false;
-  Net.disconnect();
-  Story.stop();
-  phase = 'story'; show('scrStory');
-  drawChapters();
-}
-
-function drawChapters() {
-  const list = $('storyList');
-  list.innerHTML = '';
-  const open = Story.unlocked();
-  for (const area of Story.AREAS) {
-    const box = document.createElement('div');
-    box.className = 'chapter';
-    const h = document.createElement('b');
-    h.textContent = area.name;
-    const s = document.createElement('span');
-    s.textContent = area.blurb;
-    box.append(h, s);
-    const row = document.createElement('div');
-    row.className = 'levels';
-    for (const entry of Story.LEVELS.filter(e => e.area === area)) {
-      const b = document.createElement('button');
-      const locked = entry.flat > open;
-      b.className = 'lvl' + (locked ? ' locked' : '') + (entry.flat === open ? ' next' : '');
-      b.textContent = locked ? '🔒' : entry.level.name;
-      b.disabled = locked;
-      b.onclick = () => playLevel(entry.areaIdx, entry.levelIdx);
-      row.append(b);
-    }
-    box.append(row);
-    list.append(box);
-  }
-  $('storySub').textContent = open >= Story.LEVELS.length - 1
-    ? 'The whole story is open. Play any part of it again.'
-    : 'The first tank that ever stood up.';
-}
-
-function playLevel(ai, li) {
-  Story.start(ai, li);
-  story = true; online = false;
-  paintControls('red');
-  Render.reset();
-  phase = 'play';
-  showGame();
-}
-
-function stepStory(dt, edges) {
-  /* the interact button doubles as "next line" while someone is talking */
-  if (edges.use) Story.interact();
-  const out = Story.step(dt, edges, Input.state);
-  if (!out) return null;
-
-  const talking = Story.talking();
-  const t = talking ? null : Story.target();
-  if (talking) showUse(true, 'NEXT');
-  else if (t) showUse(true, t.label);
-  else showUse(false);
-  document.body.classList.toggle('talking', talking);
-
-  Render.fx(out.fx, out.me ? out.me.id : 0); out.fx.length = 0;
-  if (Story.done()) showChapterEnd();
-  return { view: out.view, me: out.me };
-}
-
-function showChapterEnd() {
-  const st = Story.current(), nxt = Story.nextEntry();
-  $('chTitle').textContent = st.level.end || (st.level.name + ' — DONE');
-  $('chSub').textContent = nxt
-    ? 'Next: ' + nxt.area.name + ' · ' + nxt.level.name
-    : 'That is the whole story. Hanky stood, and then so did everybody else.';
-  $('bChNext').hidden = !nxt;
-  $('bChNext').onclick = () => { if (nxt) playLevel(nxt.areaIdx, nxt.levelIdx); };
-  $('bChRetry').onclick = () => playLevel(st.entry.areaIdx, st.entry.levelIdx);
-  phase = 'chapter'; show('scrChapter');
+  world.edits.length = 0;
+  return { view: { players: world.players }, me: p };
 }
 
 /* ---------------- online ---------------- */
-
-function nameField() { return ($('fName').value || '').trim().slice(0, 12) || 'BLOCK'; }
 
 function joinLobby() {
   const name = nameField(), room = ($('fRoom').value || 'MAIN').trim().toUpperCase() || 'MAIN';
@@ -192,8 +119,7 @@ function joinLobby() {
   Net.store.set('bb.name', name);
   Net.store.set('bb.room', room);
   if (!server) { busy('NO SERVER', 'Enter the address of a HANKY server, or play solo.', true); return; }
-  online = true; story = false;
-  Story.stop();
+  online = true;
   busy('CONNECTING', 'Reaching ' + Net.normalize(server) + '…', true);
   Net.connect(server, { name, room, color: Net.store.get('bb.color') });
 }
@@ -209,39 +135,31 @@ Net.on('welcome', m => {
   if (phase === 'lobby' || phase === 'busy') { phase = 'lobby'; show('scrLobby'); }
   drawLobby();
 })
+.on('world', buf => { pendingWorld = new Uint8Array(buf); })
 .on('begin', m => {
-  /* the arena comes over as run lengths; from here on we only get craters */
-  statics = { grid: S.unpackTerrain(m.ter), bg: m.bg };
-  terRb = m.rb || 0;
+  if (!pendingWorld) { busy('NO ARENA', 'The server started a round without sending the arena.', true); return; }
+  let w;
+  try { w = S.createWorld({ vox: S.unpackWorld(pendingWorld), mode: m.mode }); }
+  catch (e) { busy('BAD ARENA', 'The arena did not arrive in one piece: ' + e.message + '.', true); return; }
+  pendingWorld = null;
   roster = {};
   for (const p of m.players) roster[p.id] = p;
-  snaps = []; renderTime = 0; pred = null; predTele = -1; predLock = false;
-  predWorld = { grid: statics.grid, WW: S.WW, WH: S.WH, bullets: [], fx: [], players: [], mode: m.mode };
+  snaps = []; renderTime = 0; pred = null; predTele = -1; predAcc = 0;
   waitMsg = '';
-  const mine = m.players.find(p => p.id === Net.id);
-  paintControls(mine ? mine.color : 'red');
-  Render.reset();
-  phase = 'play';
-  showGame();
+  play(w);
 })
 .on('roster', m => { for (const p of m.players) roster[p.id] = p; })
 .on('wait', m => { waitMsg = m.msg || ''; drawLobby(); })
 .on('s', m => {
   const d = S.decode(m.d);
-  /* Terrain is applied the moment it lands rather than on the interpolation
-     delay: it is what you and the server both collide against. A rebuild
-     resets to the blueprint, then this tick's craters go back on top. */
-  if (statics.grid) {
-    if (d.rb !== terRb) { terRb = d.rb; statics.grid.set(S.baseTerrain()); }
-    for (const g of d.dig) S.digGrid(statics.grid, g[0], g[1], g[2]);
-  }
-  d.flushed = false;
+  /* the ground changes the moment it lands: it is what you collide against */
+  if (world) for (const e of d.edits) S.setVoxel(world, e[0], e[1], e[2], e[3]);
   snaps.push(d);
   if (snaps.length > 24) snaps.shift();
   if (!renderTime) renderTime = d.time - DELAY;
   reconcile(d);
 })
-.on('end', m => { if (phase !== 'play') return; lastResult = m.result; showResult(); })
+.on('end', () => { if (phase !== 'play') return; phase = 'lobby'; show('scrLobby'); drawLobby(); })
 .on('err', m => {
   if (m.fatal) { busy('NO ROOM', m.msg, true); Net.disconnect(); }
   else { waitMsg = m.msg; drawLobby(); }
@@ -253,48 +171,55 @@ Net.on('welcome', m => {
 })
 .on('error', msg => { if (phase === 'busy' || phase === 'lobby') busy('NO CONNECTION', msg + '.', true); });
 
-/* --- prediction: your own block moves the instant you press, then eases
-       back onto whatever the server says is true --- */
+/* --- prediction: your own block moves the instant you press, on the same
+       physics against the same blocks, and eases back onto what the server
+       says whenever the two drift apart --- */
 
 function initPred(sp) {
   pred = {
-    x: sp.x, y: sp.y, w: 26, h: 46, vx: sp.vx, vy: 0, face: sp.face, aim: sp.aim,
-    onGround: sp.onGround, jumps: 2, tilt: sp.tilt, walk: sp.walk,
-    shootT: sp.shootT, melee: sp.melee, meleeT: sp.meleeT, hitDone: true,
-    gun: sp.gun, ammo: sp.ammo, skin: sp.skin,
-    cd1: 0, cd2: 0, dance: sp.dance, cheer: sp.cheer, danceLock: false,
-    iframe: sp.iframe, hurtFlash: sp.hurtFlash, hp: sp.hp, maxHp: 100,
-    in: { x: 0, jump: false, a1: false, a2: false }
+    id: sp.id, x: sp.x, y: sp.y, z: sp.z, vx: sp.vx, vy: sp.vy, vz: sp.vz,
+    hw: S.PW / 2, h: S.PH, yaw: sp.yaw, onGround: sp.onGround, jumps: 1,
+    in: { mx: 0, mz: 0, jump: false }, prevJump: false, pj: false
   };
 }
 
 function reconcile(d) {
   const sp = d.players.find(p => p.id === Net.id);
   if (!sp) { pred = null; return; }
-  /* pinned or busy behind someone: the server owns you until it lets go */
-  predLock = sp.taunt > 0 || sp.held > 0 || sp.grab > 0;
-  if (!pred || sp.teleport !== predTele || sp.dead || sp.out || predLock) { initPred(sp); predTele = sp.teleport; return; }
-  pred.gun = sp.gun; pred.ammo = sp.ammo;       /* cadence follows the gun */
-  const dx = sp.x - pred.x, dy = sp.y - pred.y, err = Math.hypot(dx, dy);
-  if (err > 140) { pred.x = sp.x; pred.y = sp.y; pred.vx = sp.vx; pred.vy = 0; }
-  else if (err > 16) { pred.x += dx * 0.16; pred.y += dy * 0.16; }
+  if (!pred || sp.teleport !== predTele) { initPred(sp); predTele = sp.teleport; return; }
+  /* the server's word is a little old by the time it lands: carry it
+     forward by its own velocity before measuring how far off we are */
+  const lead = Math.min(0.25, Net.ping / 2000);
+  const tx = sp.x + sp.vx * lead, ty = sp.y, tz = sp.z + sp.vz * lead;
+  const dx = tx - pred.x, dy = ty - pred.y, dz = tz - pred.z, err = Math.hypot(dx, dy, dz);
+  if (err > 4) { pred.x = sp.x; pred.y = sp.y; pred.z = sp.z; pred.vx = sp.vx; pred.vy = sp.vy; pred.vz = sp.vz; }
+  else if (err > 0.5) { pred.x += dx * 0.15; pred.y += dy * 0.15; pred.z += dz * 0.15; }
 }
 
-function predict(dt, edges) {
-  if (!pred || !predWorld || predLock) return;
-  predWorld.bullets.length = 0; predWorld.fx.length = 0;   /* the server owns bullets and sparks */
-  pred.in.x = Input.state.x; pred.in.jump = Input.state.jump;
-  pred.in.a1 = Input.state.a1; pred.in.a2 = Input.state.a2;
-  S.movePlayer(predWorld, pred, dt, { jump: edges.jump, a1: edges.a1, a2: edges.a2 });
-  if (pred.melee) { pred.meleeT += dt; if (pred.meleeT > 0.42) { pred.melee = false; pred.meleeT = 0; } }
+function predict(dt, mv, edges) {
+  if (!pred || !world) return;
+  pred.in.mx = mv.x; pred.in.mz = mv.z; pred.in.jump = Input.state.jump;
+  if (edges.jump) pred.pj = true;
+  /* fixed steps, like the server, so the two agree about every collision */
+  predAcc += dt;
+  let guard = 8;
+  while (predAcc >= S.TICK && guard-- > 0) { S.movePlayer(world, pred, S.TICK, S.edgesOf(pred)); predAcc -= S.TICK; }
+  if (guard <= 0) predAcc = 0;
 }
 
+const turn = (a, b, u) => {
+  let d = b - a;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return a + d * u;
+};
 function mix(a, b, u) {
+  if (a.teleport !== b.teleport) return Object.assign({}, b);   /* a respawn is not a slide */
   const o = Object.assign({}, b);
   o.x = a.x + (b.x - a.x) * u;
   o.y = a.y + (b.y - a.y) * u;
-  o.tilt = a.tilt + (b.tilt - a.tilt) * u;
-  if (Math.abs(b.walk - a.walk) < 4) o.walk = a.walk + (b.walk - a.walk) * u;
+  o.z = a.z + (b.z - a.z) * u;
+  o.yaw = turn(a.yaw, b.yaw, u);
   return o;
 }
 function blend(A, B, u) {
@@ -304,20 +229,19 @@ function blend(A, B, u) {
 }
 
 function stepOnline(dt, edges) {
-  /* input goes out at a steady rate, edges carried along so taps survive */
+  /* input goes out at a steady rate, presses carried along so taps survive */
   pendEdges.jump = pendEdges.jump || edges.jump;
-  pendEdges.a1 = pendEdges.a1 || edges.a1;
-  pendEdges.a2 = pendEdges.a2 || edges.a2;
+  const mv = worldMove();
   sendAcc += dt;
   if (sendAcc >= 1 / SEND_HZ) {
     sendAcc = 0;
-    Net.sendInput(Input.state, pendEdges);
-    pendEdges = { jump: false, a1: false, a2: false };
+    Net.sendInput(mv, Input.state, pendEdges);
+    pendEdges = { jump: false };
   }
 
-  predict(dt, edges);
+  predict(dt, mv, edges);
 
-  if (!snaps.length) return { view: emptyView(), me: null };
+  if (!snaps.length) return { view: { players: [] }, me: null };
 
   const latest = snaps[snaps.length - 1];
   const target = latest.time - DELAY;
@@ -325,7 +249,7 @@ function stepOnline(dt, edges) {
   if (Math.abs(target - renderTime) > 0.5) renderTime = target;
   else renderTime += (target - renderTime) * Math.min(1, dt * 3);
 
-  let a = snaps[0], b = snaps[snaps.length - 1], u = 1;
+  let a = snaps[0], b = latest, u = 1;
   for (let i = 0; i < snaps.length - 1; i++) {
     if (snaps[i].time <= renderTime && snaps[i + 1].time >= renderTime) {
       a = snaps[i]; b = snaps[i + 1];
@@ -336,36 +260,13 @@ function stepOnline(dt, edges) {
   }
   if (renderTime >= latest.time) { a = latest; b = latest; u = 1; }
 
-  for (const s of snaps) if (!s.flushed && s.time <= renderTime + 0.001) { Render.fx(s.fx, Net.id); s.flushed = true; }
-
   const players = blend(a.players, b.players, u).map(p => {
     const info = roster[p.id] || {};
     return Object.assign({}, p, { name: info.name || '', color: info.color || 'red' });
   });
-
-  let me = players.find(p => p.id === Net.id) || null;
-  if (me && pred && !me.dead && !me.out && !predLock) {
-    Object.assign(me, {
-      x: pred.x, y: pred.y, vx: pred.vx, face: pred.face, aim: pred.face > 0 ? 0 : Math.PI,
-      tilt: pred.tilt, walk: pred.walk, shootT: pred.shootT,
-      melee: pred.melee, meleeT: pred.meleeT, dance: pred.dance
-    });
-  }
-
-  return {
-    view: {
-      mode: b.mode, wave: b.wave, kills: b.kills, score: b.score,
-      grid: statics.grid, bg: statics.bg, players, vents: b.vents, chests: b.chests,
-      enemies: blend(a.enemies, b.enemies, u),
-      bullets: blend(a.bullets, b.bullets, u),
-      hearts: blend(a.hearts, b.hearts, u)
-    },
-    me
-  };
-}
-
-function emptyView() {
-  return { mode: lobby.mode, wave: 0, kills: 0, score: 0, grid: statics.grid, bg: statics.bg, players: [], enemies: [], bullets: [], hearts: [] };
+  const me = players.find(p => p.id === Net.id) || null;
+  if (me && pred) Object.assign(me, { x: pred.x, y: pred.y, z: pred.z, yaw: pred.yaw, onGround: pred.onGround });
+  return { view: { players }, me };
 }
 
 /* ---------------- lobby UI ---------------- */
@@ -405,67 +306,35 @@ function drawLobby() {
     sw.append(b);
   }
 
-  for (const b of document.querySelectorAll('.mode')) {
-    b.classList.toggle('sel', b.dataset.mode === lobby.mode);
-    b.disabled = !host || lobby.state === 'playing';
-  }
-
   $('bReady').classList.toggle('on', !!(me && me.ready));
   $('bReady').textContent = me && me.ready ? 'READY ✓' : 'READY';
-  const inRoster = lobby.players.filter(p => p.ready || p.host).length;
-  const startable = host && lobby.state !== 'playing' && (lobby.mode === 'vs' ? inRoster >= 2 : inRoster >= 1);
+  const startable = host && lobby.state !== 'playing';
   $('bStart').disabled = !startable;
   $('bStart').textContent = lobby.state === 'playing' ? 'IN PROGRESS' : 'START';
 
   $('lobbyNote').textContent = waitMsg ? waitMsg
-    : lobby.state === 'playing' ? 'A round is running. Co-op lets you drop straight in.'
-    : host ? (lobby.mode === 'vs' && inRoster < 2 ? 'Versus needs a second player to ready up.' : 'You are the host — pick a mode and start.')
-    : 'Ready up. The host starts the round.';
-}
-
-/* ---------------- results ---------------- */
-
-function showResult() {
-  const r = lastResult || {};
-  const board = $('oBoard');
-  board.innerHTML = '';
-  for (const p of (r.players || [])) {
-    const li = document.createElement('li');
-    const chip = document.createElement('span');
-    chip.className = 'chip'; chip.style.background = S.colorOf(p.color).body;
-    const nm = document.createElement('span');
-    nm.className = 'nm'; nm.textContent = p.name;
-    const st = document.createElement('span');
-    st.className = 'st';
-    st.textContent = r.mode === 'vs' ? (p.kills + ' KO · ' + p.deaths + ' DOWN') : (p.kills + ' KILLS · ' + p.score);
-    li.append(chip, nm, st);
-    board.append(li);
-  }
-  if (r.mode === 'vs') {
-    $('oTitle').textContent = r.winnerName ? r.winnerName.toUpperCase() + ' WINS' : 'NO WINNER';
-    $('oSub').textContent = 'Last block standing.';
-  } else {
-    $('oTitle').textContent = 'ALL DOWN';
-    $('oSub').textContent = 'Wave ' + (r.wave || 0) + ' · ' + (r.kills || 0) + ' knocked out · score ' + (r.score || 0);
-  }
-  $('bAgain').textContent = online ? 'BACK TO LOBBY' : 'AGAIN';
-  phase = 'over';
-  show('scrOver');
+    : lobby.state === 'playing' ? 'The arena is open — ready up to walk straight in.'
+    : host ? 'You are the host. Everyone who is ready comes in when you start.'
+    : 'Ready up. The host opens the arena.';
 }
 
 /* ---------------- loop ---------------- */
 
 let last = performance.now();
 function loop(now) {
-  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const edges = Input.takeEdges();
 
   let frame = null;
-  if (phase === 'play') frame = story ? stepStory(dt, edges) : online ? stepOnline(dt, edges) : stepSolo(dt, edges);
+  if (phase === 'play') {
+    applyLook(dt);
+    frame = online ? stepOnline(dt, edges) : stepSolo(dt, edges);
+  } else {
+    Input.takeLook();
+    Render.look(dt * 0.06, 0, 0);            /* a slow turn round the arena behind the menus */
+  }
 
-  if (frame && frame.view) Render.frame(frame.view, { dt, me: frame.me, sim: S });
-  else Render.frame({ mode: 'coop', wave: 0, kills: 0, score: 0, grid: menu.grid, bg: menu.bg, players: [], enemies: [], bullets: [], hearts: [] },
-    { dt, me: null, sim: S, hud: false });
+  Render.frame(frame ? frame.view : { players: [] }, { dt, me: frame ? frame.me : null });
 
   if (phase === 'play' && online) {
     netInfo.hidden = false;
@@ -474,60 +343,51 @@ function loop(now) {
     netInfo.hidden = true;
     if (online) Net.heartbeat();
   }
-
   requestAnimationFrame(loop);
 }
 
 /* ---------------- wiring ---------------- */
 
-Render.init($('c'));
-Input.attach();
-addEventListener('resize', () => Render.resize());
+if (!Render.init($('gl'), $('hud'), S, Mesh)) {
+  busy('NO 3D', 'This browser could not start WebGL, which the arena needs.', false);
+} else {
+  Input.attach();
+  addEventListener('resize', () => Render.resize());
 
-$('fName').value = Net.store.get('bb.name') || '';
-$('fRoom').value = Net.store.get('bb.room') || 'MAIN';
-$('fServer').value = Net.defaultUrl();
-$('fServer').placeholder = 'ws://localhost:8080';
+  $('fName').value = Net.store.get('bb.name') || '';
+  $('fRoom').value = Net.store.get('bb.room') || 'MAIN';
+  $('fServer').value = Net.defaultUrl();
+  $('fServer').placeholder = 'ws://localhost:8080';
 
-$('bJoin').onclick = joinLobby;
-$('bSolo').onclick = startSolo;
-$('bStory').onclick = openStory;
-$('bStoryBack').onclick = () => { phase = 'name'; show('scrName'); };
-$('bStoryReset').onclick = () => { Story.resetProgress(); drawChapters(); };
-$('bChMenu').onclick = openStory;
+  $('bJoin').onclick = joinLobby;
+  $('bSolo').onclick = startSolo;
+  $('fName').addEventListener('keydown', e => { if (e.key === 'Enter') joinLobby(); });
+  $('fRoom').addEventListener('keydown', e => { if (e.key === 'Enter') joinLobby(); });
+  $('fServer').addEventListener('keydown', e => { if (e.key === 'Enter') joinLobby(); });
 
-/* while someone is talking, a tap anywhere moves the line along */
-$('c').addEventListener('pointerdown', () => { if (phase === 'play' && story) Story.advance(); });
-addEventListener('keydown', e => {
-  /* E and Enter already come through as the interact edge; space is the spare */
-  if (phase !== 'play' || !story || e.repeat || e.target.tagName === 'INPUT') return;
-  if (e.key === ' ') Story.advance();
-});
-$('fName').addEventListener('keydown', e => { if (e.key === 'Enter') joinLobby(); });
-$('fRoom').addEventListener('keydown', e => { if (e.key === 'Enter') joinLobby(); });
-$('fServer').addEventListener('keydown', e => { if (e.key === 'Enter') joinLobby(); });
+  $('bReady').onclick = () => {
+    const me = lobby.players.find(p => p.id === Net.id);
+    Net.send({ t: 'ready', v: !(me && me.ready) });
+  };
+  $('bStart').onclick = () => Net.send({ t: 'start' });
+  $('bLeave').onclick = () => { Net.disconnect(); online = false; phase = 'name'; show('scrName'); };
+  $('bBusyBack').onclick = () => { Net.disconnect(); online = false; phase = 'name'; show('scrName'); };
+  quitBtn.onclick = () => {
+    if (online) { Net.send({ t: 'leave' }); phase = 'lobby'; show('scrLobby'); drawLobby(); }
+    else { phase = 'name'; show('scrName'); }
+  };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && phase === 'play') quitBtn.onclick(); });
 
-$('bReady').onclick = () => {
-  const me = lobby.players.find(p => p.id === Net.id);
-  Net.send({ t: 'ready', v: !(me && me.ready) });
+  show('scrName');
+  requestAnimationFrame(loop);
+}
+
+/* A read-only window into the running game, for whoever is chasing a bug
+   with the console open. Nothing in the game reads it. */
+window.HANKY = {
+  get world() { return world; }, get pred() { return pred; }, get phase() { return phase; },
+  get snaps() { return snaps.length; }, Render
 };
-$('bStart').onclick = () => Net.send({ t: 'start' });
-for (const b of document.querySelectorAll('.mode')) b.onclick = () => Net.send({ t: 'mode', v: b.dataset.mode });
-$('bLeave').onclick = () => { Net.disconnect(); online = false; phase = 'name'; show('scrName'); };
-$('bBusyBack').onclick = () => { Net.disconnect(); online = false; phase = 'name'; show('scrName'); };
-$('bAgain').onclick = () => {
-  if (online) { phase = 'lobby'; show('scrLobby'); drawLobby(); }
-  else startSolo();
-};
-quitBtn.onclick = () => {
-  if (story) openStory();
-  else if (online) { Net.send({ t: 'leave' }); phase = 'lobby'; show('scrLobby'); drawLobby(); }
-  else { phase = 'name'; show('scrName'); }
-};
-addEventListener('keydown', e => { if (e.key === 'Escape' && phase === 'play') quitBtn.onclick(); });
-
-show('scrName');
-requestAnimationFrame(loop);
 
 /* Which build is actually cached, so a stale copy is visible rather than
    mysterious: an old name here means the page is running old code. */

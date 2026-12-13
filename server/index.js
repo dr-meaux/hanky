@@ -1,4 +1,4 @@
-/* HANKY — authoritative game server.
+/* HANKY 3D — authoritative game server.
    Serves the static game on the same port it accepts websockets on, so
    `npm start` and http://localhost:8080 is the whole setup. */
 'use strict';
@@ -57,7 +57,7 @@ function roomOf(code) {
   let r = rooms.get(code);
   if (!r) {
     if (rooms.size >= MAX_ROOMS) return null;
-    r = { code, players: [], mode: 'coop', state: 'lobby', world: null, timer: null, tick: 0, touched: Date.now() };
+    r = { code, players: [], mode: 'free', state: 'lobby', world: null, timer: null, tick: 0, touched: Date.now() };
     rooms.set(code, r);
   }
   r.touched = Date.now();
@@ -72,6 +72,34 @@ function freeColor(room, want) {
 }
 
 function send(p, msg) { if (p.ws.readyState === 1) p.ws.send(JSON.stringify(msg)); }
+
+/* The arena goes out once, as a binary frame — a type byte, then the
+   packed blocks — and the JSON `begin` right behind it on the same socket,
+   so it always lands second. Packed fresh each time, so a latecomer gets
+   the ground as it is now, dug holes and all. */
+function sendBegin(room, to) {
+  const w = room.world;
+  const packed = Sim.packWorld(w);
+  const frame = new Uint8Array(packed.length + 1);
+  frame[0] = 1; frame.set(packed, 1);
+  const begin = JSON.stringify({
+    t: 'begin', mode: w.mode,
+    players: w.players.map(q => ({ id: q.id, name: q.name, color: q.color }))
+  });
+  for (const p of to) {
+    if (p.ws.readyState !== 1) continue;
+    p.ws.send(frame);
+    p.ws.send(begin);
+  }
+}
+
+/* in a free-roam arena anyone who readies up walks straight in */
+function dropIn(room, p) {
+  p.playing = true;
+  Sim.addPlayer(room.world, { id: p.id, name: p.name, color: p.color });
+  sendBegin(room, [p]);
+  pushRoster(room);
+}
 function broadcast(room, msg) { const s = JSON.stringify(msg); for (const p of room.players) if (p.ws.readyState === 1) p.ws.send(s); }
 
 function lobbyMsg(room) {
@@ -99,22 +127,16 @@ function startMatch(room) {
   if (room.state === 'playing') return;
   const roster = room.players.filter(p => p.ready || p.host);
   if (!roster.length) return;
-  if (room.mode === 'vs' && roster.length < 2) {
-    broadcast(room, { t: 'err', msg: 'Versus needs at least two players' });
-    return;
-  }
-  const w = Sim.createWorld(room.mode);
+  const w = Sim.createWorld({ mode: room.mode });
   room.world = w;
   room.state = 'playing';
   room.tick = 0;
+  room.acc = 0;
   for (const p of room.players) {
     p.playing = roster.includes(p);
     if (p.playing) Sim.addPlayer(w, { id: p.id, name: p.name, color: p.color });
   }
-  broadcast(room, {
-    t: 'begin', mode: w.mode, bg: w.bg, ter: Sim.packTerrain(w), rb: w.rb,
-    players: w.players.map(p => ({ id: p.id, name: p.name, color: p.color }))
-  });
+  sendBegin(room, roster);
   pushLobby(room);
   room.last = Date.now();
   room.timer = setInterval(() => tick(room), TICK_MS);
@@ -122,11 +144,10 @@ function startMatch(room) {
 
 function endMatch(room) {
   if (room.timer) { clearInterval(room.timer); room.timer = null; }
-  const result = (room.world && room.world.result) || { mode: room.mode, players: room.world ? Sim.scoreboard(room.world) : [] };
   room.state = 'lobby';
   room.world = null;
   for (const p of room.players) { p.ready = false; p.playing = false; }
-  broadcast(room, { t: 'end', result });
+  broadcast(room, { t: 'end' });
   pushLobby(room);
 }
 
@@ -144,11 +165,11 @@ function tick(room) {
   while (room.acc >= Sim.TICK && guard-- > 0) { Sim.step(w, Sim.TICK); room.acc -= Sim.TICK; }
   if (guard <= 0) room.acc = 0;
 
-  if (++room.tick % SNAP_EVERY === 0 || w.over) {
+  /* blocks that changed since the last snapshot ride along with it, once */
+  if (++room.tick % SNAP_EVERY === 0) {
     broadcast(room, { t: 's', d: Sim.encode(w) });
-    w.fx.length = 0; w.dig.length = 0;
+    w.edits.length = 0;
   }
-  if (w.over) endMatch(room);
   room.touched = now;
 }
 
@@ -174,26 +195,15 @@ wss.on('connection', ws => {
       if (p.room) return;
       const room = roomOf(m.room);
       if (!room) return send(p, { t: 'err', msg: 'Too many rooms right now' });
-      if (room.players.length >= MAX_PLAYERS) return send(p, { t: 'err', msg: 'That lobby is full (4 players)', fatal: true });
+      if (room.players.length >= MAX_PLAYERS) return send(p, { t: 'err', msg: 'That lobby is full (' + MAX_PLAYERS + ' players)', fatal: true });
       p.name = cleanName(m.name);
       p.color = freeColor(room, m.color);
       p.host = room.players.length === 0;
       p.room = room;
       room.players.push(p);
       send(p, { t: 'welcome', id: p.id, room: room.code, colors: Sim.COLORS, max: MAX_PLAYERS });
-      /* coop lets latecomers drop straight into the fight */
-      if (room.state === 'playing' && room.world && room.world.mode === 'coop') {
-        p.playing = true;
-        Sim.addPlayer(room.world, { id: p.id, name: p.name, color: p.color });
-        send(p, {
-          t: 'begin', mode: room.world.mode, bg: room.world.bg,
-          ter: Sim.packTerrain(room.world), rb: room.world.rb,
-          players: room.world.players.map(q => ({ id: q.id, name: q.name, color: q.color }))
-        });
-        pushRoster(room);
-      } else if (room.state === 'playing') {
-        send(p, { t: 'wait', msg: 'Round in progress — you are up next' });
-      }
+      /* latecomers drop straight into an open arena */
+      if (room.state === 'playing' && room.world) dropIn(room, p);
       pushLobby(room);
       return;
     }
@@ -206,11 +216,11 @@ wss.on('connection', ws => {
       case 'i': {
         const w = room.world; if (!w) return;
         const sp = Sim.getPlayer(w, p.id); if (!sp) return;
-        sp.in.x = Math.max(-1, Math.min(1, Number(m.x) || 0));
-        sp.in.jump = !!(m.f & 1); sp.in.a1 = !!(m.f & 2); sp.in.a2 = !!(m.f & 4);
+        /* a move is a direction on the ground, never longer than one */
+        sp.in.mx = Math.max(-1, Math.min(1, Number(m.x) || 0));
+        sp.in.mz = Math.max(-1, Math.min(1, Number(m.z) || 0));
+        sp.in.jump = !!(m.f & 1);
         if (m.e & 1) sp.pj = true;
-        if (m.e & 2) sp.p1 = true;
-        if (m.e & 4) sp.p2 = true;
         return;
       }
       case 'color': {
@@ -223,23 +233,8 @@ wss.on('connection', ws => {
       case 'name': { p.name = cleanName(m.name); pushLobby(room); return; }
       case 'ready': {
         p.ready = !!m.v;
-        /* readying up during a co-op round drops you straight in */
-        if (p.ready && !p.playing && room.state === 'playing' && room.world && room.world.mode === 'coop') {
-          p.playing = true;
-          Sim.addPlayer(room.world, { id: p.id, name: p.name, color: p.color });
-          send(p, {
-            t: 'begin', mode: room.world.mode, bg: room.world.bg,
-            ter: Sim.packTerrain(room.world), rb: room.world.rb,
-            players: room.world.players.map(q => ({ id: q.id, name: q.name, color: q.color }))
-          });
-          pushRoster(room);
-        }
-        pushLobby(room); return;
-      }
-      case 'mode': {
-        if (!p.host || room.state === 'playing') return;
-        room.mode = m.v === 'vs' ? 'vs' : 'coop';
-        for (const o of room.players) o.ready = false;
+        /* readying up while the arena is open walks you straight in */
+        if (p.ready && !p.playing && room.state === 'playing' && room.world) dropIn(room, p);
         pushLobby(room); return;
       }
       case 'start': { if (p.host) startMatch(room); return; }
