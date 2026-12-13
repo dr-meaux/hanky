@@ -324,6 +324,30 @@ function project(x, y, z) {
 const hexRGB = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 const rgbCache = new Map();
 const rgbOf = h => { let v = rgbCache.get(h); if (!v) { v = hexRGB(h); rgbCache.set(h, v); } return v; };
+const lerp3 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+
+/* one box of the unit cube, coloured; the cube's vertices must be bound */
+function cube(c, x, y, z, yaw, sx, sy, sz, ox, oy, oz) {
+  boxModel(MODEL, x, y, z, yaw, sx, sy, sz, ox || 0, oy || 0, oz || 0);
+  gl.uniformMatrix4fv(L.uModel, false, MODEL);
+  gl.uniform3f(L.uTint, c[0], c[1], c[2]);
+  gl.drawArrays(gl.TRIANGLES, 0, 36);
+}
+
+/* the palette of what lives underground: bone and grey, with a light where
+   the eyes would be, so you can see one coming in the dark of a tunnel */
+const C = {
+  bone: hexRGB('#d8d1bf'), bone2: hexRGB('#e6dfcc'), grey: hexRGB('#96969d'), slate: hexRGB('#56565e'),
+  dark: hexRGB('#2a2a2f'), glow: hexRGB('#ffe36a'), glowHot: hexRGB('#ff8c3a'), hurt: hexRGB('#ff8f8f'),
+  dirt: hexRGB('#7c5836'), dirt2: hexRGB('#5f4229'), nose: hexRGB('#ec9aa4'), claw: hexRGB('#efe7d2'),
+  gold: hexRGB('#f0b92a'), ruby: hexRGB('#d8243a'), white: [1, 1, 1], black: hexRGB('#101012'),
+  hornA: hexRGB('#efe6cf'), hornB: hexRGB('#b9a983'),
+  lava: hexRGB('#ff5a12'), lava2: hexRGB('#ffb23a'), crust: hexRGB('#4a332c'),
+  tent: hexRGB('#7b3f92'), tent2: hexRGB('#d79fe0'),
+  cyan: hexRGB('#38e2e2'), magenta: hexRGB('#d23cd2'), water: hexRGB('#3fa4e6'), steam: hexRGB('#eef6fb'),
+  bark: hexRGB('#8a6238'), bark2: hexRGB('#755230'), leaf: hexRGB('#3a9a3a'), leaf2: hexRGB('#2c7c2e'),
+  nut: hexRGB('#5a3a1e')
+};
 
 /* a step up a ledge moves you a whole block in one tick; ease that out so
    the block glides up rather than pops — falls and jumps are left alone */
@@ -405,6 +429,191 @@ function banner(text, secs, sub) { bannerText = text; bannerT = secs; bannerSub 
 const isDown = p => (p.down | 0) !== 0 || p.downT > 0;
 const isProt = p => p.prot || p.protT > 0;
 
+/* ---------------- what is worn, what comes up, what comes out ---------------- */
+
+/* Worn over the block, never instead of it: the colour still says who it is. */
+function drawSkin(p, y) {
+  const s = p.skin, pw = S.PW, ph = S.PH, x = p.x, z = p.z, yaw = p.yaw;
+  if (s === 'crown') {
+    cube(C.gold, x, y, z, yaw, pw * 0.74, 0.13, pw * 0.74, 0, ph, 0);
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cube(C.gold, x, y, z, yaw, 0.12, 0.2, 0.12, a * pw * 0.31, ph + 0.12, b * pw * 0.31);
+    cube(C.ruby, x, y, z, yaw, 0.12, 0.09, 0.05, 0, ph + 0.02, pw * 0.37 + 0.02);
+  } else if (s === 'shades') {
+    for (const a of [-1, 1]) {
+      cube(C.black, x, y, z, yaw, 0.27, 0.17, 0.07, a * 0.17, ph * 0.6, pw / 2 + 0.05);
+      cube(C.white, x, y, z, yaw, 0.06, 0.04, 0.02, a * 0.17 - 0.06, ph * 0.6 + 0.1, pw / 2 + 0.09);
+    }
+    cube(C.black, x, y, z, yaw, 0.12, 0.04, 0.05, 0, ph * 0.6 + 0.11, pw / 2 + 0.05);
+    for (const a of [-1, 1]) cube(C.black, x, y, z, yaw, 0.04, 0.04, pw * 0.5, a * (pw / 2 + 0.01), ph * 0.6 + 0.11, pw * 0.25);
+  } else if (s === 'stripe') {
+    for (const a of [-1, 1]) cube(C.white, x, y, z, yaw, 0.08, ph + 0.012, pw + 0.012, a * 0.07, -0.006, 0);
+  } else if (s === 'checker') {
+    const dk = rgbOf(S.colorOf(p.color).dark), hx2 = pw / 2 + 0.008, hy2 = ph / 2 + 0.008;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) {
+      if ((i + j + k) % 2) continue;
+      cube(dk, x, y, z, yaw, hx2, hy2, hx2, (i - 0.5) * pw / 2, j * ph / 2 - 0.004, (k - 0.5) * pw / 2);
+    }
+  } else if (s === 'horns') {
+    for (const a of [-1, 1]) {
+      cube(C.hornA, x, y, z, yaw, 0.16, 0.2, 0.16, a * 0.3, ph - 0.02, 0.02);
+      cube(C.hornA, x, y, z, yaw, 0.12, 0.18, 0.12, a * 0.39, ph + 0.15, 0.0);
+      cube(C.hornB, x, y, z, yaw, 0.08, 0.16, 0.08, a * 0.44, ph + 0.31, -0.04);
+    }
+  }
+}
+
+/* a dark band across the front with a slit of light in it */
+function eyes(x, y, z, yaw, w, at, front, glow) {
+  cube(C.dark, x, y, z, yaw, w, 0.2, 0.06, 0, at, front + 0.02);
+  cube(glow || C.glow, x, y, z, yaw, w * 0.78, 0.07, 0.07, 0, at + 0.065, front + 0.03);
+}
+
+function drawEnemy(e) {
+  const x = e.x, z = e.z, k = e.kind, w = e.hw * 2, h = e.h, ph = (e.id * 1.7) % 6.28;
+  const yaw = e.yaw + (e.stun ? Math.sin(clock * 34) * 0.22 : 0);
+  let y = e.y;
+  const hit = e.flash ? C.hurt : null;
+  if (k === 'walker') {
+    cube(hit || C.bone, x, y, z, yaw, w, h, w);
+    eyes(x, y, z, yaw, w * 0.8, h * 0.66, w / 2);
+    const sw = Math.sin(clock * 9 + ph) * 0.12;
+    for (const a of [-1, 1]) cube(C.grey, x, y, z, yaw, 0.14, 0.5, 0.18, a * (w / 2 + 0.07), h * 0.32 + a * sw, 0.04);
+  } else if (k === 'brute') {
+    cube(hit || C.slate, x, y, z, yaw, w, h, w);
+    cube(hit || C.dark, x, y, z, yaw, w + 0.3, 0.42, w * 0.8, 0, h * 0.62, -0.02);
+    eyes(x, y, z, yaw, w * 0.7, h * 0.8, w / 2, C.glowHot);
+    const sw = Math.sin(clock * 5 + ph) * 0.1;
+    for (const a of [-1, 1]) cube(C.slate, x, y, z, yaw, 0.3, 0.8, 0.34, a * (w / 2 + 0.2), h * 0.2 + a * sw, 0.06);
+  } else if (k === 'hopper') {
+    const sq = 1 + Math.sin(clock * 13 + ph) * 0.1;
+    cube(hit || C.bone2, x, y, z, yaw, w * (2 - sq), h * sq, w * (2 - sq));
+    eyes(x, y, z, yaw, w * 0.85, h * sq * 0.55, w * (2 - sq) / 2);
+  } else if (k === 'flyer') {
+    y += Math.sin(clock * 3 + ph) * 0.12;
+    cube(hit || C.grey, x, y, z, yaw, w, h, w);
+    eyes(x, y, z, yaw, w * 0.8, h * 0.45, w / 2);
+    const f = Math.sin(clock * 20 + ph) * 0.2;
+    for (const a of [-1, 1]) cube(C.bone, x, y, z, yaw, 0.55, 0.06, 0.4, a * (w / 2 + 0.27), h * 0.62 + f, -0.02);
+  } else if (k === 'mole') {
+    if (e.burrow) {
+      /* under the ground there is only the earth moving */
+      if (Math.random() < 0.25) burst(x, y + h, z, C.dirt, 1, 2, 0.12, 0.4, 3);
+      return;
+    }
+    cube(hit || C.dirt, x, y, z, yaw, w * 0.9, h, w * 1.15);
+    cube(C.dirt2, x, y, z, yaw, w * 0.92, h * 0.25, w * 1.17, 0, 0, 0);
+    cube(C.nose, x, y, z, yaw, 0.2, 0.16, 0.12, 0, h * 0.45, w * 0.575 + 0.05);
+    for (const a of [-1, 1]) {
+      cube(C.black, x, y, z, yaw, 0.07, 0.07, 0.04, a * 0.18, h * 0.68, w * 0.575 + 0.01);
+      cube(C.claw, x, y, z, yaw, 0.2, 0.1, 0.22, a * (w * 0.45 + 0.02), 0, w * 0.45 + 0.08 + Math.sin(clock * 14 + a) * 0.05);
+    }
+  }
+}
+
+/* how far up out of the hole a vent has climbed, and how far it has sunk
+   back at the end */
+function ventScale(v) { return Math.min(1, v.t / S.VENT_RISE) * Math.min(1, v.life / 1.2); }
+
+function drawVent(v) {
+  const x = v.x, z = v.z, top = v.top, g = ventScale(v), B = S.BEDROCK;
+  if (v.kind === 'lava') {
+    const lvl = S.lavaLevel(v), cool = Math.max(0, 1 - v.life / 2.5);
+    const hot = lerp3(lerp3(C.lava, C.lava2, 0.5 + 0.5 * Math.sin(clock * 5 + v.id)), C.crust, cool);
+    cube(hot, x, B, z, 0, 0.98, Math.max(0.05, lvl - B), 0.98);
+    if (v.t >= S.LAVA_RISE) {
+      const r = 4.6 * Math.min(1, (v.t - S.LAVA_RISE) / 0.6) * Math.min(1, v.life / 1.2);
+      cube(hot, x, top - 0.02, z, 0, r, 0.18, r);
+      const b = 0.25 + 0.2 * Math.sin(clock * 7 + v.id);
+      cube(lerp3(C.lava2, C.crust, cool), x, top, z, clock * 0.7, 1.3 * r / 4.6, b + 0.2, 1.3 * r / 4.6);
+      if (!cool && Math.random() < 0.35) burst(x + (Math.random() - 0.5) * r * 0.8, top + 0.2, z + (Math.random() - 0.5) * r * 0.8, C.lava2, 1, 3, 0.12, 0.5, 5);
+    } else if (Math.random() < 0.3) burst(x, lvl, z, C.lava2, 1, 2, 0.12, 0.5, 6);
+  } else if (v.kind === 'tentacle') {
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2.094 + v.id, dx = Math.sin(a), dz = Math.cos(a);
+      for (let j = 0; j < 9; j++) {
+        const s = 0.46 - j * 0.035;
+        const sway = Math.sin(clock * 2.3 + j * 0.55 + i * 2) * 0.13 * j;
+        const out = (0.25 + j * 0.16) * g;
+        const px = x + dx * out + dz * sway, pz = z + dz * out - dx * sway;
+        cube(j >= 7 ? C.tent2 : (j % 2 ? C.tent : lerp3(C.tent, C.tent2, 0.18)),
+             px, top - 1.2 + j * 0.62 * g, pz, a + clock * 0.4, s, s, s);
+      }
+    }
+  } else if (v.kind === 'portal') {
+    const r = 1.15 * g;
+    for (let i = 0; i < 10; i++) {
+      const a = i * 0.628 + clock * 2.2;
+      cube(i % 2 ? C.cyan : C.magenta, x + Math.sin(a) * r, top + 0.2 + Math.sin(clock * 3 + i) * 0.08, z + Math.cos(a) * r, a, 0.2, 0.2, 0.2);
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 - clock * 3;
+      cube(i % 2 ? C.cyan : C.magenta, x + Math.sin(a) * 0.33, B + 0.9 + Math.sin(clock * 4 + i) * 0.2, z + Math.cos(a) * 0.33, a, 0.14, 0.14, 0.14);
+    }
+    if (Math.random() < 0.3 * g) burst(x + (Math.random() - 0.5) * 2, top + 0.3, z + (Math.random() - 0.5) * 2, Math.random() < 0.5 ? C.cyan : C.magenta, 1, 1.5, 0.1, 0.6, 5);
+  } else if (v.kind === 'bath') {
+    /* a rim of pale stone round the hole, so you can tell from up top */
+    const r = 0.5 + 0.35 * g;
+    for (let i = 0; i < 4; i++) cube(i % 2 ? C.steam : C.water, x, top, z, i * Math.PI / 2, 2 * r + 0.3, 0.14, 0.3, 0, 0, r);
+    if (Math.random() < 0.25 * g) burst(x + (Math.random() - 0.5) * 0.6, top + 0.1, z + (Math.random() - 0.5) * 0.6, C.steam, 1, 1, 0.16, 0.7, 7);
+  } else if (v.kind === 'palm') {
+    /* it grows up out of the shaft and leans a little, the way they do */
+    const g2 = Math.min(1, v.t / (S.VENT_RISE * 2)) * Math.min(1, v.life / 1.2);
+    const tip = B + (top + 4.6 - B) * g2;
+    const lean = y0 => Math.max(0, y0 - top) * 0.09;
+    for (let y0 = B, i = 0; y0 < tip; y0 += 1, i++)
+      cube(i % 2 ? C.bark : C.bark2, x + lean(y0), y0, z, 0, 0.46, Math.min(1, tip - y0), 0.46);
+    if (g2 < 0.8) return;
+    const cx = x + lean(tip), s = (g2 - 0.8) / 0.2;
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + v.id + Math.sin(clock * 1.3 + i) * 0.06;
+      cube(i % 2 ? C.leaf : C.leaf2, cx, tip - 0.05, z, a, 0.5 * s, 0.1, 1.5 * s, 0, 0, 0.75 * s);
+      cube(i % 2 ? C.leaf2 : C.leaf, cx, tip - 0.4, z, a, 0.42 * s, 0.1, 1.1 * s, 0, 0, 1.9 * s);
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2.094 + v.id;
+      cube(C.nut, cx + Math.sin(a) * 0.3, tip - 0.42, z + Math.cos(a) * 0.3, a, 0.28 * s, 0.28 * s, 0.28 * s);
+    }
+    if (s < 1) return;
+    for (let i = 0; i < 2; i++) {
+      const a = clock * 0.9 * (i ? -1 : 1) + i * 3 + v.id, r = 2.6 + i * 0.7;
+      const dx = x + Math.sin(a) * r, dz = z + Math.cos(a) * r, dy = tip + 2 + i * 0.9 + Math.sin(clock * 2 + i) * 0.3;
+      const fy = a + (i ? -Math.PI / 2 : Math.PI / 2), f = Math.sin(clock * 16 + i * 2) * 0.12;
+      cube(C.white, dx, dy, dz, fy, 0.24, 0.22, 0.42);
+      for (const b of [-1, 1]) cube(C.white, dx, dy, dz, fy, 0.36, 0.04, 0.2, b * 0.29, 0.14 + f, 0);
+      cube(C.gold, dx, dy, dz, fy, 0.07, 0.06, 0.08, 0, 0.1, 0.24);
+    }
+  }
+}
+
+/* the see-through part: light up the portal's shaft, water in the hot spring */
+function drawVentGlass(v) {
+  const g = ventScale(v), B = S.BEDROCK;
+  if (v.kind === 'portal') {
+    gl.uniform1f(L.uAlpha, 0.22 + 0.08 * Math.sin(clock * 4));
+    cube(C.cyan, v.x, B, v.z, 0, 0.72, (v.top + 2.2 - B) * g, 0.72);
+  } else if (v.kind === 'bath') {
+    gl.uniform1f(L.uAlpha, 0.62);
+    cube(C.water, v.x, B, v.z, 0, 0.99, 1.4 * g, 0.99);
+  }
+}
+
+/* how a shot looks, by what fired it */
+const SHOT = {
+  '':       { s: 0.17, c: hexRGB('#141416'), tail: 3 },
+  scatter:  { s: 0.11, c: hexRGB('#8a4a1c'), tail: 2 },
+  rapid:    { s: 0.1,  c: hexRGB('#c79a12'), tail: 3 },
+  slug:     { s: 0.32, c: hexRGB('#0e0e10'), tail: 3 },
+  drill:    { s: 0.16, c: hexRGB('#5c7088'), tail: 4 },
+  ricochet: { s: 0.15, c: hexRGB('#23995a'), tail: 3 }
+};
+
+/* words that rise off something in the world and fade: points, finds */
+const pops = [];
+function pop(x, y, z, text, col, secs, big) {
+  pops.push({ x, y, z, text, col: col || '#141416', t: secs || 1.2, max: secs || 1.2, big: !!big });
+  if (pops.length > 24) pops.shift();
+}
+
 /* ---------------- drawing ---------------- */
 
 let clock = 0;
@@ -465,23 +674,36 @@ function frame(v, o) {
     gl.uniformMatrix4fv(L.uModel, false, MODEL);
     gl.uniform3f(L.uTint, col[0], col[1], col[2]);
     gl.drawArrays(gl.TRIANGLES, 0, 36);
-    boxModel(MODEL, p.x, y, p.z, p.yaw, S.PW * 0.78, S.PH * 0.15, 0.08, 0, S.PH * 0.68, S.PW / 2 + 0.03);
-    gl.uniformMatrix4fv(L.uModel, false, MODEL);
-    gl.uniform3f(L.uTint, 0.08, 0.08, 0.09);
-    gl.drawArrays(gl.TRIANGLES, 0, 36);
+    if (p.skin !== 'shades') {
+      boxModel(MODEL, p.x, y, p.z, p.yaw, S.PW * 0.78, S.PH * 0.15, 0.08, 0, S.PH * 0.68, S.PW / 2 + 0.03);
+      gl.uniformMatrix4fv(L.uModel, false, MODEL);
+      gl.uniform3f(L.uTint, 0.08, 0.08, 0.09);
+      gl.drawArrays(gl.TRIANGLES, 0, 36);
+    }
+    if (p.skin) drawSkin(p, y);
+    /* held by a tentacle: a purple loop round the middle */
+    if (p.grab) cube(C.tent, p.x, y, p.z, clock, S.PW + 0.14, 0.22, S.PW + 0.14, 0, S.PH * 0.4, 0);
+  }
+
+  /* what lives down there, and what came up out of the holes */
+  const enemies = v.enemies || [], vents = v.vents || [];
+  for (const e of enemies) {
+    if (!visible(e.x - 1.5, e.y - 1, e.z - 1.5, e.x + 1.5, e.y + 3, e.z + 1.5)) continue;
+    drawEnemy(e);
+  }
+  for (const vt of vents) {
+    if (!visible(vt.x - 4, S.BEDROCK, vt.z - 4, vt.x + 4, vt.top + 9, vt.z + 4)) continue;
+    drawVent(vt);
   }
 
   /* shots: a dark pellet with a short tail fading behind it */
   if (o.bullets) {
     for (const b of o.bullets) {
       const sp = Math.hypot(b.vx, b.vy, b.vz) || 1, ux = b.vx / sp, uy = b.vy / sp, uz = b.vz / sp;
-      for (let k = 0; k < 3; k++) {
-        const s = 0.17 - k * 0.04, back = k * 0.22;
-        boxModel(MODEL, b.x - ux * back, b.y - uy * back - s / 2, b.z - uz * back, 0, s, s, s, 0, 0, 0);
-        gl.uniformMatrix4fv(L.uModel, false, MODEL);
-        const g = 0.08 + k * 0.22;
-        gl.uniform3f(L.uTint, g, g, g + 0.01);
-        gl.drawArrays(gl.TRIANGLES, 0, 36);
+      const st = SHOT[b.g || ''] || SHOT[''];
+      for (let k = 0; k < st.tail; k++) {
+        const s = st.s * (1 - k * 0.24), back = k * st.s * 1.35;
+        cube(lerp3(st.c, [0.82, 0.82, 0.84], k * 0.3), b.x - ux * back, b.y - uy * back - s / 2, b.z - uz * back, 0, s, s, s);
       }
     }
   }
@@ -516,16 +738,20 @@ function frame(v, o) {
   gl.depthMask(false);
   bindVerts(quadBuf);
   gl.uniform3f(L.uTint, 0, 0, 0);
-  for (const p of v.players) {
-    if (isDown(p)) continue;
+  const shadowed = v.players.filter(p => !isDown(p)).concat(enemies.filter(e => !e.burrow));
+  for (const p of shadowed) {
     const hit = S.raycast(world, p.x, p.y + 0.05, p.z, 0, -1, 0, 40);
     if (!hit) continue;
-    const gy = hit.y + 1, h = Math.max(0, p.y - gy), s = 0.95 * Math.max(0.35, 1 - h / 12);
+    const gy = hit.y + 1, h = Math.max(0, p.y - gy), s = (p.kind ? p.hw * 2 + 0.2 : 0.95) * Math.max(0.35, 1 - h / 12);
     boxModel(MODEL, p.x, gy + 0.02, p.z, 0, s, 1, s, 0, 0, 0);
     gl.uniformMatrix4fv(L.uModel, false, MODEL);
     gl.uniform1f(L.uAlpha, 0.3 * Math.max(0.25, 1 - h / 14));
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
+
+  /* the portal's light and the hot spring's water */
+  bindVerts(cubeBuf);
+  for (const vt of vents) if (vt.kind === 'portal' || vt.kind === 'bath') drawVentGlass(vt);
 
   /* what a build would put up: the blocks in the built colour, see-through */
   if (o.ghost && o.ghost.length) {
@@ -559,6 +785,7 @@ function frame(v, o) {
 }
 
 const FONT = '"Courier New",monospace';
+const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 function shadowText(t, x, y, col) {
   hx.fillStyle = 'rgba(255,255,255,.6)'; hx.fillText(t, x + 1, y + 1);
   hx.fillStyle = col || '#141416'; hx.fillText(t, x, y);
@@ -594,6 +821,30 @@ function drawHud(v, o, ys, dt) {
       hx.fillStyle = S.colorOf(p.color).body; hx.fillRect(bx, by, bw * Math.max(0, p.hp) / S.HP_MAX, 4);
     }
   }
+
+  /* what is coming at you: a bar once it is hurt */
+  for (const e of v.enemies || []) {
+    if (e.burrow || !(e.hp < e.maxHp)) continue;
+    const s = project(e.x, e.y + e.h + 0.35, e.z);
+    if (!s || s.d > 40) continue;
+    const bw = e.kind === 'brute' ? 40 : 26, bx = s.x - bw / 2;
+    hx.fillStyle = 'rgba(20,20,22,.55)'; hx.fillRect(bx - 1, s.y - 1, bw + 2, 5);
+    hx.fillStyle = '#e8172a'; hx.fillRect(bx, s.y, bw * Math.max(0, e.hp) / e.maxHp, 3);
+  }
+
+  /* points and finds, rising off where they happened */
+  for (let i = 0; i < pops.length; i++) {
+    const q = pops[i];
+    q.t -= dt; q.y += dt * (q.big ? 0.7 : 1.3);
+    if (q.t <= 0) continue;
+    const s = project(q.x, q.y, q.z);
+    if (!s || s.d > 60) continue;
+    hx.globalAlpha = Math.min(1, q.t / q.max * 2.5);
+    hx.font = 'bold ' + (q.big ? 15 : 12) + 'px ' + FONT;
+    shadowText(q.text, s.x, s.y, q.col);
+  }
+  hx.globalAlpha = 1;
+  for (let i = pops.length - 1; i >= 0; i--) if (pops[i].t <= 0) pops.splice(i, 1);
 
   /* the crosshair: a ring that fills as a dig goes in, a tick when a shot lands */
   if (o.cross) {
@@ -638,8 +889,36 @@ function drawHud(v, o, ys, dt) {
     hx.fillText(Math.max(0, Math.ceil(me.hp)) + '', x + 6, y + 12);
     let line = 'KO ' + (me.kills || 0);
     if (me.lives > 0) line = '\u25A0'.repeat(me.lives) + '\u25A1'.repeat(Math.max(0, S.LIVES_VS - me.lives)) + '   ' + line;
+    if (o.wave) line += '   ' + (me.score || 0) + ' PTS';
     hx.font = 'bold 11px ' + FONT;
     shadowText(line, x + 1, y + 30);
+    /* what you are holding, and how much is left in it */
+    if (me.gun && S.GUN[me.gun]) {
+      const g = S.GUN[me.gun], f = Math.max(0, me.ammo) / g.ammo;
+      /* on a phone the hotbar sits up here, so it goes just under that */
+      const gy = coarse ? safeTop + 116 : y + 46;
+      hx.font = 'bold 11px ' + FONT;
+      shadowText(g.name + '  ' + me.ammo, x + 1, gy, f > 0.25 ? '#141416' : '#e8172a');
+      hx.fillStyle = 'rgba(20,20,22,.25)'; hx.fillRect(x + 1, gy + 4, bw * 0.6, 3);
+      hx.fillStyle = '#141416'; hx.fillRect(x + 1, gy + 4, bw * 0.6 * f, 3);
+    }
+  }
+
+  /* the run: which wave, how many left of it or how long until the next */
+  if (o.wave) {
+    const wv = o.wave, ty = safeTop + (coarse ? 152 : 60);
+    hx.textAlign = 'center';
+    const head = wv.next > 0 ? 'WAVE ' + (wv.n + 1) + ' IN ' + wv.next : 'WAVE ' + wv.n;
+    const sub = wv.next > 0 ? 'BUILD UP  \u00b7  ' + wv.score + ' PTS' : (wv.left === 1 ? '1 LEFT' : wv.left + ' LEFT') + '  \u00b7  ' + wv.score + ' PTS';
+    /* on a pale card, so it reads over a dark slab as well as over the sky */
+    hx.font = 'bold 11px ' + FONT;
+    let cw = hx.measureText(sub).width;
+    hx.font = 'bold 15px ' + FONT;
+    cw = Math.max(cw, hx.measureText(head).width) + 22;
+    hx.fillStyle = 'rgba(255,255,255,.55)'; hx.fillRect(W / 2 - cw / 2, ty - 17, cw, 40);
+    shadowText(head, W / 2, ty);
+    hx.font = 'bold 11px ' + FONT;
+    shadowText(sub, W / 2, ty + 16, '#45454a');
   }
 
   /* who knocked out whom, top right, fading */
@@ -701,7 +980,7 @@ function drawHud(v, o, ys, dt) {
 
 return {
   init, resize, setWorld, frame, look, basis, aim, setHint, cam, stats,
-  burst, ring, feed, marker, hurt, banner,
+  burst, ring, feed, marker, hurt, banner, pop,
   get width() { return W; }, get height() { return H; }
 };
 });

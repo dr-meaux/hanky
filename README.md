@@ -4,10 +4,11 @@ The block that stood up, in a world made of blocks. A third-person game in
 the browser — no build step, no bundler, no engine, plain scripts and raw
 WebGL — for one player offline or up to four over a websocket.
 
-> **This is the 3D rebuild, and it is early.** Right now you can walk,
-> jump, dig, build and fight in a shared block world with friends. The
-> waves, the chests, the moles and the things that come out of holes all
-> come back in the phases below. The finished 2D game is commit
+> **This is the 3D rebuild.** You can walk, jump, dig, build and fight in
+> a shared block world, and hold it with friends against waves of what
+> lives under it — with chests to dig for, moles in the deep earth and
+> things that come up out of the holes you bore. What is left is polish:
+> sound, and making old phones happy. The finished 2D game is commit
 > [`b97610f`](https://github.com/dr-meaux/hanky/tree/b97610f) — check that
 > out to play it.
 
@@ -56,16 +57,67 @@ WebGL — for one player offline or up to four over a websocket.
   can hurt you for a second and a half. Whoever hurt you last gets the
   knockout. Pink hearts turn up on the ground now and then and heal 35.
   Red at the edges of the screen means you are being hit, or are low.
-- **Two games.** **FREE**: dig, build and brawl, with no end; knocked out,
-  you are straight back. **VERSUS**: three lives each, last block standing
-  wins, then a results screen with the standings. The host picks in the
-  lobby.
-- **Solo** (**PLAY**, works offline) and **online** (**JOIN LOBBY**). Solo
-  has three grey practice dummies that stand about nearby and come back
-  where they were when you knock them over. In a free online room anyone
-  who joins or readies up while the world is open walks straight in, and
-  gets the world as it is now — holes, walls and all; a versus round is
-  closed once it starts, and whoever is ready is in the next one.
+- **Waves** (co-op). Four seconds in, the first wave comes up out of the
+  ground round the team; clear it and you get eight seconds to build
+  before the next. Each wave is bigger — three plus the wave number, two
+  more for every extra player — and from wave 2 on it is not only walkers:
+
+  | | | Health | Worth |
+  | --- | --- | --- | --- |
+  | **Walker** | bone-white, a light in its visor; walks at you and jumps what is in the way | 45 | 120 |
+  | **Hopper** | small and quick, in bounds (wave 2 on) | 35 | 150 |
+  | **Brute** | big and dark, slow, hits hard — and takes the floor with it when it goes down (wave 3 on) | 115 | 260 |
+  | **Flyer** | a grey cube with wings; walls do not help (wave 4 on) | 30 | 200 |
+  | **Mole** | asleep in the deep earth — see below | 70 | 240 |
+
+  Anything that cannot get to you for four seconds digs its way there. A
+  cleared wave is worth 250, heals the team 15 and brings back whoever is
+  down. In co-op your shots and slams do nothing to each other, a
+  knockout lasts six seconds and you come back next to a teammate, and
+  the run is over when the whole team is down at once: then a results
+  screen with the wave you reached, the score, and who scored what.
+- **Chests.** Ten golden blocks are buried in every world, sealed in —
+  mostly shallow, a few deep — and more are buried after each wave. Walk
+  into one to open it. About half hold a gun (it replaces the
+  pea-shooter until its ammo runs out, or you are knocked out), the rest
+  something to wear over your block: a crown, shades, a racing stripe,
+  checkers or horns.
+
+  | Gun | Ammo | |
+  | --- | --- | --- |
+  | **Scattergun** | 22 | five pellets in a fan; shreds a wall up close |
+  | **Riveter** | 70 | fourteen a second, held, with a little wobble |
+  | **Slugger** | 8 | slow and heavy, 42 a hit, and takes a bite out of whatever it hits |
+  | **Drill bits** | 20 | go through three blocks, breaking them |
+  | **Ricochet** | 26 | come back off walls, three times |
+- **Moles.** Four sleep in the deep earth, well apart. Walking about on
+  top never wakes one; digging down near one, or digging its earth away,
+  does. Then it burrows straight at you and breaks out when it can see
+  you.
+- **Holes to the bottom.** Dig a shaft all the way down to the bedrock
+  and, one time in two, something comes up out of it (four at most at
+  once):
+
+  | | |
+  | --- | --- |
+  | **Eruption** | lava wells up the shaft, carrying whoever is down there up with it — burning all the way — and spills over the lip, where it burns and throws whatever stands in it. Enemies too. |
+  | **Tentacles** | come up out of the hole, hit and hold you for a moment; they chew enemies as well |
+  | **A way up** | a portal at the bottom: step in and you are thrown out over one of the high slabs |
+  | **Hot spring** | water at the bottom of the shaft that heals 16 a second |
+  | **A palm tree** | with doves. Does nothing at all. |
+- **Three games.** **CO-OP** (a room starts on it): the waves, together.
+  **FREE**: dig, build and brawl, with no end; knocked out, you are
+  straight back. **VERSUS**: three lives each, last block standing wins,
+  then a results screen with the standings. The host picks in the lobby.
+  Chests, moles and holes are in all three.
+- **Solo** (**PLAY**, works offline) and **online** (**JOIN LOBBY**). Alone
+  you pick **WAVES** — a co-op run with a team of one — or **FREE**, with
+  three grey practice dummies that stand about nearby and come back where
+  they were when you knock them over. In a co-op or free online room
+  anyone who joins or readies up while the world is open walks straight
+  in (next to the team, in a run), and gets the world as it is now —
+  holes, walls and all; a versus round is closed once it starts, and
+  whoever is ready is in the next one.
 
 ## Controls
 
@@ -93,9 +145,9 @@ your head, so you can dig straight down.
 | 0 | Keep the 2D game, settle the numbers | done |
 | 1 | A networked block world you can walk around | done |
 | 2 | Dig and build: break blocks, place them, a hotbar | done |
-| 3 | The brawler comes back: shooting, slamming, health, versus | **this** |
-| 4 | Waves, chests, the things in holes, moles — co-op | next |
-| 5 | Polish: sound, particles, skins, performance on old phones | |
+| 3 | The brawler comes back: shooting, slamming, health, versus | done |
+| 4 | Waves, chests, the things in holes, moles — co-op | **this** |
+| 5 | Polish: sound, performance on old phones | next |
 
 ## How it is put together
 
@@ -164,6 +216,19 @@ the moment it happened is on screen — a tenth of a second behind, like the
 players — except being thrown by a slam, which goes into your own block
 the instant it lands.
 
+**So is everything that lives down there.** Enemies, vents and chests are
+run by the server alone; the snapshots carry the enemies that are awake
+(eight small numbers each), the vents (where, what, how old) and the wave
+count, and the same list of what happened carries the rest: a hit, a kill
+and its points, a chest and what was in it, a vent opening. A sleeping
+mole is not in the world as far as the wire is concerned — nothing is sent
+until it wakes. Whether a shaft lets something out is rolled on the
+server; your client's own copy of a dig never rolls. Lava rising up a
+shaft carries your predicted block up with it too, so being thrown out of
+a hole is not a tug of war with the server. Chests are blocks in the
+world, which is how they arrive with it, already buried. One seed is one
+world, chests and all.
+
 ## Playing together
 
 Open the game from a running HANKY server and the server address fills in by
@@ -216,9 +281,9 @@ visit.
 
 ```
 index.html             page shell: two canvases, touch controls, menu screens
-game/sim.js            the world, the players, collision, digging, building, fighting, the wire format — browser and Node
+game/sim.js            the world, the players, collision, digging, building, fighting, waves, enemies, chests, vents, the wire format — browser and Node
 game/mesh.js           greedy mesher: a chunk of blocks in, vertex bytes out — browser and Node
-game/render.js         WebGL: chunks, players, shots, hearts, flying bits, orbit camera, the HUD
+game/render.js         WebGL: chunks, players and what they wear, enemies, vents, shots, hearts, flying bits, orbit camera, the HUD
 game/input.js          stick, look drag, the jump and hand buttons, mouse, keyboard
 game/net.js            websocket client
 game/main.js           screens, lobby, results, prediction, interpolation, aiming, the frame loop

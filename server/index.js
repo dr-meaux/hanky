@@ -61,7 +61,7 @@ function roomOf(code) {
   let r = rooms.get(code);
   if (!r) {
     if (rooms.size >= MAX_ROOMS) return null;
-    r = { code, players: [], mode: 'free', state: 'lobby', world: null, timer: null, tick: 0, touched: Date.now() };
+    r = { code, players: [], mode: 'coop', state: 'lobby', world: null, timer: null, tick: 0, touched: Date.now() };
     rooms.set(code, r);
   }
   r.touched = Date.now();
@@ -97,8 +97,9 @@ function sendBegin(room, to) {
   }
 }
 
-/* In a free-roam arena anyone who readies up walks straight in. A versus
-   round is closed once it starts: you wait for the next one. */
+/* In a co-op run or a free-roam arena anyone who readies up walks straight
+   in — to a run, next to the team. A versus round is closed once it
+   starts: you wait for the next one. */
 function dropIn(room, p) {
   if (room.mode === 'vs') {
     send(p, { t: 'wait', msg: 'A versus round is on. Stay ready and you are in the next one.' });
@@ -151,7 +152,7 @@ function startMatch(room, by) {
   const roster = room.players.filter(p => p.ready || p.host);
   if (!roster.length) return;
   if (room.mode === 'vs' && roster.length < 2)
-    return send(by, { t: 'err', msg: 'Versus needs two blocks. Get someone to ready up, or pick FREE.' });
+    return send(by, { t: 'err', msg: 'Versus needs two blocks. Get someone to ready up, or pick CO-OP or FREE.' });
   const w = Sim.createWorld({ mode: room.mode });
   w.started = roster.length;
   room.world = w;
@@ -307,7 +308,7 @@ wss.on('connection', ws => {
       case 'start': { if (p.host) startMatch(room, p); return; }
       case 'mode': {
         if (!p.host || room.state === 'playing') return;
-        if (m.v !== 'free' && m.v !== 'vs') return;
+        if (m.v !== 'coop' && m.v !== 'free' && m.v !== 'vs') return;
         room.mode = m.v; pushLobby(room); return;
       }
       case 'leave': {

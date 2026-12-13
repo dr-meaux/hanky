@@ -1,7 +1,7 @@
 {
   "name": "HANKY",
   "short_name": "HANKY",
-  "description": "A block world to dig, build and brawl in with three friends over websockets — and alone, offline.",
+  "description": "A block world to dig, build and brawl in, and to hold against what crawls up out of it — with three friends over websockets, or alone, offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>HANKY</title>
-<meta name="description" content="A block world to dig, build and brawl in with three friends. Multiplayer over websockets, installable, and offline when you play alone.">
+<meta name="description" content="A block world to dig, build and brawl in, and to hold against what crawls up out of it. Multiplayer over websockets, installable, and offline when you play alone.">
 <meta name="theme-color" content="#cfcfd1">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
@@ -56,10 +56,13 @@
     <!-- who are you -->
     <section id="scrName">
       <h1>HANKY</h1>
-      <p class="sub">The block that stood up has a whole world now. Dig it, build on it, knock each other off it — on your own, or with three others.</p>
+      <p class="sub">The block that stood up has a whole world now. Dig it, build on it, hold it against what crawls up out of it — on your own, or with three others.</p>
       <label class="fld"><span>YOUR NAME</span><input id="fName" maxlength="12" autocomplete="off" placeholder="BLOCK"></label>
       <label class="fld"><span>LOBBY CODE</span><input id="fRoom" maxlength="6" autocomplete="off" placeholder="MAIN"></label>
       <label class="fld"><span>SERVER</span><input id="fServer" autocomplete="off" placeholder="ws://localhost:8080"></label>
+      <p class="lbl">ALONE</p>
+      <div class="modes"><button id="bSoloCoop">WAVES</button><button id="bSoloFree">FREE</button></div>
+      <p class="note left" id="soloNote"></p>
       <div class="row">
         <button id="bSolo" class="go">PLAY</button>
         <button id="bJoin" class="ghost">JOIN LOBBY</button>
@@ -74,7 +77,7 @@
       <h1>LOBBY <span id="lRoom" class="tag"></span></h1>
       <ul id="lPlayers" class="players"></ul>
       <p class="lbl">GAME</p>
-      <div class="modes"><button id="bFree">FREE</button><button id="bVs">VERSUS</button></div>
+      <div class="modes"><button id="bCoop">CO-OP</button><button id="bFree">FREE</button><button id="bVs">VERSUS</button></div>
       <p class="note left" id="lMode"></p>
       <p class="lbl">YOUR COLOR</p>
       <div id="lColors" class="swatches"></div>
@@ -86,12 +89,12 @@
       <button id="bLeave" class="link">leave lobby</button>
     </section>
 
-    <!-- the end of a versus round -->
+    <!-- the end of a versus round, or of a run -->
     <section id="scrOver" hidden>
-      <h1>ROUND OVER</h1>
+      <h1 id="oTitle">ROUND OVER</h1>
       <p class="sub" id="oWin"></p>
       <ol id="oList" class="players"></ol>
-      <div class="row"><button id="bOverBack" class="go">LOBBY</button></div>
+      <div class="row"><button id="bOverMenu" class="ghost" hidden>MENU</button><button id="bOverBack" class="go">LOBBY</button></div>
     </section>
 
     <!-- connecting / errors -->

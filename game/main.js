@@ -27,7 +27,7 @@ let pendingWorld = null;    /* the arena arrives as a binary frame just before `
 let snaps = [], renderTime = 0, roster = {};
 let pred = null, predTele = -1;
 let pendEdges = { jump: false }, sendAcc = 0;
-let lobby = { players: [], mode: 'free', state: 'lobby', room: '' };
+let lobby = { players: [], mode: 'coop', state: 'lobby', room: '' };
 let waitMsg = '';
 
 /* the hotbar: FIGHT, then what BUILD puts up — block, wall, floor, stairs */
@@ -36,7 +36,7 @@ let slot = 0, lastPiece = 1;
 let digCell = '', digT = 0, buildT = 0, ghostT = 0;
 let seq = 0, pending = [];  /* online: digs and builds sent and not yet answered */
 let srvInv = S.INV_START, shownInv = -1;
-let lastMarks = null, lastView = null;
+let lastMarks = null, lastView = null, lastWave = null;
 
 /* fighting */
 const fightIn = { fire: false, fireE: false, slamE: false, aim: null };   /* what the hands want, for the next step */
@@ -44,7 +44,8 @@ let fireCd = 0, slamCd = 0;  /* online: our own guess at the server's timers, fo
 let myShots = [];           /* online: our own shots, on screen the moment we fire */
 let fxQueue = [];           /* online: what happened, held until the moment it happened is on screen */
 const flash = new Map();    /* who was just hit, and for how much longer they show it */
-let spectate = 0, overShown = false;
+let spectate = 0, overShown = false, overT = -1;
+let soloMode = 'coop';      /* alone: WAVES (co-op on your own) or FREE (dummies to practise on) */
 
 /* an arena to slowly circle behind the menus; built once, never played in */
 const menu = S.createWorld({ seed: 2024 });
@@ -75,7 +76,7 @@ function showGame() {
   Render.cam.dist = 9; Render.cam.pitch = 0.42;
   digCell = ''; digT = 0; buildT = 0; ghostT = 3;
   fightIn.fire = fightIn.fireE = fightIn.slamE = false;
-  fireCd = slamCd = 0; myShots = []; fxQueue = []; flash.clear(); spectate = 0; overShown = false;
+  fireCd = slamCd = 0; myShots = []; fxQueue = []; flash.clear(); spectate = 0; overShown = false; overT = -1;
   slot = 0;
   drawHotbar();
   Render.setHint(touchy ? 'HOLD SHOOT  ·  TAP SLAM  ·  PICK A PIECE UP TOP TO DIG AND BUILD'
@@ -114,14 +115,16 @@ function applyLook(dt) {
 
 function nameField() { return ($('fName').value || '').trim().slice(0, 12) || 'BLOCK'; }
 
-/* Alone, three practice dummies stand about near where you start, and
-   come back round there when you knock them over. Enemies are for later. */
+/* Alone you either hold out against the waves — co-op with a team of one —
+   or knock three practice dummies about, which stand near where you start
+   and come back round there when you knock them over. */
 function startSolo() {
   online = false;
   Net.disconnect();
-  const w = S.createWorld({});
+  Net.store.set('bb.solo', soloMode);
+  const w = S.createWorld({ mode: soloMode === 'coop' ? 'coop' : 'free' });
   const me = S.addPlayer(w, { id: 1, name: nameField(), color: 'red' });
-  for (let i = 0; i < 3; i++) {
+  if (soloMode !== 'coop') for (let i = 0; i < 3; i++) {
     const a = i * 2.1 + 0.6;
     S.addPlayer(w, { id: 2 + i, name: 'DUMMY ' + (i + 1), color: 'dummy', bot: true,
                      home: { x: me.x + Math.sin(a) * 8, z: me.z + Math.cos(a) * 8 } });
@@ -146,7 +149,18 @@ function stepSolo(dt, edges) {
   world.edits.length = 0;
   for (const e of world.fx) playFx(e);
   world.fx.length = 0;
-  return { view: { players: world.players, bullets: world.bullets, items: world.items }, me: p, bodies: world.players };
+  const foes = world.enemies.filter(e => !e.dead && !e.hidden).map(e => Object.assign({}, e, {
+    maxHp: S.ENEMY[e.kind].hp, flash: e.flash > 0, burrow: e.burrow > 0, stun: e.stun > 0
+  }));
+  const wave = world.mode === 'coop' ? { n: world.wave, left: foes.length, next: world.waveT > 0 ? Math.ceil(world.waveT) : 0, score: world.score } : null;
+  /* the run is over when you go down: a moment to see it, then the score */
+  if (world.over) {
+    if (overT < 0) { overT = 0; Render.banner('RUN OVER', 3, 'WAVE ' + world.wave + '  \u00b7  ' + world.score + ' PTS'); }
+    overT += dt;
+    if (overT > 2.8 && world.result) showResults(world.result);
+  }
+  return { view: { players: world.players, bullets: world.bullets, items: world.items, enemies: foes, vents: world.vents },
+           me: p, bodies: world.players, foes, wave };
 }
 
 /* ---------------- online ---------------- */
@@ -201,9 +215,12 @@ Net.on('welcome', m => {
   }
   if (d.over && !overShown) {
     overShown = true;
-    const left = d.players.filter(p => p.lives !== 0);
-    const win = left.length !== 1 ? '' : left[0].id === Net.id ? 'YOU WIN' : ((roster[left[0].id] || {}).name || '?') + ' WINS';
-    Render.banner('ROUND OVER', 3.5, win);
+    if (d.mode === 'coop') Render.banner('RUN OVER', 3.5, 'WAVE ' + d.wave + '  \u00b7  ' + d.score + ' PTS');
+    else {
+      const left = d.players.filter(p => p.lives !== 0);
+      const win = left.length !== 1 ? '' : left[0].id === Net.id ? 'YOU WIN' : ((roster[left[0].id] || {}).name || '?') + ' WINS';
+      Render.banner('ROUND OVER', 3.5, win);
+    }
   }
   snaps.push(d);
   if (snaps.length > 24) snaps.shift();
@@ -263,14 +280,24 @@ function reconcile(d) {
   else if (err > 0.5) { pred.x += dx * 0.15; pred.y += dy * 0.15; pred.z += dz * 0.15; }
 }
 
-function predict(dt, mv, edges) {
+function predict(dt, mv, edges, held, vents) {
   if (!pred || !world) return;
+  /* a tentacle has you: you go nowhere until it lets go */
+  if (held) { mv = { x: 0, z: 0 }; pred.vx = pred.vz = 0; }
   pred.in.mx = mv.x; pred.in.mz = mv.z; pred.in.jump = Input.state.jump;
   if (edges.jump) pred.pj = true;
   /* fixed steps, like the server, so the two agree about every collision */
   predAcc += dt;
   let guard = 8;
-  while (predAcc >= S.TICK && guard-- > 0) { S.movePlayer(world, pred, S.TICK, S.edgesOf(pred)); predAcc -= S.TICK; }
+  while (predAcc >= S.TICK && guard-- > 0) {
+    /* lava coming up the shaft you are in carries you up with it, as it does on the server */
+    for (const v of vents) {
+      if (v.kind !== 'lava' || Math.hypot(pred.x - v.x, pred.z - v.z) >= 0.5 + pred.hw) continue;
+      if (pred.y < S.lavaLevel(v) && pred.y + pred.h > S.BEDROCK) { pred.vy = Math.max(pred.vy, 12); pred.onGround = false; }
+    }
+    S.movePlayer(world, pred, S.TICK, S.edgesOf(pred));
+    predAcc -= S.TICK;
+  }
   if (guard <= 0) predAcc = 0;
 }
 
@@ -305,20 +332,33 @@ function viewBullets(a, b, u) {
   for (const nb of b.bullets) {
     const na = was.get(nb.id);
     if (!na || nb.owner === Net.id) continue;
-    out.push({ x: na.x + (nb.x - na.x) * u, y: na.y + (nb.y - na.y) * u, z: na.z + (nb.z - na.z) * u, vx: nb.vx, vy: nb.vy, vz: nb.vz });
+    out.push({ x: na.x + (nb.x - na.x) * u, y: na.y + (nb.y - na.y) * u, z: na.z + (nb.z - na.z) * u, vx: nb.vx, vy: nb.vy, vz: nb.vz, g: nb.g });
   }
   return out;
 }
 
 /* our own shots, flown here on the same line the server flies them, and
-   gone at the first thing in the way */
-function stepShots(dt, bodies) {
+   gone at the first thing in the way — or, for the guns that argue with
+   walls, through it or back off it */
+function stepShots(dt, bodies, foes) {
   const keep = [];
   for (const b of myShots) {
-    const len = S.BULLET_SPEED * dt;
-    const dx = b.vx / S.BULLET_SPEED, dy = b.vy / S.BULLET_SPEED, dz = b.vz / S.BULLET_SPEED;
-    if (S.raycast(world, b.x, b.y, b.z, dx, dy, dz, len)) continue;
+    const len = b.spd * dt;
+    let dx = b.vx / b.spd, dy = b.vy / b.spd, dz = b.vz / b.spd;
+    const hit = S.raycast(world, b.x, b.y, b.z, dx, dy, dz, len);
     if (bodies.some(q => q.id !== Net.id && !downOf(q) && S.segBox(b.x, b.y, b.z, dx, dy, dz, len, q, 0.08) >= 0)) continue;
+    if (foes.some(e => !e.burrow && S.segBox(b.x, b.y, b.z, dx, dy, dz, len, e, 0.08) >= 0) && !(b.pierce > 0)) continue;
+    if (hit) {
+      if (b.bounce > 0) {
+        b.bounce--;
+        if (hit.nx) b.vx = -b.vx; if (hit.ny) b.vy = -b.vy; if (hit.nz) b.vz = -b.vz;
+        b.x += dx * Math.max(0, hit.t - 0.02); b.y += dy * Math.max(0, hit.t - 0.02); b.z += dz * Math.max(0, hit.t - 0.02);
+        b.life -= dt; if (b.life > 0) keep.push(b);
+        continue;
+      }
+      if (!(b.pierce > 0)) continue;
+      b.pierce--;
+    }
     b.x += dx * len; b.y += dy * len; b.z += dz * len;
     b.life -= dt;
     if (b.life > 0) keep.push(b);
@@ -343,9 +383,9 @@ function stepOnline(dt, edges) {
   /* knocked out, you stay where you fell until the server puts you back */
   const latestMe = snaps.length ? snaps[snaps.length - 1].players.find(p => p.id === Net.id) : null;
   const down = downOf(latestMe);
-  if (!down) predict(dt, mv, edges);
+  if (!down) predict(dt, mv, edges, !!(latestMe && latestMe.grab), snaps.length ? snaps[snaps.length - 1].vents : []);
 
-  if (!snaps.length) return { view: { players: [] }, me: null, bodies: [] };
+  if (!snaps.length) return { view: { players: [] }, me: null, bodies: [], foes: [] };
 
   const latest = snaps[snaps.length - 1];
   const target = latest.time - DELAY;
@@ -369,14 +409,19 @@ function stepOnline(dt, edges) {
     return Object.assign({}, p, { name: info.name || '', color: info.color || 'red' });
   });
   const me = players.find(p => p.id === Net.id) || null;
-  if (me && latestMe) Object.assign(me, { hp: latestMe.hp, down: latestMe.down, lives: latestMe.lives, kills: latestMe.kills, prot: latestMe.prot });
+  if (me && latestMe) Object.assign(me, {
+    hp: latestMe.hp, down: latestMe.down, lives: latestMe.lives, kills: latestMe.kills, prot: latestMe.prot,
+    gun: latestMe.gun, ammo: latestMe.ammo, skin: latestMe.skin, score: latestMe.score, grab: latestMe.grab
+  });
   if (me && pred && !down) Object.assign(me, { x: pred.x, y: pred.y, z: pred.z, yaw: pred.yaw, onGround: pred.onGround });
 
-  stepShots(dt, players);
+  const foes = blend(a.enemies, b.enemies, u);
+  stepShots(dt, players, foes);
   while (fxQueue.length && fxQueue[0].t <= renderTime + 0.001) playFx(fxQueue.shift().e);
 
   const bullets = viewBullets(a, b, u).concat(myShots);
-  return { view: { players, bullets, items: latest.items }, me: pred ? me : null, bodies: players };
+  const wave = latest.mode === 'coop' ? { n: latest.wave, left: latest.enemies.length, next: latest.waveT, score: latest.score } : null;
+  return { view: { players, bullets, items: latest.items, enemies: foes, vents: b.vents }, me: pred ? me : null, bodies: players, foes, wave };
 }
 
 /* ---------------- what happened: hits, knockouts, slams, chips ---------------- */
@@ -391,7 +436,20 @@ function who(id) {
 }
 const hexRGB = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 const matRGB = m => { const c = (S.MAT[m] || S.MAT[1]).rgb; return [c[0] / 255, c[1] / 255, c[2] / 255]; };
-const PINK = hexRGB('#f06a8a'), DUST = [0.48, 0.44, 0.38];
+const PINK = hexRGB('#f06a8a'), DUST = [0.48, 0.44, 0.38], GOLD = hexRGB('#f0b92a'), DIRT = hexRGB('#7c5836');
+const FOE_RGB = { walker: hexRGB('#d8d1bf'), brute: hexRGB('#56565e'), hopper: hexRGB('#e6dfcc'), flyer: hexRGB('#96969d'), mole: hexRGB('#7c5836') };
+const VENT_SHOUT = { lava: 'ERUPTION', tentacle: 'SOMETHING IS DOWN THERE', portal: 'A WAY UP', bath: 'HOT SPRING', palm: '???' };
+const VENT_COL = { lava: '#e8510f', tentacle: '#7b3f92', portal: '#1aa6a6', bath: '#2f86c4', palm: '#2c7c2e' };
+const GUN_TIP = {
+  scatter: 'FIVE AT ONCE, UP CLOSE', rapid: 'HOLD IT DOWN', slug: 'TAKES A BITE OUT OF WALLS',
+  drill: 'GOES THROUGH THREE BLOCKS', ricochet: 'COMES BACK OFF WALLS'
+};
+
+/* how far something happened from you, to decide whether to shout about it */
+function nearMe(x, z) {
+  const me = online ? pred : world && world.players[0];
+  return me ? Math.hypot(me.x - x, me.z - z) : 0;
+}
 
 function slamFx(x, y, z) {
   Render.ring(x, y, z, DUST, 1.45);
@@ -437,6 +495,72 @@ function playFx(e) {
     case 'heal':
       Render.burst(e[2], e[3] + 0.3, e[4], PINK, 12, 3, 0.12, 0.7, 5);
       if (e[1] === me) Render.banner('+ HEALED', 0.9);
+      return;
+
+    /* --- what lives down there --- */
+    case 'eh':
+      Render.burst(e[2], e[3], e[4], [0.9, 0.88, 0.82], 4, 4, 0.1, 0.3, 1.5);
+      if (e[5] === me) Render.marker(false);
+      return;
+    case 'ek': {
+      const kind = S.EKINDS[e[2]] || 'walker', x = e[3], y = e[4], z = e[5], by = e[6], pts = e[7];
+      Render.burst(x, y, z, FOE_RGB[kind], 22, 8, 0.22, 0.85, 4);
+      Render.burst(x, y, z, [0.16, 0.16, 0.18], 8, 6, 0.16, 0.7, 3);
+      Render.pop(x, y + 0.8, z, '+' + pts, by === me ? '#b8860b' : '#6a6a70', 1.1);
+      if (by === me) Render.marker(true);
+      return;
+    }
+    case 'boom':
+      Render.ring(e[1], e[2] - 0.3, e[3], DUST, 1.8);
+      Render.burst(e[1], e[2], e[3], DIRT, e[4] || 16, 9, 0.24, 0.9, 6);
+      return;
+    case 'mole':
+      Render.burst(e[1], e[2], e[3], DIRT, 10, 4, 0.18, 0.6, 3);
+      if (nearMe(e[1], e[3]) < 24) { Render.banner('SOMETHING MOVED', 1.4, 'IN THE EARTH'); }
+      return;
+    case 'pop':
+      Render.burst(e[1], e[2], e[3], DIRT, 16, 7, 0.22, 0.8, 7);
+      return;
+    case 'spawn':
+      Render.burst(e[1], e[2] + 0.5, e[3], [0.2, 0.2, 0.22], 10, 5, 0.18, 0.6, 5);
+      return;
+    case 'wave':
+      Render.banner('WAVE ' + e[1], 2.2, e[1] === 1 ? 'HERE THEY COME' : 'HOLD ON');
+      return;
+    case 'clear':
+      Render.banner('WAVE ' + e[1] + ' CLEARED', 2.4, '+250  \u00b7  BUILD UP BEFORE THE NEXT');
+      return;
+
+    /* --- what comes out of the ground --- */
+    case 'chest': {
+      const x = e[1] + 0.5, y = e[2] + 0.5, z = e[3] + 0.5, pid = e[4], item = e[5], name = S.itemName(item);
+      Render.burst(x, y, z, GOLD, 22, 7, 0.18, 0.9, 5);
+      Render.pop(x, y + 1, z, name, '#b8860b', 2.4, true);
+      const gun = item < S.GUNS.length ? S.GUNS[item] : '';
+      if (pid === me) Render.banner(gun ? 'GOT THE ' + name : 'YOU GOT ' + name, 2, gun ? GUN_TIP[gun] : 'IT SUITS YOU');
+      const p = who(pid);
+      Render.feed([[p.name, S.colorOf(p.color).dark], ['FOUND', '#6a6a70'], [name, '#b8860b']]);
+      return;
+    }
+    case 'empty':
+      if (e[1] === me) Render.banner('EMPTY', 1.2, 'BACK TO THE PEA-SHOOTER');
+      return;
+    case 'vent': {
+      const kind = S.VENTS[e[2]] || 'palm', x = e[3], z = e[4], top = e[5];
+      Render.burst(x, top + 0.3, z, DIRT, 14, 6, 0.2, 0.8, 7);
+      Render.pop(x, top + 2.2, z, VENT_SHOUT[kind], VENT_COL[kind], 3, true);
+      if (nearMe(x, z) < 34) Render.banner(VENT_SHOUT[kind], 1.8);
+      return;
+    }
+    case 'grab':
+      if (e[1] === me) Render.banner('GRABBED', 0.9);
+      return;
+    case 'top':
+      Render.burst(e[2], e[3] + 0.5, e[4], hexRGB('#38e2e2'), 14, 5, 0.14, 0.8, 3);
+      if (e[1] === me) Render.banner('TOPSIDE', 1.2);
+      return;
+    case 'bath':
+      if (e[1] === me) Render.banner('+ HOT SPRING', 0.8);
       return;
   }
 }
@@ -491,7 +615,7 @@ function doDig(x, y, z) {
   if (!online) { S.dig(world, world.players[0], x, y, z); return; }
   /* show it now; the server agrees, or sends back what is really there */
   if (!pred || !S.dig(world, pred, x, y, z)) return;
-  world.edits.length = 0;
+  world.edits.length = 0; world.shafts.length = 0;     /* what a shaft lets out is the server's to roll */
   const s = ++seq;
   pending.push({ s, d: 1 });
   Net.send({ t: 'd', s, x, y, z });
@@ -519,13 +643,18 @@ function doBuild(me, plan, bodies) {
 /* Where a shot should go: from your visor to whatever the crosshair is on —
    a block, or somebody — so it lands where you aimed even though the
    camera looks over your shoulder from somewhere else. */
-function aimDir(me, bodies) {
+function aimDir(me, bodies, foes) {
   const a = Render.aim();
   let t = 80;
   const hit = S.raycast(world, a.ox, a.oy, a.oz, a.dx, a.dy, a.dz, t);
   if (hit) t = hit.t;
   for (const q of bodies) {
     if (q.id === me.id || downOf(q)) continue;
+    const u = S.segBox(a.ox, a.oy, a.oz, a.dx, a.dy, a.dz, t, q, 0.08);
+    if (u >= 0 && u < t) t = u;
+  }
+  for (const q of foes) {
+    if (q.burrow) continue;
     const u = S.segBox(a.ox, a.oy, a.oz, a.dx, a.dy, a.dz, t, q, 0.08);
     if (u >= 0 && u < t) t = u;
   }
@@ -544,8 +673,8 @@ function faceLocal(aim) {
 
 /* The fighting hand: hold to shoot, tap the other to slam. Solo the
    simulation does the rest next step; online the shot is drawn now. */
-function fight(dt, me, bodies, edges) {
-  const aim = aimDir(me, bodies);
+function fight(dt, me, bodies, foes, edges) {
+  const aim = aimDir(me, bodies, foes);
   fightIn.aim = aim;
   fightIn.fire = Input.state.act1;
   if (edges.act1) fightIn.fireE = true;
@@ -553,9 +682,16 @@ function fight(dt, me, bodies, edges) {
   if (!online) return;
   fireCd -= dt; slamCd -= dt;
   if ((Input.state.act1 || edges.act1) && fireCd <= 0) {
-    myShots.push({ x: me.x, y: me.y + S.MUZZLE, z: me.z, life: S.BULLET_LIFE,
-                   vx: aim[0] * S.BULLET_SPEED, vy: aim[1] * S.BULLET_SPEED, vz: aim[2] * S.BULLET_SPEED });
-    fireCd = S.FIRE_INT;
+    /* the very same shot the server will fire — pellets, wobble and all —
+       fired into a scratch world so it can be drawn at once */
+    const gun = me.gun && S.GUN[me.gun] ? me.gun : '';
+    const scratch = { bullets: [], nextBullet: 1, fx: [] };
+    S.shoot(scratch, { id: me.id, x: me.x, y: me.y, z: me.z, yaw: me.yaw, faceT: 0, fireCd: 0,
+                       gun, ammo: Math.max(1, me.ammo | 0), in: { ax: aim[0], ay: aim[1], az: aim[2] } });
+    for (const b of scratch.bullets)
+      myShots.push({ x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, life: b.life, g: b.g,
+                     spd: Math.hypot(b.vx, b.vy, b.vz) || 1, pierce: b.pierce, bounce: b.bounce });
+    fireCd = Math.max(fireCd, -0.05) + (gun ? S.GUN[gun].cd : S.FIRE_INT);
     faceLocal(aim);
   }
   if (edges.act2 && slamCd <= 0.15) {
@@ -572,7 +708,7 @@ function fight(dt, me, bodies, edges) {
    away; holding BUILD keeps building, a block at a time or a piece at a
    time. With FIGHT picked the same two hands shoot and slam. Returns what
    the renderer should mark. */
-function tools(dt, me, bodies, edges) {
+function tools(dt, me, bodies, foes, edges) {
   if (edges.slot >= 0) selectSlot(edges.slot);
   if (edges.cycle) selectSlot(slot + edges.cycle);
   if (edges.swap) selectSlot(slot ? 0 : lastPiece);
@@ -584,7 +720,7 @@ function tools(dt, me, bodies, edges) {
   }
   if (slot === 0) {
     digT = 0; digCell = '';
-    fight(dt, me, bodies, edges);
+    fight(dt, me, bodies, foes, edges);
     return { target: null, ghost: null, fight: true };
   }
 
@@ -671,11 +807,14 @@ function drawLobby() {
 
   /* the host picks the game; everyone sees which */
   const pickable = host && lobby.state !== 'playing';
-  $('bFree').classList.toggle('sel', lobby.mode !== 'vs');
+  $('bCoop').classList.toggle('sel', lobby.mode === 'coop');
+  $('bFree').classList.toggle('sel', lobby.mode === 'free');
   $('bVs').classList.toggle('sel', lobby.mode === 'vs');
-  $('bFree').disabled = $('bVs').disabled = !pickable;
+  $('bCoop').disabled = $('bFree').disabled = $('bVs').disabled = !pickable;
   $('lMode').textContent = lobby.mode === 'vs'
     ? 'Three lives each. Last block standing wins. Two or more.'
+    : lobby.mode === 'coop'
+    ? 'Hold out against the waves together. Dig for chests; bore down to the bedrock and see what comes up.'
     : 'Dig, build and brawl. Knocked out, you are back in a moment.';
 
   $('bReady').classList.toggle('on', !!(me && me.ready));
@@ -686,31 +825,40 @@ function drawLobby() {
 
   $('lobbyNote').textContent = waitMsg ? waitMsg
     : lobby.state === 'playing' && lobby.mode === 'vs' ? 'A versus round is on. Ready up to be in the next one.'
+    : lobby.state === 'playing' && lobby.mode === 'coop' ? 'A run is on — ready up to jump in next to your team.'
     : lobby.state === 'playing' ? 'The arena is open — ready up to walk straight in.'
     : host ? 'You are the host. Everyone who is ready comes in when you start.'
     : 'Ready up. The host opens the arena.';
 }
 
-/* the end of a versus round: who lasted, and who knocked out the most */
+/* the end of a versus round: who lasted, and who knocked out the most;
+   the end of a run: how far the team got, and who scored what */
 function showResults(r) {
+  const coop = r.mode === 'coop', mine = myId();
   const ol = $('oList');
   ol.innerHTML = '';
   for (const p of r.players) {
     const li = document.createElement('li');
-    if (p.id === Net.id) li.className = 'you';
+    if (p.id === mine) li.className = 'you';
     const pl = document.createElement('span');
     pl.className = 'pl'; pl.textContent = p.place;
     const chip = document.createElement('span');
     chip.className = 'chip'; chip.style.background = S.colorOf(p.color).body;
     const nm = document.createElement('span');
-    nm.className = 'nm'; nm.textContent = p.name + (p.id === Net.id ? ' (you)' : '');
+    nm.className = 'nm'; nm.textContent = p.name + (p.id === mine && online ? ' (you)' : '');
     const st = document.createElement('span');
-    st.className = 'st'; st.textContent = 'KO ' + p.kills;
+    st.className = 'st'; st.textContent = coop ? (p.score || 0) + ' PTS \u00b7 ' + p.kills + ' DOWN' : 'KO ' + p.kills;
     li.append(pl, chip, nm, st);
     ol.append(li);
   }
-  const win = r.players[0];
-  $('oWin').textContent = win ? (win.id === Net.id ? 'YOU WIN' : win.name + ' WINS') : 'NOBODY WINS';
+  $('oTitle').textContent = coop ? 'RUN OVER' : 'ROUND OVER';
+  if (coop) $('oWin').textContent = 'WAVE ' + r.wave + '  \u00b7  ' + r.score + ' PTS  \u00b7  ' + r.kills + ' DOWN';
+  else {
+    const win = r.players[0];
+    $('oWin').textContent = win ? (win.id === mine ? 'YOU WIN' : win.name + ' WINS') : 'NOBODY WINS';
+  }
+  $('bOverBack').textContent = online ? 'LOBBY' : 'AGAIN';
+  $('bOverMenu').hidden = online;
   phase = 'over'; show('scrOver');
 }
 
@@ -740,11 +888,11 @@ function loop(now) {
   if (phase === 'play') {
     applyLook(dt);
     frame = online ? stepOnline(dt, edges) : stepSolo(dt, edges);
-    marks = lastMarks = tools(dt, frame.me, frame.bodies, edges);
+    marks = lastMarks = tools(dt, frame.me, frame.bodies, frame.foes || [], edges);
     drawInv(inHand(frame.me));
     for (const [id, t] of flash) { if (t - dt <= 0) flash.delete(id); else flash.set(id, t - dt); }
     view = watching(frame);
-    lastView = frame.view;
+    lastView = frame.view; lastWave = frame.wave;
   } else {
     Input.takeLook();
     Render.look(dt * 0.06, 0, 0);            /* a slow turn round the arena behind the menus */
@@ -756,7 +904,8 @@ function loop(now) {
     target: marks.target, ghost: marks.ghost, cross: up, fight: !!marks.fight,
     slamCd: marks.fight ? Math.max(0, online ? slamCd : me.slamCd) / S.SLAM_CD : 0,
     bullets: frame && frame.view.bullets, items: frame && frame.view.items, flash,
-    status: view && view.status, statusSub: view && view.sub
+    status: view && view.status, statusSub: view && view.sub,
+    wave: frame && frame.wave
   });
 
   if (phase === 'play' && online) {
@@ -800,9 +949,27 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
   };
   $('bStart').onclick = () => Net.send({ t: 'start' });
   $('bLeave').onclick = () => { Net.disconnect(); online = false; phase = 'name'; show('scrName'); };
+  $('bCoop').onclick = () => Net.send({ t: 'mode', v: 'coop' });
   $('bFree').onclick = () => Net.send({ t: 'mode', v: 'free' });
   $('bVs').onclick = () => Net.send({ t: 'mode', v: 'vs' });
-  $('bOverBack').onclick = () => { phase = 'lobby'; show('scrLobby'); drawLobby(); };
+  $('bOverBack').onclick = () => {
+    if (!online) { startSolo(); return; }
+    phase = 'lobby'; show('scrLobby'); drawLobby();
+  };
+  $('bOverMenu').onclick = () => { phase = 'name'; show('scrName'); };
+
+  /* alone: the waves, or the dummies */
+  const drawSoloMode = () => {
+    $('bSoloCoop').classList.toggle('sel', soloMode === 'coop');
+    $('bSoloFree').classList.toggle('sel', soloMode !== 'coop');
+    $('soloNote').textContent = soloMode === 'coop'
+      ? 'Waves of them, and you on your own. Dig for chests; bore to the bedrock and see what comes up.'
+      : 'No waves: three dummies to practise on, and the whole world to dig.';
+  };
+  soloMode = Net.store.get('bb.solo') === 'free' ? 'free' : 'coop';
+  $('bSoloCoop').onclick = () => { soloMode = 'coop'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
+  $('bSoloFree').onclick = () => { soloMode = 'free'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
+  drawSoloMode();
   $('bBusyBack').onclick = () => { Net.disconnect(); online = false; phase = 'name'; show('scrName'); };
   quitBtn.onclick = () => {
     if (online) { Net.send({ t: 'leave' }); phase = 'lobby'; show('scrLobby'); drawLobby(); }
@@ -827,7 +994,7 @@ window.HANKY = {
   get world() { return world; }, get pred() { return pred; }, get phase() { return phase; },
   get snaps() { return snaps.length; }, get pending() { return pending.length; },
   get slot() { return slot; }, get marks() { return lastMarks; }, get shots() { return myShots.length; },
-  get fight() { return fightIn; }, get view() { return lastView; }, Render
+  get fight() { return fightIn; }, get view() { return lastView; }, get solo() { return soloMode; }, get wave() { return lastWave; }, Render
 };
 
 /* Which build is actually cached, so a stale copy is visible rather than
