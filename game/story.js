@@ -46,7 +46,7 @@ function say(id, args) {
 }
 /* the game's own words, outside the cue sheet; kept to the bare minimum.
    BACK cancels a confirmation, and the designer has kept it as it is
-   (docs/story-plan.md, open question 1). */
+   (docs/story-plan.md, question 1 for the designer). */
 const EXTRA = { BACK: 'BACK' };
 
 /* How long a line stays up: the package's starting value, max(1.6 s,

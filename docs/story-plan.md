@@ -173,7 +173,7 @@ Every control line used in the trial matches the bindings in
 
 Nothing needed to change in the CSV. One gap: the sheet has no label for
 *cancelling* a confirmation. The game uses `BACK`, kept as `Story.EXTRA.BACK`;
-the designer has decided it stays that way (open question 1 below).
+the designer has decided it stays that way (question 1 at the end).
 
 ### Test baseline
 
@@ -552,17 +552,19 @@ nothing after T05 starts before its gate.
   ring buffer of `{epoch, type}` in `storyplay.js`, shown through
   `HANKY.story`.
 
-## Open questions for the designer
+## Questions for the designer
 
-Only the ones the code cannot decide:
+Only the ones the code could not decide. All four are answered, so the
+next open item for chapter 01 is the playtest of gate P1.
 
 1. ~~**A cancel label.**~~ **Decided:** **BACK** stays, as the game's own
    label for cancelling a confirmation (skip practice, restart checkpoint).
    It needs no cue; a Dutch version comes with the localisation.
-2. **The yard.** Is a sunken yard with a two-high ledge the practice
-   terrain you want? The "optional low ledge" and the 3×3×1 practice pit
-   from §5 are not in it.
+2. ~~**The yard.**~~ **Decided:** the sunken yard with the two-high ledge
+   stays as built. The "optional low ledge" and the 3×3×1 practice pit
+   from §5 stay out.
 3. ~~**Wave 2 handoff.**~~ **Decided:** wave 2 goes on in the same world.
    C01_H29 was changed to match, and the handoff is built and tested.
-4. **Gary.** He is the grey dummy block with a name tag. Is that the Gary
-   you mean for C01, before any model work?
+4. ~~**Gary.**~~ **Decided, for now:** Gary stays the grey dummy block with
+   a name tag. A look of his own can come with later model work, and
+   nothing in T05–T13 depends on it.
