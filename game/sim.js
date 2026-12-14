@@ -890,10 +890,12 @@ function buryMoles(w, n, rand) {
   }
 }
 
+/* who an enemy goes after: the nearest player standing — never one the
+   story has put somewhere to wait (Gary, Tready) */
 function nearestUp(w, x, y, z) {
   let best = null, bd = Infinity;
   for (const p of w.players) {
-    if (p.downT > 0) continue;
+    if (p.downT > 0 || p.untargetable) continue;
     const d = Math.hypot(p.x - x, p.y - y, p.z - z);
     if (d < bd) { bd = d; best = p; }
   }

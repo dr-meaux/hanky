@@ -607,7 +607,9 @@ function hurt(amount) { hurtT = Math.min(0.6, hurtT + 0.12 + amount / 100); }
 function banner(text, secs, sub) { bannerText = text; bannerT = secs; bannerSub = sub || ''; }
 
 const isDown = p => (p.down | 0) !== 0 || p.downT > 0;
-const isProt = p => p.prot || p.protT > 0;
+/* just back, so nothing hurts yet: drawn blinking. Protected for good (the
+   story's Gary and Tready, standing about) is not "just back", and stays put. */
+const isProt = p => p.prot || (p.protT > 0 && p.protT !== Infinity);
 
 /* ---------------- what is worn, what comes up, what comes out ---------------- */
 
