@@ -1,0 +1,550 @@
+[
+  {
+    "id": "C01_N02",
+    "reason": "Herstel onbestaande callbackreferentie",
+    "changes": {
+      "editorial_review": {
+        "old": "Sterkste oorspronkelijke opening; callback C06_N03.",
+        "new": "Sterkste oorspronkelijke opening; callback C06_D03."
+      }
+    }
+  },
+  {
+    "id": "C01_N13",
+    "reason": "Herstel callbackreferentie; ontvangst is geen planning",
+    "changes": {
+      "editorial_review": {
+        "old": "Optionele callback; C04_N04 vereist dat deze ooit afgespeeld is.",
+        "new": "Optionele callback; C04_D04 vereist dat deze ooit afgespeeld is."
+      },
+      "conditions": {
+        "old": "actual placement; safe; chapter 1 or 2 shared once flag",
+        "new": "actual stairs placement; safe; chapter 1 or 2; once per campaign; record delivered receipt"
+      }
+    }
+  },
+  {
+    "id": "C01_N06",
+    "reason": "Gary is herkenbaar de tweede tank",
+    "changes": {
+      "english": {
+        "old": "And here is another tank.",
+        "new": "And here is the second."
+      },
+      "conditions": {
+        "old": "gary visible; no ongoing intro; not practice_skipped",
+        "new": "Gary visible; practice active; before first KO; no ongoing intro; optional setup"
+      }
+    }
+  },
+  {
+    "id": "C01_G01",
+    "reason": "Naam mag onafhankelijk beschikbaar zijn; geen dubbele sequentienummering",
+    "changes": {
+      "conditions": {
+        "old": "gary visible; sequence G1 1/3; if shot early keep greeting for respawn",
+        "new": "Gary visible; before first KO; G1 step 2 if N06 used; name label and independent recap always available"
+      }
+    }
+  },
+  {
+    "id": "C01_N07",
+    "reason": "Volgorde G1",
+    "changes": {
+      "conditions": {
+        "old": "seq G1 2/2; before Gary ko; otherwise drop",
+        "new": "G1 after G01; before first KO; same safe scene; optional"
+      }
+    }
+  },
+  {
+    "id": "C01_G02",
+    "reason": "Expliciete, vrijwillige oefenrol, ook voor beginners",
+    "changes": {
+      "english": {
+        "old": "Shall we see if that works?",
+        "new": "Try it on me."
+      },
+      "conditions": {
+        "old": "gary alive; before first shot_ko; if obsolete drop",
+        "new": "display with Gary name as soon as target is interactable, before first shot KO; not a progress gate; cancel stale text"
+      }
+    }
+  },
+  {
+    "id": "C01_G03",
+    "reason": "Respawn en tijd beide controleren",
+    "changes": {
+      "conditions": {
+        "old": "gary visible; safe practice; once",
+        "new": "actual Gary respawn after first shot KO; Gary visible; safe practice; >=650ms after KO; no newer KO; once"
+      }
+    }
+  },
+  {
+    "id": "C01_G04",
+    "reason": "Alleen na begroeting, niet overlappend",
+    "changes": {
+      "trigger": {
+        "old": "gary_respawned_after_shot_ko",
+        "new": "C01_G03_presented"
+      },
+      "conditions": {
+        "old": "consent prompt shown; no further KO or slam; no competing line",
+        "new": "consent shown; same practice scene; no newer hit, KO or slam; no competing line"
+      }
+    }
+  },
+  {
+    "id": "C01_H11",
+    "reason": "Een eerste sprong bewijst geen double jump",
+    "changes": {
+      "conditions": {
+        "old": "desktop; not jump_observed",
+        "new": "desktop; not doubleJumpSeen; near ridge; hint useful"
+      }
+    }
+  },
+  {
+    "id": "C01_H12",
+    "reason": "Een eerste sprong bewijst geen double jump",
+    "changes": {
+      "conditions": {
+        "old": "touch; not jump_observed",
+        "new": "touch; not doubleJumpSeen; near ridge; hint useful"
+      }
+    }
+  },
+  {
+    "id": "C01_S01",
+    "reason": "Stilte alleen presentatie, geen blokkade",
+    "changes": {
+      "conditions": {
+        "old": "no essential cue; optional only",
+        "new": "optional quiet window until later of actual visible respawn or KO+650ms; cancel on newer KO"
+      }
+    }
+  },
+  {
+    "id": "C01_H19",
+    "reason": "Bouwadvies alleen als daadwerkelijk bruikbaar",
+    "changes": {
+      "conditions": {
+        "old": "always",
+        "new": "WALL enabled; placement and actual defensive benefit verified; otherwise hide"
+      }
+    }
+  },
+  {
+    "id": "C02_H05",
+    "reason": "Geen ongeverifieerde AI-belofte",
+    "changes": {
+      "english": {
+        "old": "Walls can slow enemies down. Leave yourself a way out.",
+        "new": "Leave yourself a way out."
+      },
+      "conditions": {
+        "old": "always",
+        "new": "preparing defence; always"
+      }
+    }
+  },
+  {
+    "id": "C02_G04",
+    "reason": "Gary initieert een concreet probleem",
+    "changes": {
+      "english": {
+        "old": "We need another way out.",
+        "new": "If they get in, how do we get out?"
+      },
+      "conditions": {
+        "old": "Gary visible; same camp; seq K3 1/6",
+        "new": "defence complete; Gary visible; same camp; seq K3 1/6"
+      }
+    }
+  },
+  {
+    "id": "C02_T05",
+    "reason": "Gary krijgt een duidelijke opdracht",
+    "changes": {
+      "english": {
+        "old": "Good idea. Find us one.",
+        "new": "Good point. Find us another way out."
+      }
+    }
+  },
+  {
+    "id": "C03_H06",
+    "reason": "Terugkeer pas na beide feiten en veilig vervolggebied",
+    "changes": {
+      "trigger": {
+        "old": "lower_area_reached",
+        "new": "lower_exploration_complete"
+      },
+      "conditions": {
+        "old": "always",
+        "new": "designated older chest opened AND lower region reached AND required safe next region reached"
+      }
+    }
+  },
+  {
+    "id": "C03_T02",
+    "reason": "Toon het werkelijke gevaar in de geautoriseerde scène",
+    "changes": {
+      "english": {
+        "old": "No. Those things came up.",
+        "new": "No. Those things are in the way."
+      },
+      "conditions": {
+        "old": "seq O2 3/3",
+        "new": "separation scene; A danger visible or explicitly authored in recap; same scene"
+      }
+    }
+  },
+  {
+    "id": "C03_H07",
+    "reason": "Recap verklaart waarom de speler de alternatieve ingang zoekt",
+    "changes": {
+      "english": {
+        "old": "Gary is below. Reach the old entrance higher up.",
+        "new": "Gary can't get back through the open passage. Reach the old entrance higher up."
+      },
+      "conditions": {
+        "old": "always",
+        "new": "gary separation committed; A danger established; B objective available"
+      }
+    }
+  },
+  {
+    "id": "C04_H01",
+    "reason": "Geen voortijdige identiteitsverklapping in HUD",
+    "changes": {
+      "conditions": {
+        "old": "reveal committed; independent of dialogue completion",
+        "new": "reveal sequence reached D01 or skip/cancel/scene exit; facts already committed; not before reveal beat in active presentation"
+      }
+    }
+  },
+  {
+    "id": "C04_H08",
+    "reason": "Gestarte encounter kan niet worden omzeild bij eindcommit",
+    "changes": {
+      "conditions": {
+        "old": "always",
+        "new": "player currently at B AND (flyer encounter not started OR cleared)"
+      }
+    }
+  },
+  {
+    "id": "C05_H01",
+    "reason": "Doel is opening, niet willekeurig bereik",
+    "changes": {
+      "english": {
+        "old": "UNCOVER THE OLD ENTRANCE",
+        "new": "OPEN THE OLD ENTRANCE"
+      },
+      "conditions": {
+        "old": "shaft interior not reached",
+        "new": "B opening not physically confirmed"
+      }
+    }
+  },
+  {
+    "id": "C05_H02",
+    "reason": "Alternatieve benadering mag, opening blijft vereist",
+    "changes": {
+      "english": {
+        "old": "Dig through the marked ground or find another way in.",
+        "new": "Remove the ground covering the old entrance."
+      },
+      "conditions": {
+        "old": "no progress 15s",
+        "new": "B cap volume obstructed; hint useful after 15s; verified terrain check"
+      }
+    }
+  },
+  {
+    "id": "C05_D02",
+    "reason": "Geen bewijs door alleen regio te bereiken",
+    "changes": {
+      "trigger": {
+        "old": "old_shaft_interior_reached",
+        "new": "old_entrance_open_and_shaft_reached"
+      },
+      "conditions": {
+        "old": "actual old passage reached",
+        "new": "actual B clearance confirmed AND interior reached; still relevant"
+      }
+    }
+  },
+  {
+    "id": "C05_H03",
+    "reason": "Geen vervroegd vervolgdoel",
+    "changes": {
+      "trigger": {
+        "old": "old_shaft_interior_reached",
+        "new": "old_entrance_open_and_shaft_reached"
+      },
+      "conditions": {
+        "old": "always",
+        "new": "B opening confirmed AND shaft interior reached; not yet combat area"
+      }
+    }
+  },
+  {
+    "id": "C05_G03",
+    "reason": "Geen nieuw vermogen van Gary verzinnen; fysieke obstructie duidelijk",
+    "changes": {
+      "english": {
+        "old": "Couldn't get through the top.",
+        "new": "It was blocked at the top."
+      },
+      "conditions": {
+        "old": "same scene; Gary knows pre-opening obstruction",
+        "new": "same scene; Gary observed blocked upper end in authored layout"
+      }
+    }
+  },
+  {
+    "id": "C05_D03",
+    "reason": "Geen ongecontroleerde actuele claim bij veranderlijk terrein",
+    "changes": {
+      "english": {
+        "old": "That's the one I covered. It's open now.",
+        "new": "That's the passage I covered."
+      },
+      "conditions": {
+        "old": "same scene; B already opened by Hanky",
+        "new": "same scene; Gary refers to B; do not claim current opening from a stale flag"
+      }
+    }
+  },
+  {
+    "id": "M01_H10",
+    "reason": "Recap ook geldig wanneer speler opnieuw grond plaatst",
+    "changes": {
+      "english": {
+        "old": "Gary found the other end of the passage. Hanky opened it. Clear the way back.",
+        "new": "Gary found the other end of the passage. Clear the way back."
+      },
+      "conditions": {
+        "old": "always",
+        "new": "Gary found; authored B route; no claim about current terrain"
+      }
+    }
+  },
+  {
+    "id": "C05_H06",
+    "reason": "Vervolg na geldige hereniging",
+    "changes": {
+      "conditions": {
+        "old": "always",
+        "new": "encounter cleared; Gary safe scene ready and reached; B opening previously confirmed; currently blocked => reopen before final exit"
+      }
+    }
+  },
+  {
+    "id": "C06_G01",
+    "reason": "Gary gaat zelf; geen belofte van gesimuleerde escort",
+    "changes": {
+      "conditions": {
+        "old": "Gary still at reunion location; route marker active",
+        "new": "Gary visible at safe reunion anchor before final encounter; route available in authored baseline"
+      }
+    }
+  },
+  {
+    "id": "C06_H03",
+    "reason": "Opstijgen pas na laatste gevecht, opening blijft relevant",
+    "changes": {
+      "conditions": {
+        "old": "always",
+        "new": "exit encounter cleared; when B obstructed show C06_H08 instead"
+      }
+    }
+  },
+  {
+    "id": "C06_H05",
+    "reason": "Succes wordt eenmaal vastgelegd na epiloog",
+    "changes": {
+      "conditions": {
+        "old": "campaign success committed",
+        "new": "campaign success committed after valid safe epilogue or explicit approved text-only fallback"
+      }
+    }
+  },
+  {
+    "id": "M01_H11",
+    "reason": "Niet zeggen dat Gary terug is zolang epiloog niet bevestigd is",
+    "changes": {
+      "conditions": {
+        "old": "campaign success committed",
+        "new": "campaign success committed after valid safe epilogue or approved text-only fallback"
+      }
+    }
+  },
+  {
+    "id": "C06_S04",
+    "reason": "Vogels niet verplicht",
+    "changes": {
+      "conditions": {
+        "old": "safe palm variant; actual ambient audio available",
+        "new": "safe palm variant; silence independent of ambient availability"
+      }
+    }
+  },
+  {
+    "id": "M01_H15",
+    "reason": "Vangt gemiste introductie op zonder fictieve oefenprestatie.",
+    "changes": {
+      "new_cue": {
+        "order": "",
+        "scene": "M.1 | Functionele recaps en algemene hints",
+        "id": "M01_H15",
+        "speaker": "HUD",
+        "kind": "HUD",
+        "priority": "P0",
+        "trigger": "gary_identity_recap",
+        "conditions": "chapter 1 identity facts committed; show on practice skip/early action/intro skip; retain in recap",
+        "delay_ms": "0",
+        "english": "Hanky was the first tank to stand up. Gary was the second.",
+        "direction": "korte blijvende recap",
+        "editorial_review": "Vangt gemiste introductie op zonder fictieve oefenprestatie.",
+        "filename": "",
+        "production_status": "NOT AUDIO"
+      }
+    }
+  },
+  {
+    "id": "M01_H16",
+    "reason": "Geen belofte over lokale opslag bij browserfout.",
+    "changes": {
+      "new_cue": {
+        "order": "",
+        "scene": "M.1 | Functionele recaps en algemene hints",
+        "id": "M01_H16",
+        "speaker": "HUD",
+        "kind": "HUD",
+        "priority": "P0",
+        "trigger": "progress_save_failed",
+        "conditions": "local save denied or failed; session progress retained",
+        "delay_ms": "0",
+        "english": "Progress could not be saved. You can keep playing.",
+        "direction": "niet-blokkerende melding",
+        "editorial_review": "Geen belofte over lokale opslag bij browserfout.",
+        "filename": "",
+        "production_status": "NOT AUDIO"
+      }
+    }
+  },
+  {
+    "id": "C02_T08",
+    "reason": "Tready geeft bruikbaar advies, niet alleen bevelen.",
+    "changes": {
+      "new_cue": {
+        "order": "",
+        "scene": "02.1 | Tready en de kist",
+        "id": "C02_T08",
+        "speaker": "TREADY",
+        "kind": "TEXT_VO_OPTIONAL",
+        "priority": "P2",
+        "trigger": "C02_T02_presented",
+        "conditions": "K1; safe camp; advice before encounter",
+        "delay_ms": "0",
+        "english": "Leave some space to move.",
+        "direction": "praktisch, geen grap",
+        "editorial_review": "Tready geeft bruikbaar advies, niet alleen bevelen.",
+        "filename": "C02_T08.mp3",
+        "production_status": "TEXT FIRST; OPTIONAL VOICE"
+      }
+    }
+  },
+  {
+    "id": "C05_H07",
+    "reason": "Scheid opening van regio; iedere benadering toegestaan.",
+    "changes": {
+      "new_cue": {
+        "order": "",
+        "scene": "05.1 | Oude toegang openen",
+        "id": "C05_H07",
+        "speaker": "HUD",
+        "kind": "HUD",
+        "priority": "P0",
+        "trigger": "old_entrance_open_confirmed",
+        "conditions": "verified B clearance; interior not yet reached",
+        "delay_ms": "0",
+        "english": "ENTER THE OLD PASSAGE",
+        "direction": "doel",
+        "editorial_review": "Scheid opening van regio; iedere benadering toegestaan.",
+        "filename": "",
+        "production_status": "NOT AUDIO"
+      }
+    }
+  },
+  {
+    "id": "C06_H08",
+    "reason": "Uitgang kan opnieuw dichtgebouwd zijn; herstel voordat succes telt.",
+    "changes": {
+      "new_cue": {
+        "order": "",
+        "scene": "06.1 | Laatste gevecht en terugweg",
+        "id": "C06_H08",
+        "speaker": "HUD",
+        "kind": "HUD",
+        "priority": "P0",
+        "trigger": "exit_obstructed",
+        "conditions": "exit clear; B passage clearance check false",
+        "delay_ms": "0",
+        "english": "CLEAR THE EXIT OPENING",
+        "direction": "doel, geen grap",
+        "editorial_review": "Uitgang kan opnieuw dichtgebouwd zijn; herstel voordat succes telt.",
+        "filename": "",
+        "production_status": "NOT AUDIO"
+      }
+    }
+  },
+  {
+    "id": "M01_H17",
+    "reason": "Geen fictieve scenevoltooiing of stille vastloper.",
+    "changes": {
+      "new_cue": {
+        "order": "",
+        "scene": "M.1 | Functionele recaps en algemene hints",
+        "id": "M01_H17",
+        "speaker": "HUD",
+        "kind": "HUD",
+        "priority": "P0",
+        "trigger": "story_content_unavailable",
+        "conditions": "required level data or actor anchor failed; no success committed",
+        "delay_ms": "0",
+        "english": "This scene could not load. Retry or return to the menu.",
+        "direction": "foutmelding met bestaande knoppen",
+        "editorial_review": "Geen fictieve scenevoltooiing of stille vastloper.",
+        "filename": "",
+        "production_status": "NOT AUDIO"
+      }
+    }
+  },
+  {
+    "id": "M01_H18",
+    "reason": "Vrijwillige oefenrol blijft zichtbaar bij snelle spelers.",
+    "changes": {
+      "new_cue": {
+        "order": "",
+        "scene": "M.1 | Functionele recaps en algemene hints",
+        "id": "M01_H18",
+        "speaker": "HUD",
+        "kind": "HUD",
+        "priority": "P0",
+        "trigger": "practice_target_available",
+        "conditions": "Gary name label visible; practice not skipped; before first KO",
+        "delay_ms": "0",
+        "english": "GARY · PRACTICE PARTNER",
+        "direction": "label",
+        "editorial_review": "Vrijwillige oefenrol blijft zichtbaar bij snelle spelers.",
+        "filename": "",
+        "production_status": "NOT AUDIO"
+      }
+    }
+  }
+]

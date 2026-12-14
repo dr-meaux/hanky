@@ -1,0 +1,32 @@
+{
+  "source_cues": 206,
+  "source_recordings": 96,
+  "new_cues": 213,
+  "recording_candidates": 97,
+  "cue_types": {
+    "HUD": 104,
+    "VOICE": 55,
+    "TEXT_VO_OPTIONAL": 42,
+    "SILENCE": 12
+  },
+  "optional_off": 30,
+  "trigger_names": 162,
+  "ordered_sequences": 20,
+  "source_files": {
+    "HANKY-Story-and-Tutorial.md": "109cec7b8e9abbd3b850e0ff050f1e7816e37503cb7d6ee89d621b3a3137bfac",
+    "HANKY-Fase10-Script-Bible.md": "317cc758fe16f308386b52b167656e4e37314ff85c8006637a4a8d3d506f1a19",
+    "HANKY-Fase10-Cue-Sheet.csv": "f7d0f0f1b202e967716690823704315351f1b8d76416f14908aea972354c1a8b",
+    "HANKY-Fase10-Opnamelijst.csv": "fb6e036bd957ae6e73dbc08dbad81723f755a2fd7f0648365ec0c995b84a5547",
+    "HANKY-Fase11-Implementatieplan.md": "054ba32aea6613e327b2eaa87d10a38a76c16d0e2211bf21e3e22cee1ecb9a50",
+    "HANKY-Fase11-Cue-Integration.json": "a8a93c01fdff034b80f958caaa31b8bbcff0a1a35cb2b53485b8a5d2595ad785"
+  },
+  "verified": "IDs unique, full source cue coverage, old recording exact match, old JSON original field match, all sequence/trigger predecessor references valid, filenames unique, priority/delay valid. No engine, audio, browser or player tests performed.",
+  "package_checks": {
+    "csv_json_exact_match": true,
+    "recording_csv_exact_filtered_match": true,
+    "master_script_rows_exact_match": true,
+    "tests_unique": 45,
+    "tests_NOT_RUN": 45,
+    "source_hashes_unchanged": true
+  }
+}
