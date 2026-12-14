@@ -51,8 +51,14 @@ const STORY_ON = typeof Story !== 'undefined' && Story.FEATURES.story && !/[?&]s
    (&w=2, 3 or 4 for the shaft's width) — a test rig for the story's gate P2 */
 const PROTO_SHAFT = STORY_ON && typeof Shaft !== 'undefined' && /[?&]proto=shaft\b/.test(location.search);
 const PROTO_W = +((location.search.match(/[?&]w=(\d)/) || [])[1] || 3);
+/* ?proto=finale: the P3 finale prototype instead (&c06=reset or live: how
+   chapter 06 begins; &from=c06: start there) — a test rig for gate P3 */
+const PROTO_FINALE = STORY_ON && !PROTO_SHAFT && typeof Finale !== 'undefined' && /[?&]proto=finale\b/.test(location.search);
+const PROTO_OPTS = { c06: /[?&]c06=live\b/.test(location.search) ? 'live' : 'reset', from: /[?&]from=c06\b/.test(location.search) ? 'c06' : 'c05' };
+const PROTO_NAME = PROTO_SHAFT ? Shaft.PROTO : PROTO_FINALE ? Finale.PROTO : null;
 /* whichever story session is running, if one is: they answer to the same calls */
-const session = () => StoryPlay.active ? StoryPlay : PROTO_SHAFT && ShaftPlay.active ? ShaftPlay : null;
+const session = () => StoryPlay.active ? StoryPlay : PROTO_SHAFT && ShaftPlay.active ? ShaftPlay :
+                      PROTO_FINALE && FinalePlay.active ? FinalePlay : null;
 const storyNote = (type, data) => { const ss = session(); if (ss) ss.note(type, data); };
 
 /* an arena to slowly circle behind the menus; built once, never played in */
@@ -144,6 +150,7 @@ function startSolo() {
       waves: w => carryOn(w)
     };
     if (PROTO_SHAFT) ShaftPlay.start(sctx, PROTO_W);
+    else if (PROTO_FINALE) FinalePlay.start(sctx, PROTO_OPTS);
     else StoryPlay.start(sctx);
     return;
   }
@@ -1112,19 +1119,19 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
     $('bSoloCoop').classList.toggle('sel', soloMode === 'coop');
     $('bSoloFree').classList.toggle('sel', soloMode === 'free');
     $('soloNote').textContent = soloMode === 'story'
-      ? (PROTO_SHAFT ? Shaft.PROTO.note : Story.say('M00_H02') + ' \u00b7 ' + Story.say('M00_H03'))
+      ? (PROTO_NAME ? PROTO_NAME.note : Story.say('M00_H02') + ' \u00b7 ' + Story.say('M00_H03'))
       : soloMode === 'coop'
       ? 'Waves of them, and you on your own. Dig for chests; bore to the bedrock and see what comes up.'
       : 'No waves: three dummies to practise on, and the whole world to dig.';
     /* a chapter already done is one to replay */
     let done = false;
-    if (soloMode === 'story' && !PROTO_SHAFT) { try { done = new Story.Progress(localStorage).done('C01'); } catch (e) {} }
+    if (soloMode === 'story' && !PROTO_NAME) { try { done = new Story.Progress(localStorage).done('C01'); } catch (e) {} }
     $('bSolo').textContent = soloMode === 'story' && done ? Story.say('M00_H15') : 'PLAY';
   };
   const saved = Net.store.get('bb.solo');
   soloMode = saved === 'free' ? 'free' : saved === 'story' && STORY_ON ? 'story' : 'coop';
   $('bSoloStory').hidden = !STORY_ON;
-  if (STORY_ON) $('bSoloStory').textContent = PROTO_SHAFT ? Shaft.PROTO.name : Story.say('M00_H01');
+  if (STORY_ON) $('bSoloStory').textContent = PROTO_NAME ? PROTO_NAME.name : Story.say('M00_H01');
   $('bSoloStory').onclick = () => { soloMode = 'story'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
   $('bSoloCoop').onclick = () => { soloMode = 'coop'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
   $('bSoloFree').onclick = () => { soloMode = 'free'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
@@ -1154,7 +1161,7 @@ window.HANKY = {
   get snaps() { return snaps.length; }, get pending() { return pending.length; },
   get slot() { return slot; }, get marks() { return lastMarks; }, get shots() { return myShots.length; },
   get fight() { return fightIn; }, get view() { return lastView; }, get solo() { return soloMode; }, get wave() { return lastWave; },
-  get story() { return StoryPlay.debug || (PROTO_SHAFT && ShaftPlay.debug) || null; }, Sound, Render
+  get story() { return StoryPlay.debug || (PROTO_SHAFT && ShaftPlay.debug) || (PROTO_FINALE && FinalePlay.debug) || null; }, Sound, Render
 };
 
 /* Which build is actually cached, so a stale copy is visible rather than

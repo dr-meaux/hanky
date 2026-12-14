@@ -1,5 +1,5 @@
 /* HANKY service worker — bump VERSION to ship a new build. */
-const VERSION = 'v21-cap';
+const VERSION = 'v22-finale';
 const CACHE = 'hanky-' + VERSION;
 const ASSETS = [
   './',
@@ -17,6 +17,8 @@ const ASSETS = [
   './game/storyplay.js',
   './game/shaft.js',
   './game/shaftplay.js',
+  './game/finale.js',
+  './game/finaleplay.js',
   './game/main.js',
   './icons/favicon.svg',
   './icons/favicon-32.png',
