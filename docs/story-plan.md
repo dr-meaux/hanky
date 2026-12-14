@@ -11,16 +11,16 @@ It has three parts:
    behind a switch. T05's shaft prototype and T06's finale prototype are
    described with their plans in Part 3, as built, behind `?proto=shaft`
    and `?proto=finale`. So are T07 (the lines), T09 (chapter 02), T10
-   (chapter 03) and T11 (chapter 04).
+   (chapter 03), T11 (chapter 04) and T12 (chapters 05 and 06).
 3. **The plan for T05–T13.** It covers every remaining step and the gates
    P1–P4, each mapped onto the code that exists.
 
 The package's own instruction is: "T00 uitvoeren… daarna alleen P1/kleinste
 noodzakelijke storyhooks in kleine toetsbare commits. Geen volledige campaign
 implementeren voordat P2/P3 de haalbaarheid aantonen." This branch does
-exactly that. Chapters 02 to 04 are built (T09–T11); chapters 05 and 06
-are planned here, not built, and the two prototypes only test whether C05
-and C06 can work.
+exactly that, and the prototypes passed: all six chapters are now built
+(T01–T04, T09–T12), silent, text first. What is left is the voice (T08)
+and the full-campaign pass (T13).
 
 Line numbers refer to this branch. Locations marked *(new)* were added by
 this work.
@@ -1427,7 +1427,7 @@ shows:
 - CHAPTER 04 COMPLETE · THE OLD ENTRANCE (C04_H08);
 - the recap (C04_H01), whatever was heard;
 - "More chapters are not available yet." (M01_H14), since C05 is not
-  installed;
+  installed (since T12: CONTINUE STORY first, into chapter 05);
 - MAIN MENU, and REPLAY CHAPTER.
 
 **Front screen and progress.**
@@ -1499,6 +1499,162 @@ shows:
 - **No escort AI.** "A little later..." is an authored epilogue with Gary
   and Tready at anchors.
 
+#### T12 as built
+
+Both chapters are playable from STORY: CONTINUE STORY on the result before
+each, the chapter row once the one before is done, or TEST VERSIONS ·
+CHAPTER 05 / CHAPTER 06 (`?chapter=c05`, `?chapter=c06`) with nothing
+done. They follow gate P3's verdict: two chapters, chapter 06 reloaded as
+its own section, the fights as the prototype had them.
+
+**The ground** (`game/c05.js`). Chapter 04's ground exactly
+(`C04.voxels`), with the old passage dug under its B; a test checks that
+nothing else differs (4230 blocks do, all inside the passage). The layout
+is the P3 prototype's, set five higher. Floors, posts, ledges and stair
+are old stone (`ROCK`), which nothing breaks.
+
+| Part | Where | What it is for |
+|---|---|---|
+| B, the cap | x 63–65, z 72–74, Y48 | Chapter 04's 3×3 of old slab, flush with the top (stand 49), between its stubs |
+| The way out | x 63, z 72–73, Y47–50 | P2's 1×2 passage: what has to be clear *now* |
+| The shaft | under the cap, Y42–47 | Three wide; five ledges round its walls, stand 39 to 47, two apart; the two lowest are posts |
+| The junction | x 56–72, z 65–81, Y37–41 | Under the shaft, five high: chapter 06's fight |
+| The tunnel | x 63–65, z 56–64 | Off the junction to the north: where that fight comes from |
+| The stair | x 63–65, z 82–87 | Down south from the junction, a block a step: walked |
+| The old chamber | x 54–74, z 88–104, Y31–35 | Chapter 05's fight |
+| The niche | x 47–53, z 97–99 | Off the chamber's west wall, closed: Gary's anchor (50.5, 98.5) |
+| The epilogue | Y49, north of B | Hanky (67.5, 66.5), Gary (64.5, 65.5), Tready (61.5, 66.5) |
+
+**Chapter 05** (`C05.Runner`, OPEN → DESCEND → FIGHT → FIND → DONE):
+
+| Step | Done when | Shown |
+|---|---|---|
+| OPEN | Hanky has been inside AND the way out is clear now, in either order (A21, A36, A38) | OPEN THE OLD ENTRANCE (C05_H01), ▼ over B; "Remove the ground covering…" (H02) after 15 s with B covered; ENTER THE OLD PASSAGE (H07) when open and not yet in |
+| DESCEND | In the old chamber, a step past the stair's foot | FOLLOW THE OLD PASSAGE (H03), ▼ at the head of the stair; checkpoint `opened` when he lands |
+| FIGHT | Exactly its four beaten (3 walkers, a hopper) | CLEAR THE AREA (H04) · n LEFT; checkpoint `fight` before anything spawns |
+| FIND | Next to Gary now (A22) | FIND GARY (H05), ▼ over him. He is put at his anchor only now |
+| DONE | (the end) | The reunion, then GARY FOUND · RETURN TO THE SURFACE (H06) with M01_H10 |
+
+- **One block, then the rest.** Digging any block of the cap takes the
+  rest of the old slab with it (`Shaft.crumble`), as in P2, with a shake.
+- **The lines.** "Try underneath that." (D01) at the start, while B is
+  shut; "Yes. That's the one." (D02) on opening, only while still on the
+  way down; the reunion (S01, G01, S02, G02, G03, D03, G04) when found.
+  Every C05 cue is bound; none is behind a switch.
+- **Retry.** A knockout is KNOCKED OUT with RETRY: the checkpoint back as
+  one piece, a new epoch, the fight again with new enemies. A spawn or
+  Gary that cannot be placed is M01_H17 with RETRY, never half counted.
+
+**Chapter 06** (`C06.Runner`, LOAD → TO_EXIT → FIGHT → ASCENT → EPILOGUE
+→ ENDING):
+
+| Step | Done when | Shown |
+|---|---|---|
+| LOAD | The section stands (else M01_H17, RETRY) | — |
+| TO_EXIT | Into the junction | REACH THE EXIT PASSAGE (C06_H01), ▼ at the head of the stair, the reset notice for 10 s; "I'll head up when it's clear." (G01); checkpoint `start` |
+| FIGHT | Exactly its four beaten (2 walkers, a hopper, a brute) | CLEAR THE EXIT AREA (H02) · n LEFT; checkpoint `fight` first; nothing said (S01) |
+| ASCENT | Up top now AND B clear now AND the exit fight over AND Gary found | REACH THE SURFACE (H03), ▼ over B; "You know the way now." (D01); "Use the ledges, double jump or build a way up." (H04) after 15 s without getting a block higher; CLEAR THE EXIT OPENING (H08) with what is in the way marked, while B is blocked; checkpoint `ascent` |
+| EPILOGUE | The three anchors check out (else M01_H17, RETRY) | "A little later..." (S02) as a banner |
+| ENDING | (the end) | E1, then E2 if E1 was heard to its end; then the result |
+
+- **The section** (A23). B open as authored, Gary at his anchor, Hanky
+  next to him with chapter 05's loadout: full health, 10 blocks (C05's
+  stock, not the prototype's 30), the pea-shooter. The cue sheet has no
+  row for the briefing's reset notice, so it is the game's own words, in
+  `Story.EXTRA.C06_RESET`: "This chapter starts from its own section: B
+  is open and Gary is waiting. Hanky has full health, 10 blocks and the
+  pea-shooter. Changes made before it are not kept."
+- **Gary waits.** He stays in the niche: no escort, no timer, and no
+  claim that he walked. The epilogue puts him up top.
+- **The way out** (A25, A37). Up top before the fight, during it, or with
+  a block in the passage: nothing. Only all four together commit. The
+  check is of the passage now, not of the old slab.
+- **Recovery** (A24, A40). The ledges cannot break: a brute going down in
+  the shaft takes none of them. A sealed passage is marked and can be dug
+  out. RESTART CHECKPOINT puts B back as it was after the fight. RESET
+  SECTION (`EXTRA.C06_RESET_BTN`, with `C06_RESET_ASK` as its question)
+  loads the section again as a new attempt, with the notice; Gary's line
+  is not said twice.
+- **The end** (A26, A27). Gary returned and the campaign complete are
+  committed once, only when the epilogue stands; chapter 06 is saved then.
+  E1: TREADY "Who found the way out?", GARY "I did." "Hanky helped.", GOD
+  "Well done, Gary.", a silence. E2: GOD "In the beginning, there was
+  nothing.", GARY "There was.", GOD "Yes." "In the beginning of this
+  particular bit...". The palm coda stays behind its switch, off. No
+  wave, no enemy, no new goal.
+- **The result.** CAMPAIGN COMPLETE · STILL STANDING (H05) and "Hanky and
+  Gary made it back to the surface." (M01_H11), whatever was heard. KEEP
+  EXPLORING (H06) leaves Hanky in the quiet epilogue world with only MAIN
+  MENU on the card. REPLAY CHAPTERS (H07) is the menu at the chapter row,
+  offered only when there is a row (more than one chapter open). MAIN
+  MENU always.
+
+**Front screen.** The chapter row holds all six; from five on it is two to
+a line on any screen (three lines), not only on a phone. Chapter 04's
+result offers CONTINUE STORY into chapter 05, and chapter 05's into
+chapter 06. `INSTALLED` is all six; `CHAPTERS` has 05 THE WAY IN and 06
+THE WAY OUT, from the briefing's list (`Story.EXTRA`, question 5).
+
+**Validation.**
+
+- `tests/story-c05.test.js` *(new)*: 68 checks in the real sim through
+  `C05.Stage`: the ground; the start and its hint; opening from the top,
+  from beside it, and by a tunnel of his own (A21, A36, A38); a block put
+  back (A37); down on foot; the fight and Gary (A22); the reunion with
+  its labels, and skipped; D02 not mid-fight; a knockout and RETRY with
+  stale events ignored; RESTART CHECKPOINT; spawn and Gary faults; A39
+  from Gary's anchor with no blocks (8.5 s, 6 jump presses, no double
+  jump); every C05 cue bound; progress.
+- `tests/story-c06.test.js` *(new)*: 78 checks: the section and its
+  notice (A23); A39 on foot with no blocks, fight and all (the climb 4.8
+  s, 6 jump presses); the fight, G01 cut by it, nothing said in it; D01,
+  H03, the H04 timing; A25 twice; A37; A24; the epilogue and E1/E2 in
+  order with their labels, no palm, no wave (A27); A26; E1 skipped; a
+  knockout; RESTART CHECKPOINT; RESET SECTION with B sealed and the stair
+  walled (A40); load and spawn faults; every C06 cue outside the palm
+  coda bound; progress.
+- `tests/browser-c05.js` *(new)*: 48 checks in Chromium: the row of five,
+  the start, one dig, W held across the junction and down the stair, the
+  fight, a knockout, Gary, W to him, the reunion line by line, the
+  result, REPLAY with skip, CONTINUE STORY from chapter 04, TEST VERSIONS,
+  a phone.
+- `tests/browser-c06.js` *(new)*: 57 checks: the row of six two to a
+  line, the start with its notice, W up the stair, the fight, a knockout,
+  D01, a block in B, RESET SECTION, the ending line by line, the result,
+  KEEP EXPLORING, REPLAY CHAPTERS, CONTINUE STORY from chapter 05, TEST
+  VERSIONS (no REPLAY CHAPTERS there), a phone.
+- `tests/browser-c04.js`: the result offers CONTINUE STORY into chapter
+  05. `tests/browser-story.js`: "holding F knocks Gary out" waits 10 s,
+  not 6: Gary is a fair target about 4 s after his offer first shows, and
+  6 s was too tight on a loaded machine (it failed on T11's commit too).
+- `npm test`: 891 checks. Every browser suite passes.
+
+**Files:**
+
+- `game/c05.js`, `game/c05play.js`, `game/c06.js`, `game/c06play.js`
+  *(new)*.
+- `game/c04.js`: `voxels(S)` split out of `build`, so chapter 05 can dig
+  into the same ground. `game/c04play.js`: CONTINUE STORY.
+- `game/story.js`: `INSTALLED`, `CHAPTERS`, `EXTRA.C05`, `EXTRA.C06` and
+  the three `C06_RESET` words.
+- `game/main.js`: `?chapter=c05` and `c06`, starting both, and REPLAY
+  CHAPTERS (`ctx.chapters`).
+- `game/style.css`: the chapter row two to a line from five chapters.
+- `game/render.js`: a world swap clears the floating words (a ▼ or a
+  "+120" from the shaft no longer fades over the epilogue).
+- `index.html` and `sw.js` (`v29-way-out`).
+
+**For the playtest:**
+
+- Do 05 and 06 feel like the same mission twice (gate P3's first
+  question, again, now with the real chapters)?
+- Is the reset notice clear, and is starting chapter 06 next to Gary in
+  the chamber right? It is the section the briefing asks for.
+- Is it clear that Gary waits and is up top "a little later"?
+- The ending: does E2 land after E1, and is the result's KEEP EXPLORING
+  worth having?
+- The fights: still too easy?
+
 ### T13: P4, the full silent campaign, then audio
 
 - End-to-end mute, skip and replay.
@@ -1525,7 +1681,7 @@ shows:
 
 Only the ones the code could not decide. The first four are answered, so
 the next open item for chapter 01 is the playtest of gate P1. The fifth
-came with chapter 02. Gate P2's
+came with chapter 02, and the sixth with chapter 06. Gate P2's
 questions (the camera fix, how strict "open" is) are answered under T05,
 "Gate P2: the verdict". Gate P3's four questions (merge or not, Gary's
 return, reset or live, the fights) are under T06, "Gate P3: the evidence
@@ -1544,7 +1700,14 @@ so far", and are for its playtest.
    nothing in T05–T13 depends on it.
 5. **Chapter titles.** The cue sheet has chapter 01's title (M00_H02,
    THE FIRST DAY) and no title for the others. The menu's chapter row
-   needs them, so chapter 02's and chapter 03's come from the briefing's
-   chapter list (§6), as THE KING OF SOMEWHERE and A HOLE NEW WORLD, kept
-   in `Story.EXTRA` until the sheet has cues for them. Should M00 get a
-   title cue per chapter?
+   needs them, so chapters 02 to 06 take theirs from the briefing's
+   chapter list (§6): THE KING OF SOMEWHERE, A HOLE NEW WORLD, UPPER
+   MANAGEMENT, THE WAY IN and THE WAY OUT, kept in `Story.EXTRA` until the
+   sheet has cues for them. Should M00 get a title cue per chapter?
+6. **Chapter 06's reset notice.** The briefing asks for an explicit
+   notice when chapter 06 starts from its own section, and the sheet has
+   no row for it. The game says "This chapter starts from its own section:
+   B is open and Gary is waiting. Hanky has full health, 10 blocks and the
+   pea-shooter. Changes made before it are not kept.", with RESET SECTION
+   and its question beside it, all in `Story.EXTRA`. Should these become
+   cues?

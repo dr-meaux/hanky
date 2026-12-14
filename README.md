@@ -56,9 +56,28 @@ WebGL — for one player offline or up to four over a websocket.
   side, a step at a time. On top, the old entrance is a square of old slab
   between four worn stubs. Standing at it, GOD says he should have looked
   underneath. Two flyers on the wide platform are a switch in the
-  package, off by default. Chapters 05 and 06 are planned, not built.
+  package, off by default. CONTINUE STORY goes on to chapter 05.
+- **STORY: chapter 05, "THE WAY IN"**. Up on the high ground by the old
+  entrance, GOD says "Try underneath that." Take one block out of the old
+  slab and the rest of it gives way; B counts as open only once Hanky is
+  inside and the way out is clear. Down the ledges of the shaft, across
+  the junction under it, down a stair into the old chamber, where three
+  walkers and a hopper are. Once they are beaten Gary is there, in a niche
+  off the chamber, and the two of them meet again. CONTINUE STORY goes on
+  to chapter 06.
+- **STORY: chapter 06, "THE WAY OUT"**. It starts from its own section,
+  and says so: B open, Gary waiting, Hanky with full health, 10 blocks and
+  the pea-shooter. Gary will head up when it is clear; he waits, nobody
+  is escorted. Up the stair, and the last fight comes out of the tunnel
+  into the junction: two walkers, a hopper and a brute. Then up the
+  ledges and out. A block put back in B holds the ending up until it is
+  dug out; RESET SECTION loads the section again. "A little later...",
+  the three of them stand on the high ground, Tready asks who found the
+  way out, and GOD starts again: "In the beginning, there was nothing."
+  CAMPAIGN COMPLETE · STILL STANDING, with KEEP EXPLORING (the quiet world
+  up top), REPLAY CHAPTERS and MAIN MENU.
   Once a chapter is done, the front screen offers every chapter open so
-  far in a row.
+  far in a row, two to a line once there are five.
 - **The shaft prototype**, gate P2 of the story plan, behind
   `?proto=shaft`. With it, STORY becomes SHAFT TEST: break into the old
   cap over the entrance (one block and the rest gives way), go down the
@@ -79,8 +98,8 @@ WebGL — for one player offline or up to four over a websocket.
 - **TEST VERSIONS**, a link on the front screen, starts either prototype
   without typing an address, which an installed app has no way to do. Its
   buttons are STORY (the chapters as played), SHAFT, FINALE, FINALE FROM
-  C06, FINALE C06 LIVE, CHAPTER 02, CHAPTER 03 and CHAPTER 04
-  (`?chapter=c02`, `c03`, `c04`: that chapter without the ones before it
+  C06, FINALE C06 LIVE, CHAPTER 02 to CHAPTER 06
+  (`?chapter=c02` to `c06`: that chapter without the ones before it
   done), and CHAPTER 04 FLYERS (`?chapter=c04&flyers=on`: chapter 04
   with its optional flyers switched on). Picking one reloads the game
   with that flag in the address, and STORY then plays it.
@@ -235,7 +254,7 @@ your head, so you can dig straight down.
 | 3 | The brawler comes back: shooting, slamming, health, versus | done |
 | 4 | Waves, chests, the things in holes, moles — co-op | done |
 | 5 | Polish: sound, performance on old phones | done |
-| Story | Chapter 01's trial (T01–T04 of the story plan) with its lines (T07), chapter 02 (T09), chapter 03 (T10), chapter 04 (T11), the shaft prototype (T05) and the finale prototype (T06); the rest in [`docs/story-plan.md`](docs/story-plan.md) | **this** |
+| Story | Chapter 01's trial (T01–T04 of the story plan) with its lines (T07), chapter 02 (T09), chapter 03 (T10), chapter 04 (T11), chapters 05 and 06 (T12), the shaft prototype (T05) and the finale prototype (T06); the rest in [`docs/story-plan.md`](docs/story-plan.md) | **this** |
 
 ## How it is put together
 
@@ -429,6 +448,10 @@ game/c03.js            chapter 03: passage A, the chamber, the old chest, the ca
 game/c03play.js        chapter 03 in the browser: the session, its card, the result
 game/c04.js            chapter 04: the base, the shelf, the platforms and terraces, B, the reveal, its state machine, the optional flyers — browser and Node
 game/c04play.js        chapter 04 in the browser: the session, the reveal's label and recap, its card, the result
+game/c05.js            chapter 05: chapter 04's ground with the old passage under B, opening it, the fight, Gary, the reunion — browser and Node
+game/c05play.js        chapter 05 in the browser: the session, its card, the result
+game/c06.js            chapter 06: its own section, the exit fight, the way out, the epilogue and the campaign's end — browser and Node
+game/c06play.js        chapter 06 in the browser: the session, the reset notice, "A little later...", the campaign's result
 game/shaft.js          the shaft prototype (?proto=shaft): the shaft and its cap, the "is it open" check, its state machine — browser and Node
 game/shaftplay.js      the shaft prototype in the browser: the session, its card, the result
 game/finale.js         the finale prototype (?proto=finale): the route to B, both fights, Gary, the way out, the epilogue — browser and Node
@@ -443,7 +466,7 @@ icons/                 favicon + app icons, drawn from the character
 docs/story/            the story package (design lock 2.0): briefing, cue sheet, manifest, acceptance tests
 docs/story-plan.md     the code audit for the story, and the plan for all of it
 tools/cues.js          cue sheet → game/cues.js, and its checks
-tests/                 `npm test`: the sim, the mesher, the cue sheet, the story runner, the presenter, the trial, chapters 02 to 04, the shaft and the finale in the sim; browser-*.js by hand
+tests/                 `npm test`: the sim, the mesher, the cue sheet, the story runner, the presenter, the trial, chapters 02 to 06, the shaft and the finale in the sim; browser-*.js by hand
 ```
 
 ## Working on it
@@ -453,9 +476,9 @@ a second. After changing `docs/story/HANKY-Cues.csv`, run `npm run cues`
 and commit the regenerated `game/cues.js`; the tests fail if the two
 disagree.
 
-`tests/browser-story.js`, `tests/browser-c02.js`, `tests/browser-c03.js`,
-`tests/browser-c04.js`, `tests/browser-shaft.js` and
-`tests/browser-finale.js` play the trial, chapters 02 to 04 and the two
+`tests/browser-story.js`, `tests/browser-c02.js` to `tests/browser-c06.js`,
+`tests/browser-shaft.js` and
+`tests/browser-finale.js` play the trial, chapters 02 to 06 and the two
 prototypes in a headless Chromium. They are not part of `npm test`, because they need a
 running server and Playwright:
 `HANKY_URL=http://localhost:8080/ node tests/browser-shaft.js`.

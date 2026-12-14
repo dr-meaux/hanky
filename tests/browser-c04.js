@@ -8,8 +8,8 @@
    "Yes." with Hanky still on the ground; with the real keys a
    double jump makes the shelf, and running jumps make the two floating
    platforms and the top; at B GOD says his two lines, and the result is
-   CHAPTER 04 COMPLETE · THE OLD ENTRANCE with the recap, and no chapter 05
-   yet. Replayed and skipped at once, the recap is on the card at once and
+   CHAPTER 04 COMPLETE · THE OLD ENTRANCE with the recap, and CONTINUE
+   STORY first (chapter 05). Replayed and skipped at once, the recap is on the card at once and
    the chapter ends the same. Chapter 03's CONTINUE STORY goes straight
    into it; TEST VERSIONS opens it with nothing done, and CHAPTER 04 FLYERS
    brings two flyers on the wide platform, to be beaten before B counts. A
@@ -158,7 +158,8 @@ const RECAP = 'GOD made the surface. The old entrance is higher up.';
   ok(await until(page, () => HANKY.story.result, null, 8000), 'then the result');
   const m = await modal(page);
   ok(m.includes('CHAPTER 04 COMPLETE · THE OLD ENTRANCE') && m.includes(RECAP), 'CHAPTER 04 COMPLETE · THE OLD ENTRANCE, with the recap');
-  ok(m.includes('More chapters are not available yet.') && m.includes('MAIN MENU') && m.includes('REPLAY CHAPTER') && !m.includes('CONTINUE STORY'), 'no chapter 05 yet, and it says so; MAIN MENU, REPLAY CHAPTER');
+  ok(m.includes('CONTINUE STORY') && await page.evaluate(() => document.querySelector('#stModal button.pri').dataset.id === 'next') &&
+     m.includes('MAIN MENU') && m.includes('REPLAY CHAPTER') && !m.includes('More chapters are not available yet.'), 'CONTINUE STORY first: chapter 05 is installed; MAIN MENU, REPLAY CHAPTER');
   ok(await page.evaluate(() => JSON.parse(localStorage.getItem('hanky.story')).completedChapterIds.includes('C04')), 'chapter 04 saved as done');
   await page.screenshot({ path: OUT + 'c04-5-result.png' });
 
@@ -182,7 +183,7 @@ const RECAP = 'GOD made the surface. The old entrance is higher up.';
   ok(await until(page, () => HANKY.phase === 'name' && !HANKY.story, null, 2000), 'MAIN MENU: the session ends');
   await page.click('#bSoloStory');
   const row4 = await page.evaluate(() => [...document.querySelectorAll('#chapters button')].map(b => b.dataset.ch + (b.classList.contains('sel') ? '*' : '')).join('|'));
-  ok(row4 === 'C01|C02|C03|C04*' && (await page.textContent('#bSolo')) === 'REPLAY CHAPTER', 'all four done: REPLAY CHAPTER (chapter 04)');
+  ok(row4 === 'C01|C02|C03|C04|C05*' && (await page.textContent('#bSolo')) === 'CONTINUE STORY', 'all four done: chapter 05 is next, CONTINUE STORY (' + row4 + ')');
 
   /* ---- chapter 03's CONTINUE STORY goes straight into chapter 04 ---- */
   await page.click('#chapters button[data-ch="C03"]');

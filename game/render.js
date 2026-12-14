@@ -358,6 +358,7 @@ function adapt(now) {
 
 function setWorld(w) {
   trauma = 0;
+  pops.length = 0;                        /* words floating over the old world's places mean nothing in this one */
   for (const c of chunks.values()) if (gl) gl.deleteBuffer(c.buf);
   chunks.clear();
   world = w;

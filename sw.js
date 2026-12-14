@@ -1,5 +1,5 @@
 /* HANKY service worker — bump VERSION to ship a new build. */
-const VERSION = 'v27-upper';
+const VERSION = 'v29-way-out';
 const CACHE = 'hanky-' + VERSION;
 const ASSETS = [
   './',
@@ -24,6 +24,10 @@ const ASSETS = [
   './game/c04play.js',
   './game/shaft.js',
   './game/shaftplay.js',
+  './game/c05.js',
+  './game/c05play.js',
+  './game/c06.js',
+  './game/c06play.js',
   './game/finale.js',
   './game/finaleplay.js',
   './game/main.js',

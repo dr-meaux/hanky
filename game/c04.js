@@ -97,7 +97,9 @@ function surface(S, x, z) {
   return S.SURFACE + Math.round(h);
 }
 
-function build(S) {
+/* the blocks, as one array: chapter 05 starts from the same ground and
+   digs the old passage under B into it */
+function voxels(S) {
   const vox = new Uint8Array(S.SX * S.SY * S.SZ);
   const SOIL = 1, DIRT = 2, STONE = 3, DEEP = 4, ROCK = 5, SLAB = 6, PILLAR = 7;
   const set = (x, y, z, m) => { vox[S.idx(x, y, z)] = m; };
@@ -125,8 +127,12 @@ function build(S) {
   const c = L.cap;
   fill(c.x0, c.x1, L.top.stand - 1, L.top.stand - 1, c.z0, c.z1, SLAB);
   for (const [x, z] of L.stubs) fill(x, x, L.top.stand, L.top.stand + 1, z, z, PILLAR);
+  return vox;
+}
+
+function build(S) {
   /* given the blocks, the sim buries nothing else: no chests, no moles */
-  const w = S.createWorld({ mode: 'story', seed: 4, vox });
+  const w = S.createWorld({ mode: 'story', seed: 4, vox: voxels(S) });
   w.log = [];
   w.shafts = null;
   w.heartT = Infinity;
@@ -592,5 +598,5 @@ Stage.prototype = {
   }
 };
 
-return { L, HANKY, GARY, TREADY, build, surface, slopeTop, terraceTop, actor, where, observe, Runner, Stage, talk, ORDER, JUMP_HINT, STUCK, FLYERS };
+return { L, HANKY, GARY, TREADY, voxels, build, surface, slopeTop, terraceTop, actor, where, observe, Runner, Stage, talk, ORDER, JUMP_HINT, STUCK, FLYERS };
 });

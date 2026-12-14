@@ -73,7 +73,10 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   /* ---- shoot him: real keys ---- */
   await page.evaluate(() => { HANKY.Render.cam.pitch = 0.1; });
   await page.keyboard.down('f');
-  const shot = await until(page, () => HANKY.story.facts.shotKoGary, null, 6000);
+  /* he is a fair target once his offer has been read (about 4 s from its
+     first frame), and then it takes a second or two: 6 s was too tight on a
+     loaded machine */
+  const shot = await until(page, () => HANKY.story.facts.shotKoGary, null, 10000);
   await page.keyboard.up('f');
   ok(shot, 'holding F knocks Gary out');
   s = await st(page);

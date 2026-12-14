@@ -116,8 +116,10 @@ button:disabled{opacity:.4;cursor:default;}
 .modes.tests+.modes.tests button{border-top:none;}
 .modes.chapters{margin-top:6px;}
 .modes.chapters button{font-size:11px;padding:8px 4px;}
-/* more than three chapters on a narrow screen: two to a line, the borders
-   overlapping as they do along one */
+/* more than three chapters on a narrow screen, or more than four anywhere:
+   two to a line, the borders overlapping as they do along one */
+.modes.chapters.lots{display:grid;grid-template-columns:1fr 1fr;padding:3px 0 0 3px;}
+.modes.chapters.lots button{border:3px solid #141416;margin:-3px 0 0 -3px;}
 @media (max-width:560px){
   .modes.chapters.many{display:grid;grid-template-columns:1fr 1fr;padding:3px 0 0 3px;}
   .modes.chapters.many button{border:3px solid #141416;margin:-3px 0 0 -3px;}

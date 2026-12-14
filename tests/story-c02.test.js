@@ -326,5 +326,5 @@ const aimAt = (h, e) => {
   old.setItem(Story.PROGRESS_KEY, JSON.stringify({ schemaVersion: 1, campaignRevision: 'x', completedChapterIds: ['C01'] }));
   const q = new Story.Progress(old);
   ok(q.done('C01') && !q.heard('C01_N13') && Array.isArray(q.data.receipts), 'progress saved before receipts existed still loads');
-  ok(Story.CHAPTERS.map(c => c.n + ' ' + c.title()).join(' | ') === '01 THE FIRST DAY | 02 THE KING OF SOMEWHERE | 03 A HOLE NEW WORLD | 04 UPPER MANAGEMENT', 'the chapters by name');
+  ok(Story.CHAPTERS.map(c => c.n + ' ' + c.title()).join(' | ') === '01 THE FIRST DAY | 02 THE KING OF SOMEWHERE | 03 A HOLE NEW WORLD | 04 UPPER MANAGEMENT | 05 THE WAY IN | 06 THE WAY OUT', 'the chapters by name');
 }

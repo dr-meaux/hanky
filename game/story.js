@@ -46,8 +46,15 @@ function say(id, args) {
 }
 /* the game's own words, outside the cue sheet; kept to the bare minimum.
    BACK cancels a confirmation, and the designer has kept it as it is
-   (docs/story-plan.md, question 1 for the designer). */
-const EXTRA = { BACK: 'BACK', C02: 'THE KING OF SOMEWHERE', C03: 'A HOLE NEW WORLD', C04: 'UPPER MANAGEMENT' };
+   (docs/story-plan.md, question 1 for the designer). The C06_RESET ones
+   are the briefing's "explicit reset notice" (§6 06), which the sheet has
+   no row for: chapter 06 starts from its own section, and says so. */
+const EXTRA = {
+  BACK: 'BACK', C02: 'THE KING OF SOMEWHERE', C03: 'A HOLE NEW WORLD', C04: 'UPPER MANAGEMENT', C05: 'THE WAY IN', C06: 'THE WAY OUT',
+  C06_RESET: 'This chapter starts from its own section: B is open and Gary is waiting. Hanky has full health, 10 blocks and the pea-shooter. Changes made before it are not kept.',
+  C06_RESET_BTN: 'RESET SECTION',
+  C06_RESET_ASK: 'This loads the section again: B open, Gary waiting, full health, 10 blocks. Everything changed since is lost.'
+};
 
 /* The chapters, in order, with what the menu calls them: chapter 01's
    title is on the cue sheet (M00_H02); the later ones are only in the
@@ -57,7 +64,9 @@ const CHAPTERS = [
   { id: 'C01', n: '01', title: () => say('M00_H02') },
   { id: 'C02', n: '02', title: () => EXTRA.C02 },
   { id: 'C03', n: '03', title: () => EXTRA.C03 },
-  { id: 'C04', n: '04', title: () => EXTRA.C04 }
+  { id: 'C04', n: '04', title: () => EXTRA.C04 },
+  { id: 'C05', n: '05', title: () => EXTRA.C05 },
+  { id: 'C06', n: '06', title: () => EXTRA.C06 }
 ];
 
 /* How long a line stays up: the package's starting value, max(1.6 s,
@@ -586,7 +595,7 @@ function talk(run, f, rows) {
    the line has really been shown. */
 const PROGRESS_KEY = 'hanky.story';
 const SCHEMA = 1;
-const INSTALLED = ['C01', 'C02', 'C03', 'C04'];
+const INSTALLED = ['C01', 'C02', 'C03', 'C04', 'C05', 'C06'];
 
 function Progress(storage) {
   this.storage = storage || null;

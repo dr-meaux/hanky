@@ -396,12 +396,12 @@ const until = (t, f, secs) => !t.step(secs || 30, () => !f());
 {
   const mem = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
   const p = new Story.Progress(mem());
-  ok(p.installed('C04') && !p.installed('C05') && !p.unlocked('C04'), 'chapter 04 is installed, and shut at first');
+  ok(p.installed('C04') && !p.unlocked('C04'), 'chapter 04 is installed, and shut at first');
   for (const c of ['C01', 'C02']) p.complete(c);
   ok(!p.unlocked('C04') && p.offer().next.id === 'C03', 'chapters 01 and 02 done: still shut');
   p.complete('C03');
   ok(p.unlocked('C04') && p.offer().next.id === 'C04' && p.offer().open.length === 4, 'chapter 03 done: chapter 04 is next');
   p.complete('C04');
-  ok(p.offer().next.id === 'C04' && p.offer().open.length === 4, 'all four done: chapter 04 to replay; chapter 05 is not installed');
+  ok(p.unlocked('C05') && p.offer().next.id === 'C05' && p.offer().open.length === 5, 'chapter 04 done: chapter 05 is next');
   ok(Story.CHAPTERS[3].id === 'C04' && Story.CHAPTERS[3].title() === 'UPPER MANAGEMENT', 'its name in the chapter row: 04 UPPER MANAGEMENT');
 }

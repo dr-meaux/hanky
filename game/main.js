@@ -56,12 +56,12 @@ const PROTO_W = +((location.search.match(/[?&]w=(\d)/) || [])[1] || 3);
 const PROTO_FINALE = STORY_ON && !PROTO_SHAFT && typeof Finale !== 'undefined' && /[?&]proto=finale\b/.test(location.search);
 const PROTO_OPTS = { c06: /[?&]c06=live\b/.test(location.search) ? 'live' : 'reset', from: /[?&]from=c06\b/.test(location.search) ? 'c06' : 'c05' };
 const PROTO_NAME = PROTO_SHAFT ? Shaft.PROTO : PROTO_FINALE ? Finale.PROTO : null;
-/* ?chapter=c02, c03 or c04: STORY opens that chapter whether the ones
-   before it are done or not (TEST VERSIONS) */
+/* ?chapter=c02 to c06: STORY opens that chapter whether the ones before
+   it are done or not (TEST VERSIONS) */
 const FORCE_CHAPTER = (() => {
-  const m = STORY_ON && !PROTO_NAME && location.search.match(/[?&]chapter=(c0[234])\b/);
+  const m = STORY_ON && !PROTO_NAME && location.search.match(/[?&]chapter=(c0[2-6])\b/);
   const id = m ? m[1].toUpperCase() : '';
-  const here = { C02: typeof C02 !== 'undefined', C03: typeof C03 !== 'undefined', C04: typeof C04 !== 'undefined' };
+  const here = { C02: typeof C02 !== 'undefined', C03: typeof C03 !== 'undefined', C04: typeof C04 !== 'undefined', C05: typeof C05 !== 'undefined', C06: typeof C06 !== 'undefined' };
   return here[id] ? id : '';
 })();
 /* &flyers=on with chapter 04 (TEST VERSIONS): the package's optional
@@ -74,6 +74,8 @@ let chapterPick = '';       /* the one picked in the row, if one was */
 const session = () => StoryPlay.active ? StoryPlay : typeof C02Play !== 'undefined' && C02Play.active ? C02Play :
                       typeof C03Play !== 'undefined' && C03Play.active ? C03Play :
                       typeof C04Play !== 'undefined' && C04Play.active ? C04Play :
+                      typeof C05Play !== 'undefined' && C05Play.active ? C05Play :
+                      typeof C06Play !== 'undefined' && C06Play.active ? C06Play :
                       PROTO_SHAFT && ShaftPlay.active ? ShaftPlay : PROTO_FINALE && FinalePlay.active ? FinalePlay : null;
 const storyNote = (type, data) => { const ss = session(); if (ss) ss.note(type, data); };
 
@@ -164,7 +166,11 @@ function startSolo() {
       touchy, play, slot: () => slot,
       menu: () => quitBtn.onclick(),
       waves: w => carryOn(w),
-      chapter: id => startChapter(sctx, id)     /* CONTINUE STORY, REPLAY CHAPTER: straight into one */
+      chapter: id => startChapter(sctx, id),    /* CONTINUE STORY, REPLAY CHAPTER: straight into one */
+      chapters: () => {                         /* REPLAY CHAPTERS: the menu, at the chapter row */
+        quitBtn.onclick();
+        if (!$('chapters').hidden) $('chapters').scrollIntoView({ block: 'center' });
+      }
     };
     if (PROTO_SHAFT) ShaftPlay.start(sctx, PROTO_W);
     else if (PROTO_FINALE) FinalePlay.start(sctx, PROTO_OPTS);
@@ -189,6 +195,8 @@ function startChapter(sctx, id) {
   if (id === 'C02' && typeof C02Play !== 'undefined') C02Play.start(sctx);
   else if (id === 'C03' && typeof C03Play !== 'undefined') C03Play.start(sctx);
   else if (id === 'C04' && typeof C04Play !== 'undefined') C04Play.start(sctx);
+  else if (id === 'C05' && typeof C05Play !== 'undefined') C05Play.start(sctx);
+  else if (id === 'C06' && typeof C06Play !== 'undefined') C06Play.start(sctx);
   else StoryPlay.start(sctx);
 }
 
@@ -1161,6 +1169,7 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
       for (const b of $('chapters').querySelectorAll('button')) b.onclick = () => { chapterPick = b.dataset.ch; drawSoloMode(); };
       $('chapters').hidden = !row.length;
       $('chapters').classList.toggle('many', row.length > 3);   /* on a phone, two to a line */
+      $('chapters').classList.toggle('lots', row.length > 4);   /* and anywhere once there are five */
     } else $('chapters').hidden = true;
     const ch = prog && Story.CHAPTERS.find(c => c.id === storyChapter);
     $('soloNote').textContent = soloMode === 'story'
@@ -1183,9 +1192,9 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
   /* TEST VERSIONS: the story's prototypes, for a playtest without typing an
      address (an installed app has none to type into). Each one is this page
      with its flag, so picking one reloads the game with STORY set to it;
-     STORY goes back to the chapters as played; CHAPTER 02, 03 and 04 open
-     that chapter without the ones before it done, and CHAPTER 04 FLYERS
-     opens it with its optional flyers on. Open by itself while a test is
+     STORY goes back to the chapters as played; CHAPTER 02 to 06 open that
+     chapter without the ones before it done, and CHAPTER 04 FLYERS opens
+     chapter 04 with its optional flyers on. Open by itself while a test is
      loaded. */
   const TEST_NOW = PROTO_SHAFT ? 'proto=shaft'
                  : PROTO_FINALE ? 'proto=finale' + (PROTO_OPTS.from === 'c06' ? '&from=c06' : PROTO_OPTS.c06 === 'live' ? '&c06=live' : '')
@@ -1231,7 +1240,7 @@ window.HANKY = {
   get snaps() { return snaps.length; }, get pending() { return pending.length; },
   get slot() { return slot; }, get marks() { return lastMarks; }, get shots() { return myShots.length; },
   get fight() { return fightIn; }, get view() { return lastView; }, get solo() { return soloMode; }, get wave() { return lastWave; },
-  get story() { return StoryPlay.debug || (typeof C02Play !== 'undefined' && C02Play.debug) || (typeof C03Play !== 'undefined' && C03Play.debug) || (typeof C04Play !== 'undefined' && C04Play.debug) || (PROTO_SHAFT && ShaftPlay.debug) || (PROTO_FINALE && FinalePlay.debug) || null; }, Sound, Render
+  get story() { return StoryPlay.debug || (typeof C02Play !== 'undefined' && C02Play.debug) || (typeof C03Play !== 'undefined' && C03Play.debug) || (typeof C04Play !== 'undefined' && C04Play.debug) || (typeof C05Play !== 'undefined' && C05Play.debug) || (typeof C06Play !== 'undefined' && C06Play.debug) || (PROTO_SHAFT && ShaftPlay.debug) || (PROTO_FINALE && FinalePlay.debug) || null; }, Sound, Render
 };
 
 /* Which build is actually cached, so a stale copy is visible rather than

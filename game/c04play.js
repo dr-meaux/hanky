@@ -164,8 +164,8 @@ function controls() {
 }
 
 /* CHAPTER 04 COMPLETE · THE OLD ENTRANCE, with what it came to whatever
-   was heard of it (C04_H01). There is no chapter 05 yet, and it says so
-   (M01_H14) instead of offering it. */
+   was heard of it (C04_H01); then chapter 05 if it is here, or "More
+   chapters are not available yet." (M01_H14). */
 function showResult() {
   resultShown = true;
   pres.leave();
@@ -175,7 +175,9 @@ function showResult() {
   const next = progress.installed('C05');
   $('stmText').textContent = Story.say('C04_H01') + (next ? '' : '  ' + Story.say('M01_H14')) + (saveNote ? '  ' + Story.say(saveNote) : '');
   $('stmText').hidden = false;
-  $('stmBtns').innerHTML = [{ id: 'menu', cue: 'M00_H14', primary: true }, { id: 'replay', cue: 'M00_H15' }].map(btn).join('');
+  const btns = next ? [{ id: 'next', cue: 'M00_H13', primary: true }, { id: 'menu', cue: 'M00_H14' }] : [{ id: 'menu', cue: 'M00_H14', primary: true }];
+  btns.push({ id: 'replay', cue: 'M00_H15' });
+  $('stmBtns').innerHTML = btns.map(btn).join('');
   m.hidden = false;
   Input.unlock();
   draw();
@@ -190,6 +192,7 @@ function press(id) {
     case 'skipTalk': pres.skip(); heard(pres.tick(0)); draw(); return;   /* the rest of this exchange goes; the recap comes at once */
     case 'menu': ctx.menu(); return;
     case 'replay': ctx.chapter('C04'); return;
+    case 'next': ctx.chapter('C05'); return;   /* CONTINUE STORY: offered only when chapter 05 is installed */
   }
   if (run.step === 'DONE' && !resultShown) { showResult(); return; }
   stage.apply(run.dispatch({ type: 'ui', cmd: id }));
