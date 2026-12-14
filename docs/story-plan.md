@@ -10,16 +10,17 @@ It has three parts:
 2. **What is built now.** That is T01–T04: chapter 01's trial, silent,
    behind a switch. T05's shaft prototype and T06's finale prototype are
    described with their plans in Part 3, as built, behind `?proto=shaft`
-   and `?proto=finale`. So are T07 (the lines) and T09 (chapter 02).
+   and `?proto=finale`. So are T07 (the lines), T09 (chapter 02) and T10
+   (chapter 03).
 3. **The plan for T05–T13.** It covers every remaining step and the gates
    P1–P4, each mapped onto the code that exists.
 
 The package's own instruction is: "T00 uitvoeren… daarna alleen P1/kleinste
 noodzakelijke storyhooks in kleine toetsbare commits. Geen volledige campaign
 implementeren voordat P2/P3 de haalbaarheid aantonen." This branch does
-exactly that. Chapter 02 is built (T09); chapters 03–06 are planned
-here, not built, and the two prototypes only test whether C05 and C06 can
-work.
+exactly that. Chapters 02 and 03 are built (T09, T10); chapters 04–06
+are planned here, not built, and the two prototypes only test whether C05
+and C06 can work.
 
 Line numbers refer to this branch. Locations marked *(new)* were added by
 this work.
@@ -1075,7 +1076,7 @@ blocks and the pea-shooter.
 | chest_question (G02, N03) | After the chest, when nothing else is being said and Hanky is in the camp | Preparing, Gary there |
 | C01_N13 | The first stairs, while preparing | Only if the campaign has not heard it (a receipt in the progress) |
 | C02_N04 | The clear | Optional (P2); after W1's 8 s pause, so it can be dropped when the attack is very quick |
-| K2 (T03, G03, T04) | Tready back, crowned | The crown on him |
+| K2 (T03, G03, T04) | Tready back, crowned | Tready wearing the crown |
 | K3 (G04 … T07) | Both back | Both there |
 
 SKIP DIALOGUE (M01_H01) is on the card while anybody talks. It takes ENTER
@@ -1088,6 +1089,9 @@ when nothing else wants it; in PREPARE, ENTER stays START ATTACK.
 - "More chapters are not available yet." (M01_H14), since C03 is not
   installed;
 - MAIN MENU, and REPLAY CHAPTER (M00_H15).
+
+Since T10 installed chapter 03, the line about more chapters is gone from
+this result, and CONTINUE STORY into chapter 03 comes first (ENTER).
 
 The title is the result's, not a banner at the clear, so it does not tell
 the way-out plan before Gary asks for it.
@@ -1163,6 +1167,158 @@ were added, and progress saved before them still loads:
   the engine. Both stay off until a playtest shows they add something.
 - **Separation scene.** Text, Gary absent, with the danger at A shown.
 
+#### T10 as built
+
+Chapter 03 is playable from STORY: CONTINUE STORY on chapter 02's result,
+the chapter row on the front screen once chapter 02 is done, or TEST
+VERSIONS · CHAPTER 03 (`?chapter=c03`) with nothing done.
+
+**The ground** (`game/c03.js`, built block by block). Corners are
+inclusive; "top" is the first air.
+
+| Part | Where | What it is for |
+|---|---|---|
+| Open ground | Y40 | Mounds frame it, well away from the play area |
+| The camp | around (64.5, 40.5), radius 8 | The head of passage A: Tready (60.5, 41.5) and Gary (68.5, 41.5) |
+| Passage A | x 61–67, z 44–70, open to the sky | The open route: a step down every three blocks, from top 39 to top 31 |
+| The fall | x 62–66, z 71–72 | Loose earth up to y 33, a one-high gap above to see through: four blocks to dig for a way in |
+| The chamber | x 54–74, z 73–89, floor 31, six high | Two stone columns; the "lower region" |
+| The old chest | (64, 29, 86) | Under one block of loose earth (a 3×3 patch), between two pillar-stone stubs two high; gives DRILL BITS (20, through three blocks) |
+| West | x 46–53, z 79–81 | Up two, into the cave |
+| The cave | x 30–45, z 76–89, floor 33, five high | The "next open area" |
+| The ramp | x 34–37, z 76–87 | Rubble up one every two blocks from top 34 to the ground at z 75; where the roof leaves no head room it runs through a slot open to the sky |
+| East | x 75–88, z 81–83 | A dark passage on and down: where Gary goes |
+
+Hanky starts at (64.5, 35.5), looking down passage A between Tready and
+Gary, with 10 blocks and the pea-shooter. Nothing else is buried: no
+other chest, no mole.
+
+Two things changed after the first screenshots:
+
+- **The slope.** Passage A first went down a step every two blocks, twelve
+  deep. Walking down it, the camera (behind and above Hanky) ended up
+  inside the steps behind him. A step every three blocks, nine deep, keeps
+  the camera above them at the default pitch.
+- **The walkers in A.** At the bottom of a twelve-deep cutting they could
+  not be seen from its head. They now stand three to five down, in plain
+  sight.
+
+**The chapter** (`C03.Runner`):
+
+| Step | Done when | Shown |
+|---|---|---|
+| EXPLORE | The chamber reached, the designated chest opened with the drill really in hand, and the cave reached, in any order | EXPLORE BELOW THE SURFACE (C03_H01); OPEN THE BURIED CHEST (H02) once the chamber or the cave is reached and the chest is not open; EXPLORE THE LOWER AREA (H03) once it is; the dig hint at the fall and in the chamber; a ▼ over the fall, the chest, or the way west |
+| RETURN | Hanky back on the ground at the camp | RETURN TO THE SURFACE (H06), ▼ over Gary |
+| REVEAL | The talk with Gary over, skipped or refused, or 40 s at most | O1, then Gary's departure (G04) |
+| DONE | (the end) | "A little later..." as a card; Gary's can't-get-back goal (H07) and the chest recap (M01_H09); O2; the result |
+
+- **Any order** (A17, A42). The three exploration facts are separate. The
+  way back is asked for only when all three hold; going back to the camp
+  before that changes nothing, and the goal stays the one still open.
+  Nothing has to be dug twice.
+- **Only that chest counts.** It is the same fixed-loot adapter as in
+  chapter 02. Another chest does nothing, the same chest counts once, and
+  a wrong item shows M01_H17 and stops the reveal.
+- **The reveal** is set when Hanky gets back to the camp with all three
+  facts: `returned`, `olderWorldRevealed`, and `garyStatus`
+  `investigating`. That happens before a word is said.
+- **"A little later..."** is a step of its own, after the talk with Gary,
+  not at the same moment as his departure. It waits for the talk to end
+  (or for SKIP DIALOGUE), and never more than 40 s. Then:
+  - Gary is taken out of the world: he is simply gone, with no walk off
+    and no departure AI;
+  - three walkers are placed in passage A, in sight of its head;
+  - Hanky is put at the head of A with Tready, looking down it;
+  - `garyStatus` becomes `separated`, and the chapter is complete and
+    saved.
+- **The scene is safe.** From "a little later" on, Hanky is untargetable
+  and cannot be hurt, like Tready and Gary. With nobody to go after, the
+  walkers stand where they were put. They never come up the passage.
+- **No hazards.** The mole and the hot spring stay off (`mole` and
+  `hot_spring` are false). Nothing of them spawns or is said:
+  C03_N02, N03, H04 and H05 cannot show (A44).
+- **No checkpoint.** With no encounter, there is nothing to retry; a
+  knockout cannot happen. The package's "before the C03 lower encounter"
+  applies only if the mole is ever switched on.
+
+**The lines.**
+
+| Exchange | Asked for | Guard |
+|---|---|---|
+| C03_G01 | At the start | Exploring, Gary there |
+| C03_N01 | The first time in the chamber | Exploring, Hanky in the chamber; optional (P3) |
+| O1 (G02, N04, G03, N05) | Back at the camp with all three facts | Revealing, Gary there, the chest open |
+| departure (G04, S01) | Right after O1 | Revealing, Gary there |
+| O2 (T01, N06, T02, S02, N07) | "A little later" | Done, Tready there, Gary gone |
+
+C03_S01, "[A little later...]", is a silent row in the sheet's
+departure exchange. The card for it is the session's, at the moment the
+world changes: `Render.banner`, without the brackets.
+
+**The result** waits for O2, or SKIP DIALOGUE, or ENTER. It shows:
+
+- CHAPTER 03 COMPLETE (C03_H08);
+- Gary can't get back through the open passage; reach the old entrance
+  higher up (C03_H07), whatever was heard;
+- the chest recap, M01_H09;
+- "More chapters are not available yet." (M01_H14), since C04 is not
+  installed;
+- MAIN MENU, and REPLAY CHAPTER.
+
+**Front screen and progress.**
+
+- The chapter row now holds every open chapter: 01, 02 and 03 · A HOLE
+  NEW WORLD. The title comes from the briefing's chapter list, kept in
+  `Story.EXTRA` like chapter 02's.
+- Chapter 02's result offers CONTINUE STORY first.
+- `INSTALLED` is `['C01', 'C02', 'C03']`.
+
+**Validation.**
+
+- `tests/story-c03.test.js` *(new)*: 73 checks, in the real sim through
+  `C03.Stage`. They cover:
+  - the ground as built, the same every time;
+  - the whole way walked with the stick: no jump down A or up the ramp,
+    four blocks dug through the fall, the chest dug to and stepped on;
+  - the reveal, "a little later" and every line in order;
+  - the walkers standing still and nobody hurt;
+  - A17 and A42, in the sim and in all six orders as events;
+  - the designated chest only, and the drill running out;
+  - A18 (everything skipped) and the 40 s cap;
+  - A44, and every C03 cue bound or gated (A35);
+  - progress.
+- `tests/browser-c03.js` *(new)*: 49 checks in Chromium. They cover:
+  - the menu row and the play button's label;
+  - the way down, the chest and the cave;
+  - every line in order, with "a little later" between them;
+  - the card, the result and the save;
+  - REPLAY CHAPTER with SKIP DIALOGUE all the way;
+  - CONTINUE STORY from chapter 02;
+  - TEST VERSIONS · CHAPTER 03;
+  - a phone, through to the long goal at the end.
+- `tests/browser-c02.js`: the result now offers CONTINUE STORY, and the
+  menu goes on to chapter 03.
+
+**Files:**
+
+- `game/c03.js` *(new)* and `game/c03play.js` *(new)*.
+- `game/story.js`: `INSTALLED`, `CHAPTERS`, `EXTRA.C03`.
+- `game/c02play.js`: CONTINUE STORY.
+- `game/main.js`: `?chapter=c03`, and starting chapter 03.
+- `index.html` and `sw.js` (`v26-hole`).
+
+**For the playtest:**
+
+- Is the way down clear without the ▼ marks, or do they make it too easy?
+- Is the drill a good find for a chapter with nothing to fight, or would
+  a skin (something to wear) suit an old chest better?
+- Does the walk back from the top of the ramp to the camp feel long?
+- Does "a little later" read: Gary gone, the walkers in A? Or should the
+  scene show more, for instance Tready looking at the passage before
+  speaking?
+- Is a chapter without a hazard enough, or should the mole be tried
+  (`mole` on)?
+
 ### T11: C04, *Upper Management*
 
 - **Route.** The GOD reveal (R1) as a text sequence, then the platform route
@@ -1222,6 +1378,7 @@ so far", and are for its playtest.
    nothing in T05–T13 depends on it.
 5. **Chapter titles.** The cue sheet has chapter 01's title (M00_H02,
    THE FIRST DAY) and no title for the others. The menu's chapter row
-   needs them, so chapter 02's comes from the briefing's chapter list
-   (§6), as THE KING OF SOMEWHERE, kept in `Story.EXTRA` until the sheet
-   has a cue for it. Should M00 get a title cue per chapter?
+   needs them, so chapter 02's and chapter 03's come from the briefing's
+   chapter list (§6), as THE KING OF SOMEWHERE and A HOLE NEW WORLD, kept
+   in `Story.EXTRA` until the sheet has cues for them. Should M00 get a
+   title cue per chapter?

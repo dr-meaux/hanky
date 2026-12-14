@@ -156,8 +156,9 @@ function controls() {
 }
 
 /* CHAPTER 02 COMPLETE · FIND A SECOND WAY OUT, with the plan in one line
-   (M01_H08) whatever was heard of it; there is no chapter 03 yet, and it
-   says so (M01_H14) instead of offering it */
+   (M01_H08) whatever was heard of it; then on into chapter 03 when it is
+   here (CONTINUE STORY), or, when it is not, a line that says so (M01_H14)
+   instead of the button */
 function showResult() {
   resultShown = true;
   pres.leave();
@@ -167,7 +168,10 @@ function showResult() {
   const next = progress.installed('C03');
   $('stmText').textContent = Story.say('M01_H08') + (next ? '' : '  ' + Story.say('M01_H14')) + (saveNote ? '  ' + Story.say(saveNote) : '');
   $('stmText').hidden = false;
-  $('stmBtns').innerHTML = [{ id: 'menu', cue: 'M00_H14', primary: true }, { id: 'replay', cue: 'M00_H15' }].map(btn).join('');
+  const btns = next ? [{ id: 'next', cue: 'M00_H13', primary: true }, { id: 'menu', cue: 'M00_H14' }]
+                    : [{ id: 'menu', cue: 'M00_H14', primary: true }];
+  btns.push({ id: 'replay', cue: 'M00_H15' });
+  $('stmBtns').innerHTML = btns.map(btn).join('');
   m.hidden = false;
   Input.unlock();
   draw();
@@ -182,6 +186,7 @@ function press(id) {
     case 'skipTalk': pres.skip(); draw(); return;     /* the rest of this exchange goes; the result has the plan */
     case 'menu': ctx.menu(); return;
     case 'replay': ctx.chapter('C02'); return;
+    case 'next': ctx.chapter('C03'); return;   /* CONTINUE STORY: offered only when chapter 03 is installed */
   }
   if (run.step === 'DONE' && !resultShown) { showResult(); return; }
   stage.apply(run.dispatch({ type: 'ui', cmd: id }));

@@ -320,11 +320,11 @@ const aimAt = (h, e) => {
   p.complete('C01');
   ok(p.unlocked('C02') && p.offer().next.id === 'C02' && p.offer().open.length === 2, 'chapter 01 done: chapter 02 is next');
   p.complete('C02');
-  ok(p.offer().next.id === 'C02' && !p.unlocked('C03'), 'both done: chapter 02 to replay; chapter 03 is not installed');
+  ok(p.offer().next.id === 'C03' && p.unlocked('C03') && p.offer().open.length === 3, 'both done: chapter 03 is next');
   ok(p.receipt('C01_N13') && new Story.Progress(s).heard('C01_N13'), 'a receipt is written and read back');
   const old = mem();
   old.setItem(Story.PROGRESS_KEY, JSON.stringify({ schemaVersion: 1, campaignRevision: 'x', completedChapterIds: ['C01'] }));
   const q = new Story.Progress(old);
   ok(q.done('C01') && !q.heard('C01_N13') && Array.isArray(q.data.receipts), 'progress saved before receipts existed still loads');
-  ok(Story.CHAPTERS.map(c => c.n + ' ' + c.title()).join(' | ') === '01 THE FIRST DAY | 02 THE KING OF SOMEWHERE', 'the chapters by name');
+  ok(Story.CHAPTERS.map(c => c.n + ' ' + c.title()).join(' | ') === '01 THE FIRST DAY | 02 THE KING OF SOMEWHERE | 03 A HOLE NEW WORLD', 'the chapters by name');
 }

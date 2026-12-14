@@ -31,8 +31,21 @@ WebGL — for one player offline or up to four over a websocket.
   shells, then back to the pea-shooter. Prepare as you like, press START
   ATTACK, and see off four walkers from the far side. Tready comes back
   wearing a crown, and Gary asks how they get out if something gets in.
-  Chapters 03–06 are planned, not built. Once chapter 01 is done, the
-  front screen offers both chapters in a row.
+  CONTINUE STORY goes on to chapter 03.
+- **STORY: chapter 03, "A HOLE NEW WORLD"**. Go down passage A, an open
+  cutting by the camp, and dig through the earth that has fallen across
+  its foot. In the chamber behind it, an old chest lies under one block
+  of loose earth between two worn stubs of stone. It always holds DRILL
+  BITS, which shoot through three blocks at a time. West of the chamber
+  is a cave with a slot of sky in its roof and a ramp of rubble up
+  through it. The way back is open once all three are found, in any
+  order. Back at the camp the narrator remembers the chest: it was there
+  before the surface. Gary goes to look further on, and "a little later"
+  he has not come back: walkers stand in passage A, and the way now is
+  the old entrance higher up. There is no mole and no hot spring; both
+  are switches in the package, and both are off. Chapters 04–06 are
+  planned, not built. Once a chapter is done, the front screen offers
+  every chapter open so far in a row.
 - **The shaft prototype**, gate P2 of the story plan, behind
   `?proto=shaft`. With it, STORY becomes SHAFT TEST: break into the old
   cap over the entrance (one block and the rest gives way), go down the
@@ -53,9 +66,10 @@ WebGL — for one player offline or up to four over a websocket.
 - **TEST VERSIONS**, a link on the front screen, starts either prototype
   without typing an address, which an installed app has no way to do. Its
   buttons are STORY (the chapters as played), SHAFT, FINALE, FINALE FROM
-  C06, FINALE C06 LIVE and CHAPTER 02 (`?chapter=c02`: chapter 02 without
-  chapter 01 done). Picking one reloads the game with that flag in the
-  address, and STORY then plays it.
+  C06, FINALE C06 LIVE, CHAPTER 02 and CHAPTER 03 (`?chapter=c02` and
+  `?chapter=c03`: that chapter without the ones before it done). Picking
+  one reloads the game with that flag in the address, and STORY then
+  plays it.
 - **A world of blocks**, 128 × 96 × 128. A floor of earth over layers of
   dirt, stone and deep stone, a few low hills, thirty floating slabs in five
   tiers — each one reachable from the one below — and a few stone pillars.
@@ -207,7 +221,7 @@ your head, so you can dig straight down.
 | 3 | The brawler comes back: shooting, slamming, health, versus | done |
 | 4 | Waves, chests, the things in holes, moles — co-op | done |
 | 5 | Polish: sound, performance on old phones | done |
-| Story | Chapter 01's trial (T01–T04 of the story plan) with its lines (T07), chapter 02 (T09), the shaft prototype (T05) and the finale prototype (T06); the rest in [`docs/story-plan.md`](docs/story-plan.md) | **this** |
+| Story | Chapter 01's trial (T01–T04 of the story plan) with its lines (T07), chapter 02 (T09), chapter 03 (T10), the shaft prototype (T05) and the finale prototype (T06); the rest in [`docs/story-plan.md`](docs/story-plan.md) | **this** |
 
 ## How it is put together
 
@@ -397,6 +411,8 @@ game/presenter.js      who is talking, and when: the cue sheet's exchanges playe
 game/storyplay.js      STORY in the browser: the session, its effects on the world, the story card
 game/c02.js            chapter 02: the camp, the chest, its state machine, its effects on the world — browser and Node
 game/c02play.js        chapter 02 in the browser: the session, its card, the result
+game/c03.js            chapter 03: passage A, the chamber, the old chest, the cave, its state machine, "a little later" — browser and Node
+game/c03play.js        chapter 03 in the browser: the session, its card, the result
 game/shaft.js          the shaft prototype (?proto=shaft): the shaft and its cap, the "is it open" check, its state machine — browser and Node
 game/shaftplay.js      the shaft prototype in the browser: the session, its card, the result
 game/finale.js         the finale prototype (?proto=finale): the route to B, both fights, Gary, the way out, the epilogue — browser and Node
@@ -411,7 +427,7 @@ icons/                 favicon + app icons, drawn from the character
 docs/story/            the story package (design lock 2.0): briefing, cue sheet, manifest, acceptance tests
 docs/story-plan.md     the code audit for the story, and the plan for all of it
 tools/cues.js          cue sheet → game/cues.js, and its checks
-tests/                 `npm test`: the sim, the mesher, the cue sheet, the story runner, the presenter, the trial, chapter 02, the shaft and the finale in the sim; browser-*.js by hand
+tests/                 `npm test`: the sim, the mesher, the cue sheet, the story runner, the presenter, the trial, chapters 02 and 03, the shaft and the finale in the sim; browser-*.js by hand
 ```
 
 ## Working on it
@@ -421,9 +437,9 @@ a second. After changing `docs/story/HANKY-Cues.csv`, run `npm run cues`
 and commit the regenerated `game/cues.js`; the tests fail if the two
 disagree.
 
-`tests/browser-story.js`, `tests/browser-c02.js`, `tests/browser-shaft.js`
-and `tests/browser-finale.js` play the trial, chapter 02 and the two
-prototypes in a headless Chromium. They are not part of `npm test`, because they need a
+`tests/browser-story.js`, `tests/browser-c02.js`, `tests/browser-c03.js`,
+`tests/browser-shaft.js` and `tests/browser-finale.js` play the trial,
+chapters 02 and 03 and the two prototypes in a headless Chromium. They are not part of `npm test`, because they need a
 running server and Playwright:
 `HANKY_URL=http://localhost:8080/ node tests/browser-shaft.js`.
 

@@ -56,13 +56,18 @@ const PROTO_W = +((location.search.match(/[?&]w=(\d)/) || [])[1] || 3);
 const PROTO_FINALE = STORY_ON && !PROTO_SHAFT && typeof Finale !== 'undefined' && /[?&]proto=finale\b/.test(location.search);
 const PROTO_OPTS = { c06: /[?&]c06=live\b/.test(location.search) ? 'live' : 'reset', from: /[?&]from=c06\b/.test(location.search) ? 'c06' : 'c05' };
 const PROTO_NAME = PROTO_SHAFT ? Shaft.PROTO : PROTO_FINALE ? Finale.PROTO : null;
-/* ?chapter=c02: STORY opens chapter 02 whether chapter 01 is done or not
-   (TEST VERSIONS) */
-const FORCE_CHAPTER = STORY_ON && !PROTO_NAME && typeof C02 !== 'undefined' && /[?&]chapter=c02\b/.test(location.search) ? 'C02' : '';
+/* ?chapter=c02 or c03: STORY opens that chapter whether the ones before it
+   are done or not (TEST VERSIONS) */
+const FORCE_CHAPTER = (() => {
+  const m = STORY_ON && !PROTO_NAME && location.search.match(/[?&]chapter=(c0[23])\b/);
+  const id = m ? m[1].toUpperCase() : '';
+  return id === 'C02' && typeof C02 !== 'undefined' || id === 'C03' && typeof C03 !== 'undefined' ? id : '';
+})();
 let storyChapter = '';      /* the chapter STORY plays: picked in the chapter row, else the next one not done */
 let chapterPick = '';       /* the one picked in the row, if one was */
 /* whichever story session is running, if one is: they answer to the same calls */
 const session = () => StoryPlay.active ? StoryPlay : typeof C02Play !== 'undefined' && C02Play.active ? C02Play :
+                      typeof C03Play !== 'undefined' && C03Play.active ? C03Play :
                       PROTO_SHAFT && ShaftPlay.active ? ShaftPlay : PROTO_FINALE && FinalePlay.active ? FinalePlay : null;
 const storyNote = (type, data) => { const ss = session(); if (ss) ss.note(type, data); };
 
@@ -176,6 +181,7 @@ function startChapter(sctx, id) {
   const ss = session();
   if (ss) ss.stop();
   if (id === 'C02' && typeof C02Play !== 'undefined') C02Play.start(sctx);
+  else if (id === 'C03' && typeof C03Play !== 'undefined') C03Play.start(sctx);
   else StoryPlay.start(sctx);
 }
 
@@ -1169,11 +1175,12 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
   /* TEST VERSIONS: the story's prototypes, for a playtest without typing an
      address (an installed app has none to type into). Each one is this page
      with its flag, so picking one reloads the game with STORY set to it;
-     STORY goes back to the chapters as played; CHAPTER 02 opens chapter 02
-     without chapter 01 done. Open by itself while a test is loaded. */
+     STORY goes back to the chapters as played; CHAPTER 02 and CHAPTER 03
+     open that chapter without the ones before it done. Open by itself while
+     a test is loaded. */
   const TEST_NOW = PROTO_SHAFT ? 'proto=shaft'
                  : PROTO_FINALE ? 'proto=finale' + (PROTO_OPTS.from === 'c06' ? '&from=c06' : PROTO_OPTS.c06 === 'live' ? '&c06=live' : '')
-                 : FORCE_CHAPTER ? 'chapter=c02'
+                 : FORCE_CHAPTER ? 'chapter=' + FORCE_CHAPTER.toLowerCase()
                  : '';
   $('bTests').hidden = !STORY_ON;
   $('tests').hidden = !STORY_ON || !TEST_NOW;
@@ -1215,7 +1222,7 @@ window.HANKY = {
   get snaps() { return snaps.length; }, get pending() { return pending.length; },
   get slot() { return slot; }, get marks() { return lastMarks; }, get shots() { return myShots.length; },
   get fight() { return fightIn; }, get view() { return lastView; }, get solo() { return soloMode; }, get wave() { return lastWave; },
-  get story() { return StoryPlay.debug || (typeof C02Play !== 'undefined' && C02Play.debug) || (PROTO_SHAFT && ShaftPlay.debug) || (PROTO_FINALE && FinalePlay.debug) || null; }, Sound, Render
+  get story() { return StoryPlay.debug || (typeof C02Play !== 'undefined' && C02Play.debug) || (typeof C03Play !== 'undefined' && C03Play.debug) || (PROTO_SHAFT && ShaftPlay.debug) || (PROTO_FINALE && FinalePlay.debug) || null; }, Sound, Render
 };
 
 /* Which build is actually cached, so a stale copy is visible rather than
