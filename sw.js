@@ -1,5 +1,5 @@
 /* HANKY service worker — bump VERSION to ship a new build. */
-const VERSION = 'v19-wave2';
+const VERSION = 'v20-shaft';
 const CACHE = 'hanky-' + VERSION;
 const ASSETS = [
   './',
@@ -15,6 +15,8 @@ const ASSETS = [
   './game/cues.js',
   './game/story.js',
   './game/storyplay.js',
+  './game/shaft.js',
+  './game/shaftplay.js',
   './game/main.js',
   './icons/favicon.svg',
   './icons/favicon-32.png',

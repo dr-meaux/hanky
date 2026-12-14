@@ -47,6 +47,13 @@ const flash = new Map();    /* who was just hit, and for how much longer they sh
 let spectate = 0, overShown = false, overT = -1;
 let soloMode = 'coop';      /* alone: STORY, WAVES (co-op on your own) or FREE (dummies to practise on) */
 const STORY_ON = typeof Story !== 'undefined' && Story.FEATURES.story && !/[?&]story=0/.test(location.search);
+/* ?proto=shaft: STORY starts the P2 shaft prototype instead of chapter 01
+   (&w=2, 3 or 4 for the shaft's width) — a test rig for the story's gate P2 */
+const PROTO_SHAFT = STORY_ON && typeof Shaft !== 'undefined' && /[?&]proto=shaft\b/.test(location.search);
+const PROTO_W = +((location.search.match(/[?&]w=(\d)/) || [])[1] || 3);
+/* whichever story session is running, if one is: they answer to the same calls */
+const session = () => StoryPlay.active ? StoryPlay : PROTO_SHAFT && ShaftPlay.active ? ShaftPlay : null;
+const storyNote = (type, data) => { const ss = session(); if (ss) ss.note(type, data); };
 
 /* an arena to slowly circle behind the menus; built once, never played in */
 const menu = S.createWorld({ seed: 2024 });
@@ -61,7 +68,8 @@ function backdrop() {
   onMenuWorld = true;
 }
 function show(which) {
-  if (StoryPlay.active) StoryPlay.stop();     /* any menu ends a story session, cleanly */
+  const ss = session();
+  if (ss) ss.stop();                          /* any menu ends a story session, cleanly */
   Input.unlock();
   for (const id of SCREENS) $(id).hidden = (id !== which);
   overlay.classList.remove('hide');
@@ -130,11 +138,13 @@ function startSolo() {
   Net.store.set('bb.solo', soloMode);
   acc = 0;
   if (soloMode === 'story' && STORY_ON) {
-    StoryPlay.start({
+    const sctx = {
       touchy, play, slot: () => slot,
       menu: () => quitBtn.onclick(),
       waves: w => carryOn(w)
-    });
+    };
+    if (PROTO_SHAFT) ShaftPlay.start(sctx, PROTO_W);
+    else StoryPlay.start(sctx);
     return;
   }
   const w = S.createWorld({ mode: soloMode === 'coop' ? 'coop' : 'free' });
@@ -172,7 +182,7 @@ function stepSolo(dt, edges) {
   let guard = 8;
   while (acc >= S.TICK && guard-- > 0) {
     S.step(world, S.TICK); acc -= S.TICK;
-    if (world.log) StoryPlay.afterStep(world);     /* the story hears each step on its own */
+    if (world.log) { const ss = session(); if (ss) ss.afterStep(world); }   /* the story hears each step on its own */
   }
   if (guard <= 0) acc = 0;
   world.edits.length = 0;
@@ -717,13 +727,13 @@ function doBuild(me, plan, bodies) {
   if (have < need) {
     Render.setHint(have ? 'THAT NEEDS ' + need + ' BLOCKS — YOU HAVE ' + have : 'NO BLOCKS LEFT — DIG SOME', 2);
     Sound.play('empty');
-    StoryPlay.note('build', { ok: false, reason: 'material' });
+    storyNote('build', { ok: false, reason: 'material' });
     return;
   }
   ghostT = 1;
   const a = plan.a;
   const placed = r => {
-    if (r.length < plan.claim.length) { Sound.play('build', a[0] + 0.5, a[1] + 0.5, a[2] + 0.5); StoryPlay.note('build', { ok: true }); }
+    if (r.length < plan.claim.length) { Sound.play('build', a[0] + 0.5, a[1] + 0.5, a[2] + 0.5); storyNote('build', { ok: true }); }
   };
   if (!online) { placed(S.build(world, world.players[0], plan.kind, a[0], a[1], a[2], plan.dir, plan.claim, bodies)); return; }
   if (!pred) return;
@@ -839,7 +849,7 @@ function tools(dt, me, bodies, foes, edges) {
   if (edges.act2) {
     buildT = 0;
     /* nowhere for it to go, and we can say why: something is in the way */
-    if (!plan && (slot > 1 || hit)) StoryPlay.note('build', { ok: false, reason: 'obstructed' });
+    if (!plan && (slot > 1 || hit)) storyNote('build', { ok: false, reason: 'obstructed' });
   }
   if (Input.state.act2 || edges.act2) {
     buildT -= dt;
@@ -969,7 +979,7 @@ function showResults(r) {
    shoulder to watch over instead, and a tap moves on to the next. */
 function watching(frame) {
   const me = frame.me;
-  if (!downOf(me) || StoryPlay.active) return null;      /* the story has its own knocked-out card */
+  if (!downOf(me) || session()) return null;      /* the story has its own knocked-out card */
   if (!outOf(me)) {
     const secs = online ? Math.ceil(me.down / 10) : Math.ceil(me.downT);
     return { status: 'KNOCKED OUT', sub: 'BACK IN ' + Math.max(1, secs) };
@@ -993,7 +1003,8 @@ function loop(now) {
     if (edges.jump && jb && !(jb.downT > 0) && (jb.onGround || jb.jumps > 0)) Sound.play('jump', null, 0, 0, { double: !jb.onGround });
     frame = online ? stepOnline(dt, edges) : stepSolo(dt, edges);
     marks = lastMarks = tools(dt, frame.me, frame.bodies, frame.foes || [], edges);
-    if (StoryPlay.active) frame.wave = StoryPlay.frame(dt, frame.me, slot);
+    const ss = session();
+    if (ss) frame.wave = ss.frame(dt, frame.me, slot);
     drawInv(inHand(frame.me));
     for (const [id, t] of flash) { if (t - dt <= 0) flash.delete(id); else flash.set(id, t - dt); }
     view = watching(frame);
@@ -1101,19 +1112,19 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
     $('bSoloCoop').classList.toggle('sel', soloMode === 'coop');
     $('bSoloFree').classList.toggle('sel', soloMode === 'free');
     $('soloNote').textContent = soloMode === 'story'
-      ? Story.say('M00_H02') + ' \u00b7 ' + Story.say('M00_H03')
+      ? (PROTO_SHAFT ? Shaft.PROTO.note : Story.say('M00_H02') + ' \u00b7 ' + Story.say('M00_H03'))
       : soloMode === 'coop'
       ? 'Waves of them, and you on your own. Dig for chests; bore to the bedrock and see what comes up.'
       : 'No waves: three dummies to practise on, and the whole world to dig.';
     /* a chapter already done is one to replay */
     let done = false;
-    if (soloMode === 'story') { try { done = new Story.Progress(localStorage).done('C01'); } catch (e) {} }
+    if (soloMode === 'story' && !PROTO_SHAFT) { try { done = new Story.Progress(localStorage).done('C01'); } catch (e) {} }
     $('bSolo').textContent = soloMode === 'story' && done ? Story.say('M00_H15') : 'PLAY';
   };
   const saved = Net.store.get('bb.solo');
   soloMode = saved === 'free' ? 'free' : saved === 'story' && STORY_ON ? 'story' : 'coop';
   $('bSoloStory').hidden = !STORY_ON;
-  if (STORY_ON) $('bSoloStory').textContent = Story.say('M00_H01');
+  if (STORY_ON) $('bSoloStory').textContent = PROTO_SHAFT ? Shaft.PROTO.name : Story.say('M00_H01');
   $('bSoloStory').onclick = () => { soloMode = 'story'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
   $('bSoloCoop').onclick = () => { soloMode = 'coop'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
   $('bSoloFree').onclick = () => { soloMode = 'free'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
@@ -1143,7 +1154,7 @@ window.HANKY = {
   get snaps() { return snaps.length; }, get pending() { return pending.length; },
   get slot() { return slot; }, get marks() { return lastMarks; }, get shots() { return myShots.length; },
   get fight() { return fightIn; }, get view() { return lastView; }, get solo() { return soloMode; }, get wave() { return lastWave; },
-  get story() { return StoryPlay.debug; }, Sound, Render
+  get story() { return StoryPlay.debug || (PROTO_SHAFT && ShaftPlay.debug) || null; }, Sound, Render
 };
 
 /* Which build is actually cached, so a stale copy is visible rather than
