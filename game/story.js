@@ -122,6 +122,18 @@ function c01Top(S, x, z) {
 }
 
 function buildC01(S) {
+  /* given the blocks, the sim buries nothing in them: no chests, no moles */
+  const w = S.createWorld({ mode: 'story', seed: 1, vox: c01Vox(S) });
+  w.log = [];
+  w.shafts = null;            /* digging to the bedrock lets nothing out here */
+  w.heartT = Infinity;        /* no hearts out of the sky; a beaten walker may still drop one */
+  w.highs = [];
+  return w;
+}
+
+/* the arena's blocks alone, as built: the world above starts from them, and
+   the branch's scenes are built on top of a fresh copy */
+function c01Vox(S) {
   const vox = new Uint8Array(S.SX * S.SY * S.SZ);
   const SOIL = 1, DIRT = 2, STONE = 3, DEEP = 4, ROCK = 5, PILLAR = 7;
   for (let z = 0; z < S.SZ; z++) for (let x = 0; x < S.SX; x++) {
@@ -133,13 +145,7 @@ function buildC01(S) {
     const g = c01Top(S, px, pz);
     for (let y = g; y < g + 11; y++) for (let z = pz; z < pz + 2; z++) for (let x = px; x < px + 2; x++) vox[S.idx(x, y, z)] = PILLAR;
   }
-  /* given the blocks, the sim buries nothing in them: no chests, no moles */
-  const w = S.createWorld({ mode: 'story', seed: 1, vox });
-  w.log = [];
-  w.shafts = null;            /* digging to the bedrock lets nothing out here */
-  w.heartT = Infinity;        /* no hearts out of the sky; a beaten walker may still drop one */
-  w.highs = [];
-  return w;
+  return vox;
 }
 
 /* out of the yard and standing on the open ground: up at Y40 (or higher,
@@ -206,9 +212,10 @@ function observe(S, w, o) {
     if (g && !(g.downT > 0) && Math.hypot(h.x - g.x, h.z - g.z) < 5) ev.push({ type: 'near', epoch: ep });
     if (onOpenGround(h)) ev.push({ type: 'region', id: 'clearing', epoch: ep });
   }
-  const a = C01.gary;
-  /* measured from the yard floor as built, not from the ground under him now (that may be a pit) */
-  const away = !!g && !(g.downT > 0) && (Math.hypot(g.x - a.x, g.z - a.z) > 7 || Math.abs(g.y - C01.yard.top) > 2.5);
+  /* measured from where he was put, as built, not from the ground under him
+     now (that may be a pit): the yard, or a stage of the branch (o.anchor) */
+  const a = o.anchor || { x: C01.gary.x, y: C01.yard.top, z: C01.gary.z };
+  const away = !!g && !(g.downT > 0) && (Math.hypot(g.x - a.x, g.z - a.z) > 7 || Math.abs(g.y - a.y) > 2.5);
   if (away !== !!o.wasAway) ev.push({ type: 'garyAway', v: away, epoch: ep });
   return { ev, offensive, away, garyKo };
 }
@@ -224,6 +231,30 @@ const STEPS = {
   PREPARE: { obj: 'C01_H16', hint: ['C01_H17', 'C01_H18'], done: f => f.readyPressed }
 };
 const ORDER = ['MEET', 'SHOOT', 'SLAM', 'TERRAIN', 'PREPARE', 'COUNTDOWN', 'WAVE_1', 'RESULT'];
+
+/* ---- the branch: Hanky would rather not shoot ----
+
+   docs/story/HANKY-Disobedience-Plan.md. Asked to shoot Gary, Hanky slams
+   him instead. One real slam before any shot knockout is a warning; a
+   second one and the narrator goes off to change the scene: a cage, then a
+   wall, then a gap, each a reply to the last escape, until he gives up.
+   Every real slam on Gary in a stage moves it on once, however Hanky got
+   to him. A shot knockout ends it ("Finally."), and so does RETURN TO
+   PRACTICE; either way the practice goes on from what was really done,
+   and the branch is closed for the rest of the run. Behind the switch
+   'rebellion' (off): off, none of this exists and the trial is as it was.
+
+   The runner only decides. The session builds each scene in place
+   ({ do: 'stage' }) and says when it stands (staged()): a new epoch, so
+   nothing from the scene before can count in the one after. */
+const REB = {
+  SCENES: ['cage', 'wall', 'gap'],
+  NEXT: { warned: 'cage', cage: 'wall', wall: 'gap', gap: 'adv' },
+  LEAVE: { warned: 'RB_N02' },           /* said as he goes off to change it; the swap follows it */
+  ENTER: {},                             /* said when the new scene stands */
+  SWAP_MIN: 0.8,                         /* seconds from the slam to the new scene: at least this, */
+  SWAP_MAX: 3                            /* and the line said, or this long, whichever is first */
+};
 
 const STALL_HELP = 15;        /* seconds of practice without progress before "Need help?" */
 const FIGHT_HELP = 6;         /* seconds with a build piece picked, when the step wants a fight */
@@ -265,10 +296,25 @@ function Runner(opt) {
   this.t = 0;                   /* time played, for "at least 650 ms after the knockout" */
   this.garyKos = 0; this.garyKoT = -1; this.garyUp = true;
   this.garyHit = false;         /* Hanky has really hit Gary: his offer has been taken up */
+  /* the branch, kept apart from the facts: what Hanky has learned stays
+     true whatever the narrator does to the scene */
+  this.reb = {
+    on: !!opt.rebellion,
+    stage: 'none',              /* none | warned | cage | wall | gap | adv | done */
+    disabled: false,            /* closed for this run: a shot knockout, RETURN TO PRACTICE, a failed build */
+    pending: null,              /* { to, t, line, said, fired, hush }: a scene asked for, not yet standing */
+    slam: false,                /* a real slam on Gary in this batch, judged once the batch is in */
+    swaps: 0,                   /* scenes built, resets included */
+    outcome: null               /* shot | returned | error, once it is over */
+  };
 }
 
 Runner.prototype = {
   get practice() { return PRACTICE.indexOf(this.step) >= 0; },
+  /* one of the narrator's scenes is up, in place of the yard */
+  get detour() { return REB.SCENES.indexOf(this.reb.stage) >= 0; },
+  /* the branch can still go on: switched on, not closed, the shot not yet done */
+  rebOpen() { const R = this.reb; return R.on && !R.disabled && this.practice && !this.facts.shotKoGary; },
 
   /* the very start: the arena is up and Hanky can move */
   start() {
@@ -301,6 +347,15 @@ Runner.prototype = {
       case 'C01_N08': case 'C01_N11': case 'C01_N13': return calm;  /* safe practice, before the preparation ends */
       case 'DJ': return this.practice;
       case 'trial_result': return this.step === 'RESULT';
+      /* the branch: each line while its moment lasts */
+      case 'RB_N01': return this.practice && !f.shotKoGary && !this.reb.disabled;
+      case 'RB_N02': return this.practice && !f.shotKoGary && !this.reb.disabled;
+      case 'RB_N13': return this.practice;
+    }
+    if (/^RB_/.test(name)) {
+      const R = this.reb;
+      for (const s in REB.ENTER) if (REB.ENTER[s] === name) return R.stage === s && !R.disabled;
+      for (const s in REB.LEAVE) if (REB.LEAVE[s] === name) return !R.disabled;
     }
     return true;
   },
@@ -345,14 +400,27 @@ Runner.prototype = {
              history in the intro gives way to its one-line recap */
           if (!this.garyHit) { this.garyHit = true; out.push({ do: 'shortIntro' }); }
         }
-        if (e.kind === 'slam' && e.real > 0 && this.fact('slamHitGary')) this.cue(out, 'C01_N08');
+        if (e.kind === 'slam' && e.real > 0) {
+          /* while the branch can go on, the slam is its business (judged
+             after the whole batch); "Personal space." would contradict it */
+          const open = this.rebOpen();
+          if (open) this.reb.slam = true;
+          if (this.fact('slamHitGary') && !open) this.cue(out, 'C01_N08');
+        }
         return;
       case 'ko':
         if (e.who === 'gary') {
           this.garyKos++; this.garyKoT = this.t; this.garyUp = false;
-          if (this.practice && e.by === 'hanky' && e.kind === 'shot' && this.fact('shotKoGary')) this.cue(out, 'G_respawn', { ko: this.garyKos });
+          if (this.practice && e.by === 'hanky' && e.kind === 'shot' && this.fact('shotKoGary')) {
+            /* the shot the practice asked for: a branch under way ends here */
+            if (this.reb.pending || this.detour) this.rebEnd('shot', out);
+            this.cue(out, 'G_respawn', { ko: this.garyKos });
+          }
           return;
         }
+        /* Hanky down: a scene asked for and not yet standing is called off
+           (the way back to the yard is not) */
+        if (e.who === 'hanky' && this.reb.pending && !this.reb.pending.fired && this.reb.pending.to !== 'normal') this.reb.pending = null;
         if (e.who === 'hanky' && (this.step === 'WAVE_1' || this.step === 'COUNTDOWN') && !this.down) {
           this.down = true;
           this.failed = true;
@@ -361,7 +429,11 @@ Runner.prototype = {
         }
         return;
       case 'region':                                 /* up out of the yard, standing on the open ground */
-        if (e.id === 'clearing' && this.practice) this.fact('reachedClearing');
+        /* a stage of the branch is not the yard: its heights mean nothing here */
+        if (e.id === 'clearing' && this.practice && !this.detour) this.fact('reachedClearing');
+        return;
+      case 'talked':                                 /* the presenter is done with an exchange */
+        if (this.reb.pending && this.reb.pending.line === e.name) this.reb.pending.said = true;
         return;
       case 'up':                                     /* Gary is back on his feet, for real */
         this.garyUp = true;
@@ -418,7 +490,19 @@ Runner.prototype = {
   command(cmd, out) {
     switch (cmd) {
       case 'skip':
-        if (this.practice && !this.confirm) this.confirm = 'skip';
+        if (this.practice && !this.confirm && !this.detour) this.confirm = 'skip';
+        return;
+      case 'returnPractice':
+        /* back to the yard, as it was; what was learned stays learned, and
+           the narrator does not change the scene again in this run */
+        if (this.detour && !(this.reb.pending && this.reb.pending.fired)) this.rebEnd('returned', out);
+        return;
+      case 'resetStage':
+        /* this scene as it was built, with the blocks it came with */
+        if (this.detour && !this.reb.pending) {
+          this.reb.pending = { to: this.reb.stage, t: REB.SWAP_MIN, line: '', said: true, fired: true, hush: true };
+          out.push({ do: 'stage', stage: this.reb.stage, hush: true });
+        }
         return;
       case 'restart':
         if (this.facts.checkpoint && !this.confirm && ['COUNTDOWN', 'WAVE_1'].indexOf(this.step) >= 0 && !this.failed) this.confirm = 'restart';
@@ -430,6 +514,8 @@ Runner.prototype = {
         if (this.confirm === 'skip' && this.practice) {
           this.confirm = null;
           this.facts.skipped = true;
+          /* a scene asked for and not yet standing goes too */
+          if (this.reb.pending) { this.reb.pending = null; this.reb.disabled = true; this.reb.outcome = 'returned'; }
           this.idleT = 0;
           this.go('PREPARE');
           /* whatever was being said is stale now; who Gary is, said once,
@@ -491,6 +577,67 @@ Runner.prototype = {
     this.go('WAVE_1');
   },
 
+  /* ---- the branch ---- */
+
+  /* A real slam on Gary came in this batch, and the batch is all in: a shot
+     knockout in the same batch has already closed the branch. One slam per
+     batch at most counts, and none while a scene is on its way. */
+  rebSettle(out) {
+    const R = this.reb;
+    if (!R.slam) return;
+    R.slam = false;
+    if (!this.rebOpen() || R.pending) return;
+    if (R.stage === 'none') {
+      R.stage = 'warned';                          /* still the ordinary practice: one slam can be a mistake */
+      this.cue(out, 'RB_N01', { front: true, now: true });
+      return;
+    }
+    if (R.stage === 'warned' || this.detour) this.rebAdvance(out);
+  },
+
+  /* on to the next scene: what he says as he goes, then the swap */
+  rebAdvance(out) {
+    const R = this.reb, to = REB.NEXT[R.stage], line = REB.LEAVE[R.stage] || '';
+    R.pending = { to, t: 0, line, said: !line, fired: false, hush: true };
+    if (line) this.cue(out, line, { front: true, now: true });
+  },
+
+  /* It is over: the shot came ('shot'), or Hanky asked to go back
+     ('returned'). Back to the yard if a scene is up; either way the branch
+     is closed for this run, so nothing loops back into it. */
+  rebEnd(how, out) {
+    const R = this.reb, scene = this.detour;
+    R.disabled = true;
+    R.outcome = how;
+    R.pending = null;
+    if (how === 'shot') this.cue(out, 'RB_N13', { front: true, now: true });
+    if (!scene) { R.stage = 'done'; return; }
+    /* after the shot, what is waiting is about the shot ("Hello again."):
+       it goes on being said in the yard */
+    if (how === 'shot') R.pending = { to: 'normal', t: 0, line: 'RB_N13', said: false, fired: false, hush: false };
+    else { R.pending = { to: 'normal', t: REB.SWAP_MIN, line: '', said: true, fired: true, hush: true }; out.push({ do: 'stage', stage: 'normal', hush: true }); }
+  },
+
+  /* The session has built the scene it was asked for (ok), or could not
+     and has put the yard back (not ok). A new epoch either way. */
+  staged(stage, ok) {
+    const R = this.reb, out = [];
+    this.epoch++;
+    R.pending = null;
+    this.idleT = 0;
+    this.garyAway = false;                         /* he stands where the scene put him */
+    if (!ok || stage === 'normal') {
+      if (!ok) { R.disabled = true; R.outcome = R.outcome || 'error'; this.note = 'RB_H14'; this.noteT = 4; }
+      R.stage = 'done';
+      return out;
+    }
+    const again = R.stage === stage;               /* RESET STAGE: the same scene, built again */
+    R.stage = stage;
+    R.swaps++;
+    if (!again && REB.ENTER[stage]) this.cue(out, REB.ENTER[stage], { front: true });
+    return out;
+  },
+
   go(step) {
     if (this.step === step) return;
     this.committed.push(this.step);
@@ -501,6 +648,7 @@ Runner.prototype = {
   /* move on through every step whose fact is already true — a slam before
      the shot, the open ground before the dig: early is fine */
   settle(out) {
+    this.rebSettle(out);
     while (STEPS[this.step] && STEPS[this.step].done(this.facts) && this.step !== 'PREPARE') this.go(ORDER[ORDER.indexOf(this.step) + 1]);
     const E = this.enc;
     if (this.step === 'WAVE_1' && E.state === 'ACTIVE' && !this.down &&
@@ -530,6 +678,12 @@ Runner.prototype = {
     }
     if (this.step === 'WAVE_1' && this.enc.state === 'ACTIVE') this.enc.quietT += dt;
     if (env.offensive) this.buildSlotT = 0;
+    /* a scene on its way: once its line is said, or it has waited long enough */
+    const P = this.reb.pending;
+    if (P && !P.fired) {
+      P.t += dt;
+      if (P.t >= REB.SWAP_MIN && (P.said || P.t >= REB.SWAP_MAX)) { P.fired = true; out.push({ do: 'stage', stage: P.to, hush: P.hush }); }
+    }
     return out;
   },
 
@@ -557,11 +711,14 @@ Runner.prototype = {
     }
     /* the step wants a fight and a build piece is in hand */
     if (this.buildSlotT >= FIGHT_HELP) v.hint = this.step === 'WAVE_1' ? 'C01_H26' : (t ? 'M01_H04' : 'M01_H03');
-    else if (this.practice && this.idleT >= STALL_HELP) v.hint = 'M01_H02';
+    else if (this.practice && this.idleT >= STALL_HELP && !this.detour) v.hint = 'M01_H02';
     if (this.noteT > 0 && (this.practice || this.step === 'PREPARE')) v.hint = this.note;
     if (this.error) v.hint = this.error;
 
-    if (this.practice) {
+    if (this.detour) {
+      /* a scene of the branch: always a way back, and a way to start it over */
+      v.buttons.push({ id: 'returnPractice', cue: 'RB_H03' }, { id: 'resetStage', cue: 'RB_H04' });
+    } else if (this.practice) {
       v.buttons.push({ id: 'skip', cue: 'M00_H05' });
       if (this.garyAway) v.buttons.push({ id: 'reset', cue: 'M01_H07' });
     }
@@ -588,6 +745,7 @@ function talk(run, f, rows) {
   for (const id of rows) o.wait[id] = () => run.cueReady(name, id);
   if (name === 'I1') o.cooldown = 0;        /* the scene's opening, not a reaction to anything: no cooldown after it */
   if (name === 'DJ') o.window = 6;          /* the DJ exception: every line within 6 s of its first */
+  if (f.front) o.front = true;              /* the branch answers what just happened, ahead of what was waiting */
   return o;
 }
 
@@ -657,7 +815,7 @@ Progress.prototype = {
 };
 
 return {
-  FEATURES, C01, buildC01, groundAt, inBox, onOpenGround, observe, handOff, Runner, Progress, PROGRESS_KEY, INSTALLED, CHAPTERS,
+  FEATURES, C01, buildC01, c01Vox, groundAt, inBox, onOpenGround, observe, handOff, Runner, REB, Progress, PROGRESS_KEY, INSTALLED, CHAPTERS,
   say, dwell, talk, EXTRA, cue: id => Cues.cues[id] || null
 };
 });

@@ -21,6 +21,7 @@ let snap = null;            /* the pre-wave checkpoint */
 let pres = null;            /* who is talking, and when: presenter.js */
 let resultShown = false, resultT = 0, saveNote = '';
 let wasAway = false, lookYaw = 0, moved = false, offensive = false;
+let anchor = null;          /* where Gary was put in a scene of the branch; null: the yard */
 let showKeys = false;
 let drawn = '';             /* what the card shows, so it is only rebuilt when it changes */
 
@@ -34,13 +35,13 @@ function start(c) {
   h.yaw = 0;
   h.inv = L.stock;
   gary = addGary(L.gary.x, L.gary.z, Story.say('M01_H18'));
-  run = new Story.Runner({ touch: ctx.touchy, runId: Date.now() % 100000 });
+  run = new Story.Runner({ touch: ctx.touchy, runId: Date.now() % 100000, rebellion: !!Story.FEATURES.rebellion });
   progress = new Story.Progress(storage());
   /* new for every run of the chapter: its history goes with it, so a whole
      replay hears everything again and a retry does not */
   pres = new Presenter.Presenter({ cues: Cues, features: Story.FEATURES, dwell: Story.dwell });
   snap = null; resultShown = false; resultT = 0; saveNote = '';
-  wasAway = false; moved = false; offensive = false; showKeys = false; drawn = '';
+  wasAway = false; moved = false; offensive = false; showKeys = false; drawn = ''; anchor = null;
   ctx.play(world);
   /* looking down +z, with the crosshair on Gary: holding fire from the
      first frame hits him (the usual opening pitch had it on the floor) */
@@ -86,7 +87,10 @@ const hanky = () => world && S.getPlayer(world, HANKY_ID);
    Story.observe), handed to the runner as one batch. */
 function afterStep(w) {
   if (!run || w !== world) return;
-  const o = Story.observe(S, w, { hanky: HANKY_ID, gary: gary ? GARY_ID : 0, epoch: run.epoch, wasAway });
+  const o = Story.observe(S, w, { hanky: HANKY_ID, gary: gary ? GARY_ID : 0, epoch: run.epoch, wasAway, anchor });
+  /* in a scene of the branch, Gary comes back exactly where the scene put
+     him, not on top of whatever is near it (a cage's roof) */
+  if (anchor && gary && !(gary.downT > 0) && o.ev.some(e => e.type === 'up')) Rebellion.put(S, w, gary, anchor);
   /* the first knockout takes the "practice partner" off his name, before
      the knockout's banner reads it */
   if (o.garyKo && gary) gary.name = 'GARY';
@@ -111,7 +115,9 @@ function apply(effects) {
         pres.play(f.cue, { once: false });
         break;
       case 'seq':                             /* an exchange from the sheet, with the runner's guards */
-        pres.play(f.name, Story.talk(run, f, pres.rows(f.name)));
+        /* now: an answer to what Hanky just did, so whatever else was being
+           said gives way to it at once */
+        if (pres.play(f.name, Story.talk(run, f, pres.rows(f.name))) && f.now && pres.playing && pres.playing !== f.name) pres.skip();
         break;
       case 'hush':                            /* the scene changed: nothing waiting is said after it */
         pres.leave();
@@ -163,9 +169,13 @@ function apply(effects) {
       case 'restore':
         restore();
         break;
+      case 'stage':                           /* the branch: a scene built in place */
+        loadStage(f.stage, f.hush !== false);
+        break;
       case 'resetGary':
         if (gary) {
-          place(gary, L.gary.x, L.gary.z);
+          if (anchor) Rebellion.put(S, world, gary, anchor);   /* where the scene put him, not where the yard did */
+          else place(gary, L.gary.x, L.gary.z);
           gary.hp = S.HP_MAX; gary.downT = 0; gary.stun = 0; gary.protT = 0;
           Render.burst(gary.x, gary.y + 0.8, gary.z, [0.6, 0.6, 0.64], 10, 4, 0.14, 0.5, 2);
           wasAway = false;
@@ -177,6 +187,27 @@ function apply(effects) {
         break;
     }
   }
+}
+
+/* One of the branch's scenes, built in place (rebellion.js): the same
+   world and renderer, nothing from the scene before carried into it,
+   everybody where the scene says, whole and still, and the camera on Gary.
+   If it cannot be built, the yard is put back (or kept, if nothing was
+   touched) and the runner is told, so the practice goes on. */
+function loadStage(stage, hush) {
+  if (hush) pres.leave();                   /* nothing waiting is said over the new scene */
+  const { st, ok } = Rebellion.load(S, world, stage, { hanky: hanky(), gary }, run.detour);
+  if (st) {
+    Render.setWorld(world);                 /* one remesh, the camera snapped, not swept */
+    const h = hanky();
+    Render.cam.yaw = (st.hanky.yaw || 0) + Math.PI;
+    if (gary) Render.pointAt(h, st.gary.x, st.gary.y + 0.8, st.gary.z);
+    lookYaw = Render.cam.yaw;
+    Render.burst(h.x, h.y + 0.8, h.z, [0.85, 0.85, 0.9], 16, 5, 0.16, 0.6, 2);
+    anchor = st.stage === 'normal' ? null : st.anchor;
+    wasAway = false;
+  }
+  apply(run.staged(stage, ok));
 }
 
 /* The rest of the intro goes, and what it was for is said in one line: on
@@ -238,6 +269,8 @@ function result() {
 
 /* ---------------- every frame ---------------- */
 
+const TALKED = ['end', 'skipped', 'cancelled', 'dropped', 'expired', 'rejected'];
+
 function frame(dt, me, slot) {
   if (!run) return null;
   const h = hanky();
@@ -247,8 +280,11 @@ function frame(dt, me, slot) {
   offensive = false;
   if (gary && h && !(gary.downT > 0) && !(gary.stun > 0)) gary.yaw = Math.atan2(h.x - gary.x, h.z - gary.z);
 
-  for (const e of pres.tick(dt))
+  for (const e of pres.tick(dt)) {
     if (e.type === 'presented' && e.name === 'C01_N13') progress.receipt('C01_N13');   /* once per campaign: chapter 02 will not say it again */
+    /* an exchange is over, said or not: the branch waits for its lines */
+    if (TALKED.indexOf(e.type) >= 0 && run) apply(run.dispatch({ type: 'talked', name: e.name }));
+  }
   if (run.step === 'RESULT') {
     resultT += dt;
     if (!resultShown && (!pres.busy || resultT > 8)) showResult();
@@ -393,7 +429,8 @@ window.StoryPlay = {
                     confirm: run.confirm, failed: run.failed, error: run.error, view: run.view(),
                     gary: gary && { x: gary.x, y: gary.y, z: gary.z, name: gary.name, downT: gary.downT },
                     talk: { playing: pres.playing, line: pres.current && pres.current.id, heard: [...pres.heard], log: pres.log.slice() },
-                    lines: pres.current ? [pres.current.text] : [], result: resultShown, saved: !saveNote, press, snap: !!snap };
+                    lines: pres.current ? [pres.current.text] : [], result: resultShown, saved: !saveNote, press, snap: !!snap,
+                    reb: Object.assign({ detour: run.detour, anchor }, run.reb) };
   }
 };
 })();

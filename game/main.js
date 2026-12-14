@@ -56,9 +56,14 @@ const PROTO_W = +((location.search.match(/[?&]w=(\d)/) || [])[1] || 3);
 const PROTO_FINALE = STORY_ON && !PROTO_SHAFT && typeof Finale !== 'undefined' && /[?&]proto=finale\b/.test(location.search);
 const PROTO_OPTS = { c06: /[?&]c06=live\b/.test(location.search) ? 'live' : 'reset', from: /[?&]from=c06\b/.test(location.search) ? 'c06' : 'c05' };
 const PROTO_NAME = PROTO_SHAFT ? Shaft.PROTO : PROTO_FINALE ? Finale.PROTO : null;
+/* ?rebellion=on: chapter 01 with its branch switched on, where Hanky slams
+   Gary instead of shooting him (TEST VERSIONS; docs/story/HANKY-Disobedience-Plan.md) */
+const REBELLION_ON = STORY_ON && !PROTO_NAME && typeof Rebellion !== 'undefined' && /[?&]rebellion=on\b/.test(location.search);
+if (REBELLION_ON) Story.FEATURES.rebellion = true;
 /* ?chapter=c02 to c06: STORY opens that chapter whether the ones before
    it are done or not (TEST VERSIONS) */
 const FORCE_CHAPTER = (() => {
+  if (REBELLION_ON) return 'C01';
   const m = STORY_ON && !PROTO_NAME && location.search.match(/[?&]chapter=(c0[2-6])\b/);
   const id = m ? m[1].toUpperCase() : '';
   const here = { C02: typeof C02 !== 'undefined', C03: typeof C03 !== 'undefined', C04: typeof C04 !== 'undefined', C05: typeof C05 !== 'undefined', C06: typeof C06 !== 'undefined' };
@@ -1198,6 +1203,7 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
      loaded. */
   const TEST_NOW = PROTO_SHAFT ? 'proto=shaft'
                  : PROTO_FINALE ? 'proto=finale' + (PROTO_OPTS.from === 'c06' ? '&from=c06' : PROTO_OPTS.c06 === 'live' ? '&c06=live' : '')
+                 : REBELLION_ON ? 'rebellion=on'
                  : FORCE_CHAPTER ? 'chapter=' + FORCE_CHAPTER.toLowerCase() + (FLYERS_ON ? '&flyers=on' : '')
                  : '';
   $('bTests').hidden = !STORY_ON;
@@ -1209,7 +1215,7 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
       soloMode = 'story'; Net.store.set('bb.solo', soloMode);
       if (b.dataset.test === TEST_NOW) { drawSoloMode(); return; }
       const q = new URLSearchParams(location.search);
-      for (const k of ['proto', 'w', 'c06', 'from', 'chapter', 'flyers']) q.delete(k);
+      for (const k of ['proto', 'w', 'c06', 'from', 'chapter', 'flyers', 'rebellion']) q.delete(k);
       for (const [k, v] of new URLSearchParams(b.dataset.test)) q.set(k, v);
       const s = q.toString();
       location.href = location.pathname + (s ? '?' + s : '') + location.hash;

@@ -1,5 +1,5 @@
 {
-  "revision": "2.0-design-lock",
+  "revision": "2.1-disobedience",
   "status": "UNBOUND_DESIGN_ONLY",
   "canonical_source": "HANKY-Cues.csv",
   "notes": "Generated view; no executable guards; master supersedes prior phases; bind only after code audit. Optional features OFF until approved. Sequences specify presentation, not gameplay progression.",
@@ -11,7 +11,8 @@
     "mole": false,
     "hot_spring": false,
     "wall_breach": false,
-    "rumble": false
+    "rumble": false,
+    "rebellion": false
   },
   "sequences": {
     "I1": {
@@ -1330,6 +1331,41 @@
       "proposed_family": "optional.boundary",
       "predecessor_cue_id": null,
       "status": "UNBOUND"
+    },
+    {
+      "owner": "story_runner",
+      "proposed_family": "target.hit",
+      "predecessor_cue_id": null,
+      "status": "UNBOUND",
+      "source_trigger": "rebellion_first_slam"
+    },
+    {
+      "owner": "story_runner",
+      "proposed_family": "target.hit",
+      "predecessor_cue_id": null,
+      "status": "UNBOUND",
+      "source_trigger": "rebellion_second_slam"
+    },
+    {
+      "owner": "story_runner",
+      "proposed_family": "target.ko",
+      "predecessor_cue_id": null,
+      "status": "UNBOUND",
+      "source_trigger": "rebellion_shot_ko"
+    },
+    {
+      "owner": "hud_ui",
+      "proposed_family": "ui.state",
+      "predecessor_cue_id": null,
+      "status": "UNBOUND",
+      "source_trigger": "rebellion_stage_ui"
+    },
+    {
+      "owner": "hud_ui",
+      "proposed_family": "ui.state",
+      "predecessor_cue_id": null,
+      "status": "UNBOUND",
+      "source_trigger": "rebellion_stage_failed"
     }
   ],
   "cues": [
@@ -5591,6 +5627,126 @@
       "feature_gate": "extra_reactions",
       "release_policy": "OPTIONAL_OFF",
       "binding_owner": "engine_adapter",
+      "integration_status": "UNBOUND"
+    },
+    {
+      "order": "214",
+      "scene": "01.R | Rebellion: warning and return",
+      "id": "RB_N01",
+      "speaker": "NARRATOR",
+      "kind": "VOICE",
+      "priority": "P1",
+      "trigger": "rebellion_first_slam",
+      "conditions": "first real slam by Hanky on Gary before any shot KO; normal practice; once per run",
+      "delay_ms": "250",
+      "english": "Shoot, Hanky. Not hit.",
+      "direction": "patient correction",
+      "editorial_review": "The warning: one slam can be a mistake. Replaces C01_N08 while the branch is possible.",
+      "filename": "RB_N01.mp3",
+      "production_status": "NARRATOR CANDIDATE",
+      "feature_gate": "rebellion",
+      "release_policy": "CONTEXT_GUARDED",
+      "binding_owner": "story_runner",
+      "integration_status": "UNBOUND"
+    },
+    {
+      "order": "215",
+      "scene": "01.R | Rebellion: warning and return",
+      "id": "RB_N02",
+      "speaker": "NARRATOR",
+      "kind": "VOICE",
+      "priority": "P1",
+      "trigger": "rebellion_second_slam",
+      "conditions": "second distinct real slam before any shot KO, after RB_N01; the cage follows when it has been said",
+      "delay_ms": "250",
+      "english": "Right. I can fix this.",
+      "direction": "brisk, already rolling up sleeves",
+      "editorial_review": "Sets up the first scene change; progress never waits on it beyond a short limit.",
+      "filename": "RB_N02.mp3",
+      "production_status": "NARRATOR CANDIDATE",
+      "feature_gate": "rebellion",
+      "release_policy": "CONTEXT_GUARDED",
+      "binding_owner": "story_runner",
+      "integration_status": "UNBOUND"
+    },
+    {
+      "order": "216",
+      "scene": "01.R | Rebellion: warning and return",
+      "id": "RB_N13",
+      "speaker": "NARRATOR",
+      "kind": "VOICE",
+      "priority": "P1",
+      "trigger": "rebellion_shot_ko",
+      "conditions": "Hanky's shot knocks Gary out while the branch is under way; ends it, back to the practice",
+      "delay_ms": "300",
+      "english": "Finally.",
+      "direction": "relief",
+      "editorial_review": "The return rule: the ordinary practice goes on from what is really done.",
+      "filename": "RB_N13.mp3",
+      "production_status": "NARRATOR CANDIDATE",
+      "feature_gate": "rebellion",
+      "release_policy": "CONTEXT_GUARDED",
+      "binding_owner": "story_runner",
+      "integration_status": "UNBOUND"
+    },
+    {
+      "order": "217",
+      "scene": "01.R | Rebellion: warning and return",
+      "id": "RB_H03",
+      "speaker": "HUD",
+      "kind": "HUD",
+      "priority": "P0",
+      "trigger": "rebellion_stage_ui",
+      "conditions": "any special stage",
+      "delay_ms": "0",
+      "english": "RETURN TO PRACTICE",
+      "direction": "button",
+      "editorial_review": "Always a way back to the ordinary practice; no progress lost.",
+      "filename": "",
+      "production_status": "NOT AUDIO",
+      "feature_gate": "rebellion",
+      "release_policy": "CONTEXT_GUARDED",
+      "binding_owner": "story_runner",
+      "integration_status": "UNBOUND"
+    },
+    {
+      "order": "218",
+      "scene": "01.R | Rebellion: warning and return",
+      "id": "RB_H04",
+      "speaker": "HUD",
+      "kind": "HUD",
+      "priority": "P0",
+      "trigger": "rebellion_stage_ui",
+      "conditions": "any special stage",
+      "delay_ms": "0",
+      "english": "RESET STAGE",
+      "direction": "button",
+      "editorial_review": "The current stage as it was built, blocks back; earlier escapes stay done.",
+      "filename": "",
+      "production_status": "NOT AUDIO",
+      "feature_gate": "rebellion",
+      "release_policy": "CONTEXT_GUARDED",
+      "binding_owner": "story_runner",
+      "integration_status": "UNBOUND"
+    },
+    {
+      "order": "219",
+      "scene": "01.R | Rebellion: warning and return",
+      "id": "RB_H14",
+      "speaker": "HUD",
+      "kind": "HUD",
+      "priority": "P0",
+      "trigger": "rebellion_stage_failed",
+      "conditions": "a stage of the branch failed to build; the yard is back",
+      "delay_ms": "0",
+      "english": "That scene could not be built. Back to the practice.",
+      "direction": "notice",
+      "editorial_review": "Recovery message: says what happened and what is true now.",
+      "filename": "",
+      "production_status": "NOT AUDIO",
+      "feature_gate": "rebellion",
+      "release_policy": "CONTEXT_GUARDED",
+      "binding_owner": "story_runner",
       "integration_status": "UNBOUND"
     }
   ]
