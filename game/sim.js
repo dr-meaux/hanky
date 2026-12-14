@@ -211,7 +211,8 @@ function createWorld(opt) {
     chests: [],                             /* where the buried ones are (the authority's copy) */
     vents: [], nextVent: 1, ventT: 0, shafts: [],
     wave: 0, waveT: WAVE_FIRST, score: 0, kills: 0,
-    highs: []                               /* the top slabs, where a portal drops you */
+    highs: [],                              /* the top slabs, where a portal drops you */
+    log: null                               /* story only: who hit whom with what, jumps, digs, kills — see story.js */
   };
   if (opt.vox) w.vox.set(opt.vox);
   else {
@@ -384,6 +385,7 @@ function movePlayer(w, p, dt, edges) {
   if (p.faceT > 0) p.faceT -= dt;
 
   if (edges.jump && (p.onGround || p.jumps > 0)) {
+    if (w.log) w.log.push(['jump', p.id, p.onGround ? 1 : 2]);
     if (!p.onGround) p.jumps--;
     p.vy = JUMP; p.onGround = false;
   }
@@ -548,7 +550,7 @@ function stepBullets(w, dt) {
     }
     const hx = b.x + dx * bt, hy = b.y + dy * bt, hz = b.z + dz * bt;
     if (who || foe) {
-      if (who) hurt(w, who, b.dmg, b.owner, hx, hy, hz); else hurtEnemy(w, foe, b.dmg, b.owner, hx, hy, hz);
+      if (who) hurt(w, who, b.dmg, b.owner, hx, hy, hz, 'shot'); else hurtEnemy(w, foe, b.dmg, b.owner, hx, hy, hz);
       const t = who || foe;
       if (b.g === 'slug' && !(t.downT > 0) && !t.dead) {           /* and it shoves */
         if (who) knock(w, who, dx, dz, 9, 5, 0.3);
@@ -612,14 +614,15 @@ function carve(w, cx, cy, cz, r) {
   return n;
 }
 
-function hurt(w, p, dmg, by, x, y, z) {
+function hurt(w, p, dmg, by, x, y, z, kind) {
   if (p.downT > 0) return false;
   const real = p.protT > 0 ? 0 : dmg;                 /* just back: it bounces off */
   w.fx.push(['hit', p.id, r2(x), r2(y), r2(z), by || 0, Math.ceil(real)]);
+  if (w.log) w.log.push(['hit', p.id, by || 0, kind || '', Math.ceil(real)]);
   if (!real) return false;
   p.hp -= real;
   if (by && by !== p.id) { p.lastBy = by; p.lastByT = w.time; }
-  if (p.hp <= 0) knockOut(w, p);
+  if (p.hp <= 0) knockOut(w, p, kind);
   return true;
 }
 
@@ -633,7 +636,7 @@ function knock(w, p, dx, dz, h, up, stun) {
 /* Down. Whoever hurt you last, not long ago, gets the knockout. In versus
    it costs a life, and the last one puts you out of the round. Your gun
    goes down with you; what you wear stays on. */
-function knockOut(w, p) {
+function knockOut(w, p, kind) {
   const killer = p.lastBy && w.time - p.lastByT < 6 ? getPlayer(w, p.lastBy) : null;
   if (killer && killer !== p) killer.kills++;
   p.deaths++;
@@ -643,12 +646,14 @@ function knockOut(w, p) {
   if (p.lives === 0) { p.downT = Infinity; p.outAt = w.time; }
   else p.downT = w.mode === 'coop' ? DOWN_COOP : DOWN_TIME;
   w.fx.push(['ko', p.id, killer ? killer.id : 0, r2(p.x), r2(p.y + PH / 2), r2(p.z)]);
+  if (w.log) w.log.push(['ko', p.id, killer ? killer.id : 0, kind || '']);
 }
 
 function respawn(w, p) {
   p.downT = 0; p.hp = HP_MAX; p.protT = PROTECT; p.stun = 0; p.grab = 0;
   p.fireCd = 0; p.slamCd = 0; p.lastBy = 0;
   spawnPoint(w, p);
+  if (w.log) w.log.push(['up', p.id]);
 }
 
 /* The slam: everyone close in front of you is hurt and thrown — away from
@@ -676,7 +681,7 @@ function slam(w, p) {
     if (q === p || q.downT > 0) continue;
     const k = inFront(q);
     if (!k) continue;
-    const hit = hurt(w, q, SLAM_DMG, p.id, q.x, q.y + PH / 2, q.z);
+    const hit = hurt(w, q, SLAM_DMG, p.id, q.x, q.y + PH / 2, q.z, 'slam');
     if (!hit || q.downT > 0) continue;
     knock(w, q, k[0], k[1], KNOCK, KNOCK_UP, STUN);
   }
@@ -911,6 +916,7 @@ function killEnemy(w, e, by) {
   const p = by ? getPlayer(w, by) : null;
   if (p) { p.score += pts; p.kills++; }
   w.fx.push(['ek', e.id, EKINDS.indexOf(e.kind), r2(e.x), r2(e.y + e.h / 2), r2(e.z), by || 0, pts]);
+  if (w.log) w.log.push(['ek', e.id, by || 0]);
   /* the heavy ones go off loudly enough to take the floor with them */
   if (e.kind === 'brute') { carve(w, e.x, e.y - 0.2, e.z, 1.9); w.fx.push(['boom', r2(e.x), r2(e.y + 0.3), r2(e.z), 20]); }
   if (Math.random() < 0.28) dropHeart(w, e.x, e.y + 0.5, e.z);
@@ -937,7 +943,7 @@ function stepEnemies(w, dt) {
     else if (ENEMY[e.kind].fly) flyStep(w, e, dt, tg);
     else walkStep(w, e, dt, tg);
     touch(w, e);
-    if (e.y < -8) e.dead = true;
+    if (e.y < -8) { e.dead = true; if (w.log) w.log.push(['elost', e.id]); }   /* gone, but nobody beat it */
   }
   w.enemies = w.enemies.filter(e => !e.dead);
 }
@@ -1139,6 +1145,7 @@ function shaftOpen(w, x, z) {
    broken through; rolled here, never on a client */
 function stepShafts(w) {
   const s = w.shafts;
+  if (!s) return;                      /* a world with nothing under it (the story's) */
   for (let i = 0; i < s.length; i += 2) openVent(w, s[i], s[i + 1]);
   s.length = 0;
 }
@@ -1364,8 +1371,10 @@ function dig(w, p, x, y, z, o) {
   if (!canDig(w, x, y, z)) return false;
   if (!inReach(p, x, y, z, o.slack)) return false;
   if (!pace(p, o.now, MAT[voxAt(w, x, y, z)].dig * 0.75)) return false;
+  const m = voxAt(w, x, y, z);
   setVoxel(w, x, y, z, AIR, true);
   p.inv = Math.min(INV_MAX, p.inv + 1);
+  if (w.log) w.log.push(['dig', p.id, m]);
   return true;
 }
 
