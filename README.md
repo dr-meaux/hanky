@@ -32,6 +32,14 @@ WebGL — for one player offline or up to four over a websocket.
   `&w=4` sets the shaft's width. At the end it shows the times, the climb
   and how close the camera had to come. It is a test rig for the
   underground chapters, not one of them.
+- **The finale prototype**, gate P3 of the story plan, behind
+  `?proto=finale`. With it, STORY becomes FINALE TEST: up onto the
+  plateau, open the old entrance, down to the old chamber, a fight, Gary;
+  then the way out, a second fight under the shaft, the climb, and a short
+  epilogue up top with Gary and Tready. Chapter 06 is reloaded as its own
+  section by default; `&c06=live` plays it on in the same world instead,
+  and `&from=c06` starts there. At the end it shows the times, the fights
+  and the climb. Like the shaft, it is a test rig, not the chapters.
 - **A world of blocks**, 128 × 96 × 128. A floor of earth over layers of
   dirt, stone and deep stone, a few low hills, thirty floating slabs in five
   tiers — each one reachable from the one below — and a few stone pillars.
@@ -183,7 +191,7 @@ your head, so you can dig straight down.
 | 3 | The brawler comes back: shooting, slamming, health, versus | done |
 | 4 | Waves, chests, the things in holes, moles — co-op | done |
 | 5 | Polish: sound, performance on old phones | done |
-| Story | Chapter 01's trial (T01–T04 of the story plan) and the shaft prototype (T05); the rest in [`docs/story-plan.md`](docs/story-plan.md) | **this** |
+| Story | Chapter 01's trial (T01–T04 of the story plan), the shaft prototype (T05) and the finale prototype (T06); the rest in [`docs/story-plan.md`](docs/story-plan.md) | **this** |
 
 ## How it is put together
 
@@ -372,6 +380,8 @@ game/story.js          STORY: chapter 01's arena, its state machine and encounte
 game/storyplay.js      STORY in the browser: the session, its effects on the world, the story card
 game/shaft.js          the shaft prototype (?proto=shaft): the shaft and its cap, the "is it open" check, its state machine — browser and Node
 game/shaftplay.js      the shaft prototype in the browser: the session, its card, the result
+game/finale.js         the finale prototype (?proto=finale): the route to B, both fights, Gary, the way out, the epilogue — browser and Node
+game/finaleplay.js     the finale prototype in the browser: the session, the sequences, its card, the result
 game/style.css         all the styling
 server/index.js        static files + authoritative game server
 package.json           start script and the one dependency
@@ -382,7 +392,7 @@ icons/                 favicon + app icons, drawn from the character
 docs/story/            the story package (design lock 2.0): briefing, cue sheet, manifest, acceptance tests
 docs/story-plan.md     the code audit for the story, and the plan for all of it
 tools/cues.js          cue sheet → game/cues.js, and its checks
-tests/                 `npm test`: the sim, the mesher, the cue sheet, the story runner, the trial and the shaft in the sim; browser-*.js by hand
+tests/                 `npm test`: the sim, the mesher, the cue sheet, the story runner, the trial, the shaft and the finale in the sim; browser-*.js by hand
 ```
 
 ## Working on it
@@ -392,9 +402,10 @@ a second. After changing `docs/story/HANKY-Cues.csv`, run `npm run cues`
 and commit the regenerated `game/cues.js`; the tests fail if the two
 disagree.
 
-`tests/browser-story.js` and `tests/browser-shaft.js` play the trial and
-the shaft prototype in a headless Chromium. They are not part of `npm test`,
-because they need a running server and Playwright:
+`tests/browser-story.js`, `tests/browser-shaft.js` and
+`tests/browser-finale.js` play the trial and the two prototypes in a
+headless Chromium. They are not part of `npm test`, because they need a
+running server and Playwright:
 `HANKY_URL=http://localhost:8080/ node tests/browser-shaft.js`.
 
 Serve the folder over HTTP (service workers do not run from `file://`) —
@@ -416,8 +427,8 @@ the world, your predicted block, the renderer's stats (`HANKY.Render.stats`:
 chunks drawn, boxes, draw calls, fps; `HANKY.Render.quality`), and the
 sound (`HANKY.Sound.names` lists every effect; `HANKY.Sound.play('boom')`
 plays one). In STORY, `HANKY.story` shows the chapter's step, facts,
-epoch and encounter; in the shaft prototype it shows its step, facts, the
-level and the measurements. Add `?story=0` to the address to hide STORY.
+epoch and encounter; in the shaft and finale prototypes it shows the
+step, facts, the level and the measurements. Add `?story=0` to the address to hide STORY.
 
 The icons are rendered from `icons/favicon.svg` and `icons/icon-maskable.svg`;
 regenerate the PNGs from those sources if you redraw the character.

@@ -8,15 +8,17 @@ It has three parts:
 1. **T00, the audit.** It describes the real code, with file and line
    locations, and records the test baseline.
 2. **What is built now.** That is T01–T04: chapter 01's trial, silent,
-   behind a switch. T05's shaft prototype is described with its plan in
-   Part 3, as built, behind `?proto=shaft`.
+   behind a switch. T05's shaft prototype and T06's finale prototype are
+   described with their plans in Part 3, as built, behind `?proto=shaft`
+   and `?proto=finale`.
 3. **The plan for T05–T13.** It covers every remaining step and the gates
    P1–P4, each mapped onto the code that exists.
 
 The package's own instruction is: "T00 uitvoeren… daarna alleen P1/kleinste
 noodzakelijke storyhooks in kleine toetsbare commits. Geen volledige campaign
 implementeren voordat P2/P3 de haalbaarheid aantonen." This branch does
-exactly that. Chapters 02–06 are planned here, not built.
+exactly that. Chapters 02–06 are planned here, not built; the two
+prototypes only test whether C05 and C06 can work.
 
 Line numbers refer to this branch. Locations marked *(new)* were added by
 this work.
@@ -625,6 +627,200 @@ step in the package's order is T06, the P3 prototype.
 - **Merge rule.** Merge C05 and C06 if the two missions feel the same.
   Gate P3.
 
+#### T06 as built: `?proto=finale`
+
+Add `?proto=finale` to the address and STORY becomes **FINALE TEST**. It is
+a test rig for gate P3, like the shaft prototype: the C04 route lines, the
+C05 and C06 objectives, lines and sequences from the cue sheet, plus a few
+words of its own (`Finale.PROTO`). Without the flag, STORY is chapter 01 as
+before.
+
+- `&c06=live` plays chapter 06 in the same live world, instead of the
+  default "reset" (see below).
+- `&from=c06` starts at chapter 06's own section, next to Gary, so it can
+  be played on its own.
+
+**The level.** One fixed arena, authored block by block in `Finale.build`:
+
+- **The surface.** Ground at y 40. A plateau 25×25, four higher at 44, with
+  B in the middle of it. In front of it, to the north, two ways up:
+  - a pillar three high: one double jump, then a step onto the plateau;
+  - a stair two high: one jump, another, and you are up.
+- **B.** The P2 shaft: a 3×3 cap of SLAB that gives way as one, and the
+  1×2 way-out passage as the test for "open". Nothing about B is new.
+- **Under it, the junction.** A room 17×17 and five high (y 32–36) where
+  the shaft comes out. A short tunnel runs off it to the north; the exit
+  fight comes from there.
+- **The ledges.** The P2 spiral, standing at 34, 36, 38, 40 and 42, two
+  apart. The two lowest stand on posts from the junction floor. From the
+  top one, a jump goes out over the lip.
+- **The stair down.** From the junction's south side, one block a step,
+  five steps: you walk it, there is no jumping.
+- **The old chamber.** 21×17 and five high, its floor at 26: C05's fight.
+  Off its west wall is a niche, closed at the far end. Gary's anchor is
+  in it.
+- **Old stone.** The junction floor, the posts, the ledges, the stair and
+  the chamber floor are ROCK, which nothing breaks: not a dig, not a shot,
+  not a brute's crater. Everything else (the ground, the walls, the cap)
+  can be dug as usual.
+
+**The flow.** ROUTE → OPEN → DESCEND → FIGHT05 → FIND → REUNION → (BREAK) →
+TO_EXIT → FIGHT06 → ASCENT → EPILOGUE → ENDING → RESULT.
+
+- **ROUTE.** C04_H02 (REACH THE OLD ENTRANCE), with the jump hint (C04_H03,
+  or C04_H04 on a phone) until a double jump has been seen. After 25 s it
+  says C04_H05. The ▼ is over B.
+- **OPEN.** On the plateau, GOD says C04_D05 and C04_D06, then C05_D01.
+  From here it is P2: C05_H01, the cap marked; one block out and the rest
+  gives way; in and open in the same look, in either order. Then C05_D02,
+  and a checkpoint.
+- **DESCEND.** C05_H03, down the ledges, across the junction and down the
+  stair.
+- **FIGHT05.** In the chamber: C05_H04 (CLEAR THE AREA), with the count
+  left. A checkpoint first, then 3 walkers and a hopper, registered like
+  the trial's four.
+- **FIND.** Only now is Gary put at his anchor, and only now is he marked
+  (C05_H05). He is found when Hanky stands next to him, now.
+- **REUNION.** The reunion sequence from the cue sheet, with SKIP DIALOGUE.
+- **BREAK** (reset only). A modal: C05_H06 (GARY FOUND · RETURN TO THE
+  SURFACE) and M01_H10, with the prototype's reset notice under it, and
+  CONTINUE. Then chapter 06's section is loaded.
+- **TO_EXIT.** Gary says C06_G01 ("I'll head up when it's clear."), and he
+  stays where he is. C06_H01, and a checkpoint at the section's start.
+- **FIGHT06.** In the junction: C06_H02, a checkpoint first, then 2
+  walkers, a hopper and a brute.
+- **ASCENT.** GOD says C06_D01. C06_H03 with C06_H04, and a checkpoint
+  before the climb. If the passage is blocked, C06_H08 takes over, and the
+  ▼ marks the blocks in the way.
+- **EPILOGUE.** The way out commits only when, in the same step, Hanky is
+  standing up top, the passage is clear, the exit fight is over and Gary
+  was found. Then the epilogue is staged on the plateau: Hanky, Gary and
+  Tready (blue, wearing the crown), their spots checked before anything
+  counts. CAMPAIGN is committed once.
+- **ENDING.** "A little later..." (C06_S02, brackets off) as a banner, then
+  E1 and E2, with SKIP DIALOGUE. No new goal, no wave.
+- **RESULT.** C06_H05 (CAMPAIGN COMPLETE · STILL STANDING), M01_H11, and
+  the numbers: the time per step, the fights and knockouts, restarts and
+  resets, how chapter 06 began (health and blocks), jumps, double jumps,
+  built and dug. Its buttons are KEEP EXPLORING, MAIN MENU, AGAIN, the
+  other C06 mode, and START AT C06.
+
+**Chapter 06: reset or live.** This is the package's "live world vs
+authored baseline", built both ways so they can be compared.
+
+- **Reset**, the default, is the authored baseline. At the BREAK the world
+  is put back as authored with B open, Gary at his anchor, Hanky next to
+  him with 100 health, 30 blocks and the pea shooter. The notice says so
+  out loud: what changed in chapter 05 is not kept.
+- **Live** (`&c06=live`) has no break. After the reunion the banner and
+  M01_H10 show, and the same world goes on, as it is: health and blocks
+  are not topped up, and B is as Hanky left it. The prototype says so in
+  a line of its own. This is what a merged finale would feel like.
+
+**Retry.** A knockout, as in the trial, is a modal (M00_H11) with RETRY
+and MAIN MENU. RETRY puts back the last checkpoint: a new attempt and
+epoch, so nothing from before it counts. A fight's checkpoint is taken
+before anything spawns, so a retry brings the whole fight again. In
+chapter 06, **RESET SECTION** reloads the section as it started, after a
+question that says what is lost.
+
+**Changes from the plan above:**
+
+- **The brute stays.** The plan said to replace it if the route depends on
+  the ledges. Instead, the route is made of old stone (ROCK), which a
+  brute's crater skips. The crater still takes out the walls round it, but
+  the way out cannot go with it.
+- **Untargetable.** Gary and Tready are players with `protT = Infinity`
+  and a new `untargetable` flag. `nearestUp` in `sim.js` skips them, so an
+  enemy next to Gary still goes for Hanky.
+- **Standing about does not blink.** `render.js` blinks a player who is
+  protected because they just came back. It blinked Gary and Tready
+  forever, and so made them hard to see. It now leaves out `protT =
+  Infinity`. This also fixes Gary in the trial's result scene, who had the
+  same blink.
+- **More checkpoints.** The plan had the checkpoint approach in general.
+  This has five: after the opening, before each fight, at the start of
+  chapter 06's section and before the climb. Each is taken only once
+  Hanky stands on something, never in mid-air.
+- **RESET SECTION.** This is not in the plan. It is A40's recovery: if the
+  way out is ruined in a way a checkpoint does not fix, the section comes
+  back as authored.
+- **Where the code lives.** Like P2, it all stays in the prototype's own
+  files until T12 decides where C05/C06 live.
+
+**Files:**
+
+- `game/finale.js` *(new)* holds the level, the build, the runner and the
+  `Stage` (the world's side of the effects). It runs in the browser and in
+  Node.
+- `game/finaleplay.js` *(new)* is the browser session, with the same
+  interface as `StoryPlay` and `ShaftPlay`. It also plays the cue sheet's
+  sequences (reunion, E1, E2).
+- `game/main.js` reads `?proto=finale`, `&c06=live` and `&from=c06`, and
+  picks the session.
+- `game/sim.js` (`untargetable` in `nearestUp`) and `game/render.js` (no
+  blink for `protT = Infinity`).
+- `index.html` and `sw.js` (`v22-finale`) are updated.
+- `tests/story-finale.test.js` *(new)* has 70 checks and is in `npm test`.
+- `tests/browser-finale.js` *(new)* is run by hand, like the other
+  browser tests.
+
+#### Gate P3: the evidence so far
+
+| Package item | Covered by | Result |
+|---|---|---|
+| The route up to B | sim and browser | Both ways work: one double jump onto the pillar, or two single jumps up the stair. In the browser, the double jump uses the real keys. |
+| A21/A36 into the shaft by another way, B still covered | sim | A tunnel of his own into the junction sets `shaftReached`, but not "opened". The goal stays OPEN THE OLD ENTRANCE, with the cap marked. Dug from below afterwards, it opens: either order. |
+| A22 at Gary's anchor with the enemies alive | sim | No Gary and no reunion while they live. After the fight, having been there before counts for nothing: he is found only when Hanky stands next to him now. |
+| A23 reset to C06 with no blocks and the pea shooter | sim and browser | The section is the authored voxels exactly, with B open. Hanky has 100 health and 30 blocks, Gary is at his anchor, B's facts are carried, and the notice is shown. The way out with **0** blocks: see A39. |
+| A24 the brute breaks ledges, B sealed, a fall into the hole | sim | A brute dying on ledge 2 leaves every ledge and post as it was, and the climb out still works with 0 blocks. A fall down the shaft lands on the junction floor, which is where that climb starts. B sealed: see A40. |
+| A25 up top too soon, or with B blocked | sim and browser | Up top before the exit fight: nothing. Up top during it: nothing. Up top with a block in the passage: nothing. Only all four together commit. |
+| A26 the epilogue fails to load | sim, with a fault | M01_H17 with RETRY and MAIN MENU. Gary is not "returned" and nothing is complete until it loads. RETRY loads it, and CAMPAIGN is committed once. |
+| A27 one ending | sim and browser | E1 and E2, one ending, no new goal, no waves, no enemies. The palm variant stays off. |
+| A37 B blocked again after the fight | sim and browser | A brick built into the passage: C06_H08, the block marked, no exit. Dug out from the lip, the exit commits. |
+| A38 either order | sim | As in P2, with the same predicate. |
+| A39 the zero-stock way out from Gary's anchor | sim, a bot | From the anchor with **0** blocks: along the chamber, up the stair, across the junction, up the ledges and out in **9.3 s**, with 6 jump presses, no double jumps, nothing dug or built. In the browser, the climb out over the lip uses the real keys. |
+| A40 ledges broken or the passage sealed after the fight | sim and browser | The ledges cannot break. A sealed passage is marked and can be dug out, or RESTART CHECKPOINT puts B back as it was after the fight, or RESET SECTION brings back chapter 06 as authored. Each asks first. |
+| Retry | sim and browser | A knockout and the last kill in the same step: the knockout wins, nothing is cleared. RETRY brings the fight again with new enemies; a kill from before does not count. |
+| Live | sim and browser | The same voxels, the same health (41) and blocks (7), nothing topped up. The checkpoint at the start of the section is of that world. |
+| Gary and Tready are never targets | sim | A walker two blocks from Gary and ten from Hanky goes for Hanky. Gary keeps his health. |
+| Quiet | sim | No chests. After 30 s: no wave, no enemies, no vents, no hearts. |
+
+**The fights.** A bot stands still, aims at the nearest enemy, holds fire
+and slams when one comes close. It ran 20 times for each fight, with the
+pea shooter:
+
+| Fight | Enemies | Won | Knockouts | Time (median) | Lowest health (median) |
+|---|---|---|---|---|---|
+| C05, the chamber | 3 walkers, a hopper | 20/20 | 0 | 3.1 s | 100 |
+| C06, the junction | 2 walkers, a hopper, a brute | 20/20 | 0 | 10.9 s | 100 |
+
+So for a player who aims well, both fights are easy. The numbers of enemies
+are first test values, to be set after the playtest.
+
+**The camera.** In the junction it has room, and the fight there reads well.
+Just after landing at the foot of the shaft, turned towards the posts, it
+is cramped, as it is in any corner. The P2 fix (your own block left out)
+covers it.
+
+**What the designer decides at gate P3.** The package says P3 fails on
+dull double missions, an unclear return for Gary, or a softlock by
+sabotage. The last one is what A24, A37 and A40 test above. The rest is for
+the playtest:
+
+1. **Merge or not.** Do C05 and C06 feel like the same mission twice? The
+   package's rule: merge them into one finale with two clear beats if they
+   do, and update the design, the IDs and the acceptance tests first.
+2. **Gary.** Is it clear that Gary waits ("I'll head up when it's clear.")
+   and is up top in the epilogue, without being seen to walk?
+3. **Reset or live.** Which one should chapter 06 be? Play both: the
+   result offers the other mode. The package leans to the authored reset
+   ("authored section reset eerst"), which is why it is the default.
+4. **The fights.** Too easy? The counts and kinds are easy to change.
+
+The next step in the package's order is the playtest of gate P3, then
+T07.
+
 ### T07: bind the trial's cues (text first)
 
 - **A presenter.** A sequence player in `storyplay.js` that reads
@@ -724,7 +920,9 @@ step in the package's order is T06, the P3 prototype.
 Only the ones the code could not decide. All four are answered, so the
 next open item for chapter 01 is the playtest of gate P1. Gate P2's
 questions (the camera fix, how strict "open" is) are answered under T05,
-"Gate P2: the verdict".
+"Gate P2: the verdict". Gate P3's four questions (merge or not, Gary's
+return, reset or live, the fights) are under T06, "Gate P3: the evidence
+so far", and are for its playtest.
 
 1. ~~**A cancel label.**~~ **Decided:** **BACK** stays, as the game's own
    label for cancelling a confirmation (skip practice, restart checkpoint).
