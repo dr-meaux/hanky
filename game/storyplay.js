@@ -14,7 +14,7 @@ const S = Sim, $ = id => document.getElementById(id);
 const L = Story.C01;
 const HANKY_ID = 1, GARY_ID = 2;
 
-let ctx = null;             /* what main.js lends: play, menu, waves, slot */
+let ctx = null;             /* what main.js lends: play, menu, waves (carry on in this world), slot */
 let world = null, run = null, progress = null;
 let gary = null;            /* the practice partner, while he is in the arena */
 let snap = null;            /* the pre-wave checkpoint */
@@ -296,7 +296,7 @@ function showResult() {
   const m = $('stModal');
   m.dataset.k = 'result';
   $('stmTitle').textContent = Story.say('C01_H27'); $('stmTitle').hidden = false;
-  /* wave 2 is offered as what it is: a fresh arena, not this one */
+  /* wave 2 is offered as what it is: this arena, the fort still standing */
   $('stmText').textContent = Story.say('C01_H29') + (saveNote ? '  ' + Story.say(saveNote) : '');
   $('stmText').hidden = false;
   const btns = [];
@@ -314,7 +314,16 @@ function press(id) {
   switch (id) {
     case 'controls': showKeys = !showKeys; draw(); return;
     case 'menu': ctx.menu(); return;
-    case 'waves': { const c = ctx; stop(); c.waves(2); return; }
+    case 'waves': {
+      /* the same world carries on as WAVES from wave 2: Gary goes as he did
+         at READY, the story steps out, and the ground stays as it is */
+      const c = ctx, w = world;
+      apply([{ do: 'removeGary' }]);
+      stop();
+      Story.handOff(S, w, 2, HANKY_ID);
+      c.waves(w);
+      return;
+    }
     case 'next': return;                    /* not installed: never offered */
   }
   if (run.step === 'RESULT' && !resultShown) { showResult(); return; }

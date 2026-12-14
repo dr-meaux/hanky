@@ -169,17 +169,26 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   const said = Array.from(saw).join('\n');
   ok(said.includes('Is that all of them?') && said.includes("That's all of those."), '"Is that all of them?" — "That\'s all of those."');
   const m3 = await modal(page);
-  ok(m3.includes('CHAPTER 01 COMPLETE · STILL STANDING') && m3.includes('Continue from wave 2 in a fresh arena.') && m3.includes('CONTINUE SURVIVING') && m3.includes('MAIN MENU'), 'CHAPTER 01 COMPLETE · STILL STANDING, CONTINUE SURVIVING, MAIN MENU');
+  ok(m3.includes('CHAPTER 01 COMPLETE · STILL STANDING') && m3.includes('Continue from wave 2 in this arena. Your fort stays.') && m3.includes('CONTINUE SURVIVING') && m3.includes('MAIN MENU'), 'CHAPTER 01 COMPLETE · STILL STANDING, CONTINUE SURVIVING, MAIN MENU');
   ok(!m3.includes('CONTINUE STORY'), 'no CONTINUE STORY: chapter 02 is not installed');
   const prog = await page.evaluate(() => JSON.parse(localStorage.getItem('hanky.story')));
   ok(prog && prog.schemaVersion === 1 && prog.completedChapterIds.join() === 'C01', 'progress saved: C01 complete');
   await page.screenshot({ path: OUT + 's5-result.png' });
 
-  /* ---- wave 2, in a fresh arena ---- */
+  /* ---- wave 2, in this arena ---- */
+  const score0 = await page.evaluate(() => { window.__storyWorld = HANKY.world; return HANKY.world.score; });
   await page.click('#stModal button[data-id="waves"]');
-  ok(await until(page, () => HANKY.world && HANKY.world.mode === 'coop' && !HANKY.story, null, 2000), 'CONTINUE SURVIVING: a fresh co-op arena, the story gone');
-  ok(await until(page, () => HANKY.wave && HANKY.wave.n === 2 && HANKY.world.enemies.some(e => !e.hidden), null, 9000), 'and it starts at wave 2');
+  ok(await until(page, () => HANKY.world === window.__storyWorld && HANKY.world.mode === 'coop' && !HANKY.story, null, 2000), 'CONTINUE SURVIVING: the same world, co-op now, the story gone');
+  const h2 = await page.evaluate(() => ({ n: HANKY.world.players.length, name: HANKY.world.players[0].name, down: HANKY.world.players[0].downT }));
+  ok(h2.n === 1 && h2.name === 'HANKY' && !(h2.down > 0), 'Hanky alone and standing: Gary has gone');
+  ok(await bricks() === built, 'the wall built before READY is still standing');
+  ok(await until(page, () => HANKY.wave && HANKY.wave.n === 1 && HANKY.wave.next > 0, null, 2000), 'first the break, as after any cleared wave');
+  ok(await page.evaluate(s0 => HANKY.world.score === s0 + 250 && HANKY.world.chests.length > 0, score0), 'wave 1 paid its bonus, and chests are buried');
   ok(await page.evaluate(() => document.getElementById('story').hidden && document.getElementById('stModal').hidden && HANKY.world.log === null), 'no story card, no story log');
+  ok(await until(page, () => HANKY.wave && HANKY.wave.n === 2 && HANKY.world.enemies.some(e => !e.hidden), null, 11000), 'then wave 2, in the same arena');
+  ok(await page.evaluate(() => HANKY.world === window.__storyWorld), 'still the same world');
+  await sleep(800);
+  await page.screenshot({ path: OUT + 's8-wave2.png' });
 
   /* ---- back to the menu: replay ---- */
   await page.click('#quit');

@@ -18,8 +18,10 @@ WebGL — for one player offline or up to four over a websocket.
 - **STORY: chapter 01, "THE FIRST DAY"**, the trial of the story in
   [`docs/story/`](docs/story/). Meet Gary, the second tank, and practise on
   him: shoot him, slam him, get up out of the yard, dig. Then prepare,
-  press READY, and hold off the first four walkers. It is text only for
-  now (no voice), and the rest of the campaign is planned, not built. See
+  press READY, and hold off the first four walkers. CONTINUE SURVIVING
+  then carries on as WAVES from wave 2, in the same world, your fort still
+  standing. It is text only for now (no voice), and the rest of the
+  campaign is planned, not built. See
   [`docs/story-plan.md`](docs/story-plan.md) for the audit and the plan.
 - **A world of blocks**, 128 × 96 × 128. A floor of earth over layers of
   dirt, stone and deep stone, a few low hills, thirty floating slabs in five

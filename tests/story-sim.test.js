@@ -157,6 +157,42 @@ const aimAt = (h, t) => {
   /* Hanky beats them for real: the sim's own kill */
   step(1 / 60, () => { for (const e of w.enemies) S.hurtEnemy(w, e, 999, H, e.x, e.y, e.z); });
   ok(r.step === 'RESULT' && r.facts.chapterComplete, 'all four beaten: the chapter is done');
+
+  /* CONTINUE SURVIVING: the same world carries on as WAVES from wave 2.
+     Gary is back for the result scene, untouchable, as storyplay has him;
+     the hand-off sends him off itself. */
+  const back2 = S.addPlayer(w, { id: G, name: 'GARY', color: 'dummy', home: { x: L.garyAfter.x, z: L.garyAfter.z } });
+  back2.protT = Infinity;
+  h.inv = 17;
+  const score0 = w.score, vox0 = w.vox, t0 = w.time;
+  Story.handOff(S, w, 2, H);
+  ok(w.mode === 'coop' && w.log === null && w.vox === vox0, 'CONTINUE SURVIVING: the same world, co-op now, no story log');
+  ok(w.players.length === 1 && w.players[0] === h && h.home === null, 'Hanky alone in it: Gary has gone');
+  S.step(w, S.TICK);
+  ok(w.fx.some(f => f[0] === 'clear' && f[1] === 1) && w.score === score0 + 250, 'wave 1 counts as cleared: its bonus, then the break');
+  ok(w.chests.length > 0 && w.enemies.some(e => e.hidden && e.kind === 'mole'), 'chests and moles are buried, as in WAVES (' + w.chests.length + ' chests)');
+  ok(S.voxAt(w, 63, 40, 68) === S.BRICK && h.inv === 17, 'the fort is still there, and Hanky keeps what he had');
+  h.protT = Infinity;                       /* he only has to stand here */
+  let spawned = 0, waves = 0;
+  for (let i = 0; i < 60 * 10 && w.wave < 2; i++) {
+    w.fx.length = 0; w.edits.length = 0;
+    S.step(w, S.TICK);
+    spawned = w.fx.filter(f => f[0] === 'spawn').length;
+  }
+  const brk = w.time - t0;
+  ok(w.wave === 2 && spawned === 5 && Math.abs(brk - 8) < 0.1, 'after the usual break: wave 2, five of them for one (' + brk.toFixed(2) + ' s)');
+  for (let i = 0; i < 60 * 3; i++) {
+    w.fx.length = 0; w.edits.length = 0;
+    S.step(w, S.TICK);
+    waves += w.fx.filter(f => f[0] === 'wave').length;
+  }
+  ok(w.wave === 2 && waves === 0 && w.enemies.some(e => !e.hidden), 'one scheduler: no other wave while this one is on');
+  /* and a shaft to the bedrock can let something out again */
+  for (let y = 39; y >= S.BEDROCK; y--) S.setVoxel(w, 48, y, 88, 0, true);
+  const rnd = Math.random;
+  Math.random = () => 0;
+  try { S.step(w, S.TICK); } finally { Math.random = rnd; }
+  ok(w.vents.length === 1, 'a shaft to the bedrock opens a vent again');
 }
 
 /* ---- a story world stays quiet ---- */

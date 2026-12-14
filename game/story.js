@@ -19,6 +19,8 @@
                         step as the last kill is a retry, not a win.
    - Progress           which chapters are done, kept apart from everything
                         else in storage, and never fatal when storage is not.
+   - handOff            after the trial, the same world as normal WAVES from
+                        wave 2: the fort stays, the usual hazards come back.
 
    The runner returns effects ({ do: 'spawn' } and so on) and the session
    in storyplay.js carries them out against the world. Words come from
@@ -125,6 +127,29 @@ const onOpenGround = p => !!p && p.onGround && p.y >= C01.clearing.top - 0.5;
 
 /* where somebody stands on the ground in a column of the arena */
 const groundAt = (S, w, x, z) => S.topAt(w, Math.floor(x), Math.floor(z)) + 1;
+
+/* ---------------- after the trial: WAVES, right here ---------------- */
+
+/* The trial is done and Hanky is standing: the same world carries on as
+   solo WAVES from wave n (C01_H29). Nothing is rebuilt — the ground, the
+   fort and the holes stay as they are. What the story held back comes back
+   as WAVES has it, and nothing more: one wave scheduler (the sim's own;
+   the story never ran one), chests and moles buried at the break, a shaft
+   to the bedrock that can let something out. Everyone but Hanky leaves,
+   and the story log goes. The wave before n counts as cleared, so its
+   break, bonus and top-up come first, as they would have. */
+function handOff(S, w, n, keepId) {
+  w.mode = 'coop';
+  w.log = null;
+  w.shafts = [];
+  w.players = w.players.filter(p => p.id === keepId);
+  for (const p of w.players) p.home = null;
+  w.enemies = w.enemies.filter(e => !e.dead);
+  w.over = false; w.result = null;
+  w.wave = Math.max(0, (n | 0) - 1);
+  w.waveT = -1;                /* the sim books the cleared wave and starts the break */
+  return w;
+}
 
 /* ---------------- what happened, as the runner's events ---------------- */
 
@@ -520,7 +545,7 @@ Progress.prototype = {
 };
 
 return {
-  FEATURES, C01, buildC01, groundAt, inBox, onOpenGround, observe, Runner, Progress, PROGRESS_KEY, INSTALLED,
+  FEATURES, C01, buildC01, groundAt, inBox, onOpenGround, observe, handOff, Runner, Progress, PROGRESS_KEY, INSTALLED,
   say, dwell, EXTRA, cue: id => Cues.cues[id] || null
 };
 });

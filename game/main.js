@@ -82,6 +82,9 @@ function showGame() {
   heard.clear();
   slot = 0;
   drawHotbar();
+  playHint();
+}
+function playHint() {
   Render.setHint(touchy ? 'HOLD SHOOT  ·  TAP SLAM  ·  PICK A PIECE UP TOP TO DIG AND BUILD'
                         : 'CLICK TO AIM  ·  LEFT SHOOTS  ·  RIGHT SLAMS  ·  Q OR WHEEL TO DIG AND BUILD', 8);
 }
@@ -130,7 +133,7 @@ function startSolo() {
     StoryPlay.start({
       touchy, play, slot: () => slot,
       menu: () => quitBtn.onclick(),
-      waves: n => startWaves(n)
+      waves: w => carryOn(w)
     });
     return;
   }
@@ -144,15 +147,16 @@ function startSolo() {
   play(w);
 }
 
-/* WAVES on your own, starting at wave n: what the story hands over to when
-   its trial is done ("continue from wave 2 in a fresh arena") */
-function startWaves(n) {
+/* WAVES on your own, carried on in the world you are standing in: what the
+   story hands over to when its trial is done ("continue from wave 2 in this
+   arena"). Story.handOff has made it a co-op world; nothing is rebuilt and
+   the camera stays put. The next wave comes after the usual break. AGAIN,
+   at the end of the run, is a fresh WAVES. */
+function carryOn(w) {
   soloMode = 'coop';
-  const w = S.createWorld({ mode: 'coop' });
-  S.addPlayer(w, { id: 1, name: nameField(), color: 'red' });
-  w.wave = Math.max(0, (n | 0) - 1);
-  acc = 0;
-  play(w);
+  if (world !== w) { play(w); return; }
+  Input.clear();
+  playHint();
 }
 
 function stepSolo(dt, edges) {

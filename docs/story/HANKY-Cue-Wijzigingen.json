@@ -546,5 +546,19 @@
         "production_status": "NOT AUDIO"
       }
     }
+  },
+  {
+    "id": "C01_H29",
+    "reason": "Ontwerpbesluit na de proef: golf 2 gaat door in dezelfde wereld, met het eigen fort; de belofte klopt nu.",
+    "changes": {
+      "conditions": {
+        "old": "fresh wave2 arena required",
+        "new": "same arena carries on; Hanky standing; exactly wave 2 next; normal hazards and one scheduler restored"
+      },
+      "english": {
+        "old": "Continue from wave 2 in a fresh arena.",
+        "new": "Continue from wave 2 in this arena. Your fort stays."
+      }
+    }
   }
 ]

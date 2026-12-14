@@ -321,7 +321,7 @@ Elke ID hieronder verwijst naar de exacte tekst in de canonical CSV. Volledige t
 | C01_N16 | NARRATOR | That's all of those. | P2 | context |
 | C01_H27 | HUD | CHAPTER 01 COMPLETE · STILL STANDING | P0 | context |
 | C01_H28 | HUD | CONTINUE SURVIVING | P0 | context |
-| C01_H29 | HUD | Continue from wave 2 in a fresh arena. | P0 | context |
+| C01_H29 | HUD | Continue from wave 2 in this arena. Your fort stays. | P0 | context |
 
 ### 02.1 | Tready en de kist
 

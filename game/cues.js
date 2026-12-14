@@ -97,7 +97,7 @@ const cues = {
   C01_N16: {"who":"NARRATOR","kind":"VOICE","pri":"P2","delay":400,"text":"That's all of those."},
   C01_H27: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"CHAPTER 01 COMPLETE · STILL STANDING"},
   C01_H28: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"CONTINUE SURVIVING"},
-  C01_H29: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"Continue from wave 2 in a fresh arena."},
+  C01_H29: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"Continue from wave 2 in this arena. Your fort stays."},
   C02_T01: {"who":"TREADY","kind":"TEXT_VO_OPTIONAL","pri":"P1","delay":0,"text":"Right. We need a plan."},
   C02_G01: {"who":"GARY","kind":"TEXT_VO_OPTIONAL","pri":"P2","delay":200,"text":"We've got Hanky."},
   C02_T02: {"who":"TREADY","kind":"TEXT_VO_OPTIONAL","pri":"P2","delay":300,"text":"Good. That's most of a plan."},

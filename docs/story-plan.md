@@ -226,6 +226,7 @@ world has not been measured on real devices; see A34 below.
   - `observe()` turns one sim step's log into runner events.
   - `Runner` is the state machine, including the encounter.
   - `Progress` and the `dwell()` text timing are here too.
+  - `handOff()` turns the trial's world into normal solo WAVES from wave 2.
 - `game/storyplay.js`: the browser session.
   - Starts and stops STORY and carries out the runner's effects: spawn,
     checkpoint, restore, reset Gary, result.
@@ -234,7 +235,9 @@ world has not been measured on real devices; see A34 below.
   sequences.
 - `tools/cues.js`: the generator and validator (`npm run cues`, and
   `--check` in tests).
-- `docs/story/`: the package itself, as delivered, as the source of truth.
+- `docs/story/`: the package itself, as the source of truth. One designer
+  decision has changed it since delivery: C01_H29 (see the wave 2 handoff
+  below), recorded in `HANKY-Cue-Wijzigingen.json`.
 - `tests/`: the runner (`run.js`), the sim baseline suites, and two story
   suites. Also the browser test of the trial (`browser-story.js`), run by
   hand.
@@ -249,11 +252,13 @@ world has not been measured on real devices; see A34 below.
   - The step loop calls `StoryPlay.afterStep` after each sim step, only
     when the world has a log.
   - Build success and failure are reported.
-  - `startWaves(n)` is the wave 2 handoff.
+  - `carryOn(w)` is the wave 2 handoff: the same world, the camera left
+    where it is.
   - Any menu screen ends a story session.
 - `index.html`, `game/style.css`: the STORY button, the story card and the
   modal.
-- `sw.js`: v18-story, with the three new files cached.
+- `sw.js`: v18-story, with the three new files cached; v19-wave2 for the
+  wave 2 handoff.
 
 ### The trial as played
 
@@ -317,9 +322,27 @@ There are three hints:
 - Kills of enemies not on the roster, duplicate kills, and enemies gone
   without a kill never count. A missing enemy brings up M01_H13.
 
-**Wave 2 handoff.** CONTINUE SURVIVING starts normal solo WAVES in a fresh
-arena at wave 2, as C01_H29 says. It has its own normal hazards and
-scheduler, and the story session is gone.
+**Wave 2 handoff: the same world.** This is the designer's decision, and it
+is the package's own first choice: "same arena if reliable" (§5, the rules
+for READY/START NOW). CONTINUE SURVIVING carries the trial's world on as
+normal solo WAVES. C01_H29 now says so: "Continue from wave 2 in this
+arena. Your fort stays."
+
+- **What stays:**
+  - the ground as it is: the fort, the holes, the craters;
+  - Hanky where he stands, with the blocks he has left, and the score.
+- **What goes:**
+  - Gary, with the same burst as at READY;
+  - the story session, its card and its log.
+- **What comes back** (`Story.handOff`), exactly as WAVES has it:
+  - The sim's own wave scheduler, and only that one; the story never ran
+    one of its own.
+  - Wave 1 counts as cleared. That means its +250, the heal, and chests and
+    moles buried for the break.
+  - The usual 8 s break, then wave 2: five enemies for one player, hoppers
+    possible.
+  - A shaft to the bedrock can open a vent again.
+- **After the run:** AGAIN is a fresh WAVES, as from the menu.
 
 **Progress.** It is stored as `{schemaVersion, campaignRevision,
 completedChapterIds}` under `hanky.story`.
@@ -344,10 +367,10 @@ no narrator sequences yet; that is T07. The only lines shown are those the
 |---|---|
 | `npm test`: cue sheet check, mesher, sim co-op/dig/fight | 1 + 1 + 70 + 39 + 45 PASS, unchanged |
 | `tests/story-runner.test.js` | 91 PASS |
-| `tests/story-sim.test.js` (real sim + runner) | 35 PASS |
+| `tests/story-sim.test.js` (real sim + runner) | 35 PASS; 43 with the same-world handoff |
 | sockets: lobby, dig, fight, co-op | 22 / 19 / 31 / 21 PASS, unchanged, against the changed sim |
 | browser: dig, fight, co-op, polish, sound | 18 / 37 / 24 / 36 / 7 PASS, no console errors. In polish, one check was pinned to the old cache name `v17-polish`; it now accepts any newer version, and the cache is now `v18-story`. |
-| browser: STORY trial, `tests/browser-story.js` (by hand) | 64 PASS, desktop and Pixel 5, no console errors |
+| browser: STORY trial, `tests/browser-story.js` (by hand) | 64 PASS, desktop and Pixel 5, no console errors; 69 with the same-world handoff, the other browser suites unchanged (18 / 37 / 24 / 36 / 7) |
 
 ### Acceptance tests touched by the trial
 
@@ -369,7 +392,7 @@ playtest worth running.
 | A11/A12 roster, ack, lost | runner | an enemy really stuck in the browser |
 | A13 tie | runner: both orders in one step give a retry | |
 | A14 retry | sim and browser: the fort survives; no enemies left; HP and stock restored | zero stock; a wall destroyed during the wave |
-| A15 wave 2 | browser: a fresh co-op arena reaches wave 2 | |
+| A15 wave 2 | sim and browser: the same world goes on to wave 2 after the usual break; the fort, the blocks in hand and the score are kept; one scheduler; vents back | a long run past wave 2 on a device |
 | A31 layout | browser: desktop and Pixel 5 portrait, the card under the hotbar | landscape, a real touch device |
 | A33 storage | runner: corrupt, unknown schema, denied, none; other keys untouched | a real browser with storage blocked |
 | A35/A45 data | `tools/cues.js --check`: ids, priorities, delays, gates, sequences, and the generated file matches the sheet; tests: every id used exists, none behind an off feature | recording list and audio assets (T08) |
@@ -538,7 +561,7 @@ Only the ones the code cannot decide:
 2. **The yard.** Is a sunken yard with a two-high ledge the practice
    terrain you want? The "optional low ledge" and the 3×3×1 practice pit
    from §5 are not in it.
-3. **Wave 2 handoff.** It is a fresh WAVES arena, exactly as C01_H29 says.
-   Continuing in the same arena is possible but untested.
+3. ~~**Wave 2 handoff.**~~ **Decided:** wave 2 goes on in the same world.
+   C01_H29 was changed to match, and the handoff is built and tested.
 4. **Gary.** He is the grey dummy block with a name tag. Is that the Gary
    you mean for C01, before any model work?
