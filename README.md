@@ -16,11 +16,13 @@ WebGL — for one player offline or up to four over a websocket.
 ## What is there now
 
 - **STORY: chapter 01, "THE FIRST DAY"**, the trial of the story in
-  [`docs/story/`](docs/story/). Meet Gary, the second tank, and practise on
-  him: shoot him, slam him, get up out of the yard, dig. Then prepare,
+  [`docs/story/`](docs/story/). The narrator tells how one tank stood up
+  (SKIP INTRO, or ENTER, cuts it short). Meet Gary, the second tank, and
+  practise on him: shoot him, slam him, get up out of the yard, dig. Then prepare,
   press READY, and hold off the first four walkers. CONTINUE SURVIVING
   then carries on as WAVES from wave 2, in the same world, your fort still
-  standing. It is text only for now (no voice), and the rest of the
+  standing. The narrator and Gary speak in the cue sheet's exchanges,
+  timed by the package's rules. It is text only for now (no voice), and the rest of the
   campaign is planned, not built. See
   [`docs/story-plan.md`](docs/story-plan.md) for the audit and the plan.
 - **The shaft prototype**, gate P2 of the story plan, behind
@@ -196,7 +198,7 @@ your head, so you can dig straight down.
 | 3 | The brawler comes back: shooting, slamming, health, versus | done |
 | 4 | Waves, chests, the things in holes, moles — co-op | done |
 | 5 | Polish: sound, performance on old phones | done |
-| Story | Chapter 01's trial (T01–T04 of the story plan), the shaft prototype (T05) and the finale prototype (T06); the rest in [`docs/story-plan.md`](docs/story-plan.md) | **this** |
+| Story | Chapter 01's trial (T01–T04 of the story plan) with its lines (T07), the shaft prototype (T05) and the finale prototype (T06); the rest in [`docs/story-plan.md`](docs/story-plan.md) | **this** |
 
 ## How it is put together
 
@@ -382,6 +384,7 @@ game/sound.js          every sound effect, synthesised with WebAudio; placed, ca
 game/main.js           screens, lobby, results, prediction, interpolation, aiming, the frame loop
 game/cues.js           every story line by cue id — generated from docs/story/HANKY-Cues.csv by tools/cues.js
 game/story.js          STORY: chapter 01's arena, its state machine and encounter, progress — browser and Node
+game/presenter.js      who is talking, and when: the cue sheet's exchanges played by the package's rules — browser and Node
 game/storyplay.js      STORY in the browser: the session, its effects on the world, the story card
 game/shaft.js          the shaft prototype (?proto=shaft): the shaft and its cap, the "is it open" check, its state machine — browser and Node
 game/shaftplay.js      the shaft prototype in the browser: the session, its card, the result
@@ -397,7 +400,7 @@ icons/                 favicon + app icons, drawn from the character
 docs/story/            the story package (design lock 2.0): briefing, cue sheet, manifest, acceptance tests
 docs/story-plan.md     the code audit for the story, and the plan for all of it
 tools/cues.js          cue sheet → game/cues.js, and its checks
-tests/                 `npm test`: the sim, the mesher, the cue sheet, the story runner, the trial, the shaft and the finale in the sim; browser-*.js by hand
+tests/                 `npm test`: the sim, the mesher, the cue sheet, the story runner, the presenter, the trial, the shaft and the finale in the sim; browser-*.js by hand
 ```
 
 ## Working on it

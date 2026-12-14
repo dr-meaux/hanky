@@ -823,8 +823,19 @@ the playtest:
    ("authored section reset eerst"), which is why it is the default.
 4. **The fights.** Too easy? The counts and kinds are easy to change.
 
-The next step in the package's order is the playtest of gate P3, then
-T07.
+#### Gate P3: the verdict
+
+The designer played the finale prototype and found it good, and asked to
+go on to the next part. The four questions above were not answered one by
+one, so what is built stands for now:
+
+- **C05 and C06 stay two chapters.** They are not merged.
+- **Chapter 06 is reloaded as its own section** (reset), with live
+  available to compare.
+- **The fights stay as they are.**
+
+Each of these can still change when T12 builds the real chapters. So gate
+P3 is passed, and the next step is T07.
 
 ### T07: bind the trial's cues (text first)
 
@@ -848,6 +859,122 @@ T07.
   not repeat jokes.
 - **Validation.** `tools/cues.js` also validates the manifest's
   `trigger_inventory`. A46-style tests for the sequences.
+
+#### T07 as built
+
+Chapter 01's lines now play as the cue sheet's exchanges, by the
+package's rules, as text. STORY plays them; nothing else changes.
+
+**The presenter** is `game/presenter.js`. It has no DOM, so it runs in Node
+too. It works like this:
+
+- **One exchange at a time.** A new one never cuts into one that is
+  playing.
+- **Essential exchanges** (P0/P1) wait their turn in order.
+- **Optional exchanges** (P2/P3): only one may wait, and only for 3 s from
+  its event. After one ends, the next optional one must wait 8 s.
+- **Priorities choose between exchanges**, never inside one: once it
+  starts, its rows play in their order.
+- **Rows behind a switch that is off are left out.** An exchange with
+  nothing left to say is not played.
+- **Each exchange has a guard.** It is checked when the exchange is asked
+  for and on every frame it plays. When its context has gone, the rest of
+  it goes.
+- **A row can wait for something real**, such as Gary being back on his
+  feet, for up to 8 s.
+- **A SILENCE row is a pause** of its own length, with nothing on screen.
+- **A line is presented** after its reading time (`Story.dwell`) or a
+  deliberate NEXT, never on its first frame. Only presented lines count as
+  heard.
+- **Once per chapter run.** An exchange plays once in a run. A retry from
+  the checkpoint repeats nothing; a whole new run (REPLAY CHAPTER) hears it
+  all again.
+- **Skip** drops the rest of an exchange. **Leaving the scene** drops
+  everything, queued or not, and hands back the essential lines that were
+  lost, for a recap.
+- **Going into the background** drops what is optional. What is
+  essential waits.
+
+**What chapter 01 says, and when.** The runner asks for each exchange once
+per run, and gives each one a typed guard (`Runner.cueOk`, `cueReady`) in
+place of the sheet's free-text conditions:
+
+| Exchange | When | Guard |
+|---|---|---|
+| I1, the intro (N01–N05) | at the start, over the arena; Hanky can move from the first frame | the practice is on |
+| SKIP INTRO (M00_H04, ENTER) | while I1 plays | drops the rest; says the recap M00_H03, "The first upright tank. His name was Hanky." |
+| G1 (N06, G01, N07) | after the intro | the practice is on, and Gary has not been knocked out yet |
+| "Try it on me." (G02) | Gary's standing offer when nothing is being said, until the first knockout | as before |
+| G_respawn (S01, G03) | the first knockout by a shot | "Hello again." waits for Gary's real respawn (the sim's `up`), at least 650 ms after the knockout. A newer knockout cancels it. |
+| N08, the slam | the first slam that hits | practice or preparing |
+| DJ (N09, S02, N10) | the first double jump | the practice is on; every line within 6 s of the first |
+| N11, the dig | the first dig | practice or preparing |
+| N13, the stairs | the first STAIRS built | practice or preparing |
+| trial_result (S04, G07, N16) | the wave cleared | the result scene; without Gary there, no question and no answer |
+| M01_H15, the recap | SKIP PRACTICE | after dropping whatever was being said |
+
+Behind switches that are off, and so never said: G04 and G05
+(`extra_reactions`), S03, G06 and N12 (`rumble`), N14 (`wall_breach`)
+and N15 (`extra_reactions`). A test checks that all 20 other spoken rows
+of chapter 01 are bound to something above.
+
+**Decisions the package left open:**
+
+- **No 8 s after the intro.** The intro is P2, but it is the scene's
+  opening, not a reaction to anything. With the 8 s after it, a greeting
+  or a joke in the first moments would always be lost. The 8 s still
+  follows every optional reaction.
+- **The DJ exception.** I read "max 6 s from the first line" as: all of
+  DJ must start within 6 s of its first line, or the rest goes. Its start
+  still has the usual 3 s.
+- **The jokes are rationed.** With 3 s to wait and 8 s between, a slam
+  right after "Hello again." loses its line. That is the rule as written;
+  the playtest says if it is too strict.
+- **Gary's name, when G1 is lost.** If Gary is shot during the intro, G1
+  no longer fits and is not said. His name tag already says GARY by then,
+  which is the recap the package asks for (A41).
+- **N13 "once per campaign"** is once per chapter run for now. A
+  campaign-wide history comes when chapter 02 exists to share it.
+- **The prototypes** (`?proto=shaft`, `?proto=finale`) keep their own
+  simple line queues. They move onto the presenter with T12.
+
+**Validation.** `tools/cues.js --check` now also checks the manifest's
+`trigger_inventory`:
+
+- every trigger a row uses is listed, once;
+- every listed one is used;
+- each owner is one the package names;
+- a follow-up (`X_presented`, `X_end`) follows cue X, as a sequence step;
+- no sequence names a cue twice.
+
+`--sheet=` and `--manifest=` check a copy and never write `game/cues.js`.
+The tests break copies on purpose (A45) and see each one rejected.
+
+**Files:**
+
+- `game/presenter.js` *(new)*.
+- `game/story.js`: the triggers, guards and waits; `talk()`, which turns a
+  runner request into presenter options; and the `up` event from the sim's
+  log.
+- `game/storyplay.js`: the presenter in place of the line list, SKIP
+  INTRO, and the background pause.
+- `game/main.js` reports which piece was built, so stairs can be told
+  apart.
+- `index.html` and `sw.js` (`v24-talk`).
+- `tools/cues.js`: the trigger checks.
+- `tests/story-talk.test.js` *(new)*: 72 checks. They cover the presenter,
+  chapter 01's exchanges, A44 with every switch off, the greeting after a
+  real respawn in the sim, binding coverage and A45.
+- `tests/browser-story.js`: the intro, SKIP INTRO and its recap, G1, and
+  "Hello again." after the real respawn.
+
+**For the trial text playtest** (the package's step after T07):
+
+- Is the intro (about 14.5 s, over play, skippable) the right length?
+- Is the rhythm of the jokes right, with some of them lost to the 3 s and
+  8 s rules?
+- Does Gary feel like more than a target? The package says to revise him
+  if he is only a shooting target.
 
 ### T08: trial audio
 
