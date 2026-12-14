@@ -313,5 +313,5 @@ const lineIds = st => st.lines.slice();
   p.complete('C02');
   ok(p.unlocked('C03') && p.offer().next.id === 'C03', 'chapter 02 done: chapter 03 is next');
   p.complete('C03');
-  ok(p.offer().next.id === 'C03' && p.offer().open.length === 3 && !p.installed('C04'), 'all three done: chapter 03 to replay; chapter 04 is not installed');
+  ok(p.offer().next.id === 'C04' && p.offer().open.length === 4 && p.installed('C04'), 'all three done: chapter 04 is next');
 }

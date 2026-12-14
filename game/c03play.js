@@ -143,8 +143,9 @@ function controls() {
 
 /* CHAPTER 03 COMPLETE, with what it came to whatever was heard of it:
    Gary cannot get back, the old entrance is the way (C03_H07), and the
-   chest was there before the surface (M01_H09). There is no chapter 04
-   yet, and it says so (M01_H14) instead of offering it. */
+   chest was there before the surface (M01_H09); then on into chapter 04
+   when it is here (CONTINUE STORY), or, when it is not, a line that says
+   so (M01_H14) instead of the button. */
 function showResult() {
   resultShown = true;
   pres.leave();
@@ -155,7 +156,10 @@ function showResult() {
   $('stmText').textContent = Story.say('C03_H07') + '  ' + Story.say('M01_H09') +
     (next ? '' : '  ' + Story.say('M01_H14')) + (saveNote ? '  ' + Story.say(saveNote) : '');
   $('stmText').hidden = false;
-  $('stmBtns').innerHTML = [{ id: 'menu', cue: 'M00_H14', primary: true }, { id: 'replay', cue: 'M00_H15' }].map(btn).join('');
+  const btns = next ? [{ id: 'next', cue: 'M00_H13', primary: true }, { id: 'menu', cue: 'M00_H14' }]
+                    : [{ id: 'menu', cue: 'M00_H14', primary: true }];
+  btns.push({ id: 'replay', cue: 'M00_H15' });
+  $('stmBtns').innerHTML = btns.map(btn).join('');
   m.hidden = false;
   Input.unlock();
   draw();
@@ -170,6 +174,7 @@ function press(id) {
     case 'skipTalk': pres.skip(); draw(); return;     /* the rest of this exchange goes; the card and the result keep what it said */
     case 'menu': ctx.menu(); return;
     case 'replay': ctx.chapter('C03'); return;
+    case 'next': ctx.chapter('C04'); return;   /* CONTINUE STORY: offered only when chapter 04 is installed */
   }
   if (run.step === 'DONE' && !resultShown) { showResult(); return; }
   stage.apply(run.dispatch({ type: 'ui', cmd: id }));

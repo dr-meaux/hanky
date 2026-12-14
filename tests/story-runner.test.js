@@ -277,5 +277,5 @@ function mem(init) {
   const b = new Story.Progress(broken);
   ok(!b.complete('C01') && b.done('C01'), 'storage refused: not written, but kept for the session (and the game says so)');
   ok(!new Story.Progress(null).complete('C01'), 'no storage at all: same');
-  ok(b.installed('C01') && b.installed('C02') && b.installed('C03') && !b.installed('C04'), 'chapters 01 to 03 are installed, 04 is not');
+  ok(b.installed('C01') && b.installed('C02') && b.installed('C03') && b.installed('C04') && !b.installed('C05'), 'chapters 01 to 04 are installed, 05 is not');
 }

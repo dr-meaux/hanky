@@ -8,8 +8,8 @@
    beyond makes it RETURN TO THE SURFACE; back with Gary the reveal and his
    departure are said in order, "A little later..." puts walkers in A and
    takes Gary away, Tready's scene follows in order, and the result gives
-   CHAPTER 03 COMPLETE with what it came to and says there is no chapter 04
-   yet. SKIP DIALOGUE drops the rest of an exchange and the chapter still
+   CHAPTER 03 COMPLETE with what it came to and offers chapter 04 first
+   (CONTINUE STORY). SKIP DIALOGUE drops the rest of an exchange and the chapter still
    ends the same. Chapter 02's CONTINUE STORY goes straight into it, and
    TEST VERSIONS opens it with nothing done. A phone fits it all, the long
    goal at the end too.
@@ -142,7 +142,8 @@ const DONE_C02 = JSON.stringify({ schemaVersion: 1, campaignRevision: 'x', compl
   ok(await until(page, () => HANKY.story.result, null, 8000), 'then the result');
   const m = await modal(page);
   ok(m.includes('CHAPTER 03 COMPLETE') && m.includes("Gary can't get back") && m.includes('before the surface'), 'CHAPTER 03 COMPLETE, with what it came to');
-  ok(m.includes('More chapters are not available yet.') && m.includes('MAIN MENU') && m.includes('REPLAY CHAPTER') && !m.includes('CONTINUE STORY'), 'no chapter 04 yet, and it says so; MAIN MENU, REPLAY CHAPTER');
+  ok(m.includes('CONTINUE STORY') && await page.evaluate(() => document.querySelector('#stModal button.pri').dataset.id === 'next') &&
+     m.includes('MAIN MENU') && m.includes('REPLAY CHAPTER') && !m.includes('More chapters are not available yet.'), 'CONTINUE STORY first: chapter 04 is installed; MAIN MENU, REPLAY CHAPTER');
   ok(await page.evaluate(() => JSON.parse(localStorage.getItem('hanky.story')).completedChapterIds.includes('C03')), 'chapter 03 saved as done');
   await page.screenshot({ path: OUT + 'c03-6-result.png' });
 
@@ -170,7 +171,10 @@ const DONE_C02 = JSON.stringify({ schemaVersion: 1, campaignRevision: 'x', compl
   await page.click('#stModal button[data-id="menu"]');
   ok(await until(page, () => HANKY.phase === 'name' && !HANKY.story, null, 2000), 'MAIN MENU: the session ends');
   await page.click('#bSoloStory');
-  ok((await page.textContent('#bSolo')) === 'REPLAY CHAPTER', 'all three done: REPLAY CHAPTER (chapter 03)');
+  const row3 = await page.evaluate(() => [...document.querySelectorAll('#chapters button')].map(b => b.dataset.ch + (b.classList.contains('sel') ? '*' : '')).join('|'));
+  ok(row3 === 'C01|C02|C03|C04*' && (await page.textContent('#bSolo')) === 'CONTINUE STORY', 'all three done: chapter 04 is next, CONTINUE STORY (' + row3 + ')');
+  await page.click('#chapters button[data-ch="C03"]');
+  ok((await page.textContent('#bSolo')) === 'REPLAY CHAPTER', 'chapter 03 picked: REPLAY CHAPTER');
 
   /* ---- chapter 02's CONTINUE STORY goes straight into chapter 03 ---- */
   await page.click('#chapters button[data-ch="C02"]');

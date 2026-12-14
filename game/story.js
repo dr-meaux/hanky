@@ -47,7 +47,7 @@ function say(id, args) {
 /* the game's own words, outside the cue sheet; kept to the bare minimum.
    BACK cancels a confirmation, and the designer has kept it as it is
    (docs/story-plan.md, question 1 for the designer). */
-const EXTRA = { BACK: 'BACK', C02: 'THE KING OF SOMEWHERE', C03: 'A HOLE NEW WORLD' };
+const EXTRA = { BACK: 'BACK', C02: 'THE KING OF SOMEWHERE', C03: 'A HOLE NEW WORLD', C04: 'UPPER MANAGEMENT' };
 
 /* The chapters, in order, with what the menu calls them: chapter 01's
    title is on the cue sheet (M00_H02); the later ones are only in the
@@ -56,7 +56,8 @@ const EXTRA = { BACK: 'BACK', C02: 'THE KING OF SOMEWHERE', C03: 'A HOLE NEW WOR
 const CHAPTERS = [
   { id: 'C01', n: '01', title: () => say('M00_H02') },
   { id: 'C02', n: '02', title: () => EXTRA.C02 },
-  { id: 'C03', n: '03', title: () => EXTRA.C03 }
+  { id: 'C03', n: '03', title: () => EXTRA.C03 },
+  { id: 'C04', n: '04', title: () => EXTRA.C04 }
 ];
 
 /* How long a line stays up: the package's starting value, max(1.6 s,
@@ -585,7 +586,7 @@ function talk(run, f, rows) {
    the line has really been shown. */
 const PROGRESS_KEY = 'hanky.story';
 const SCHEMA = 1;
-const INSTALLED = ['C01', 'C02', 'C03'];
+const INSTALLED = ['C01', 'C02', 'C03', 'C04'];
 
 function Progress(storage) {
   this.storage = storage || null;

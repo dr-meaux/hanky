@@ -10,15 +10,15 @@ It has three parts:
 2. **What is built now.** That is T01–T04: chapter 01's trial, silent,
    behind a switch. T05's shaft prototype and T06's finale prototype are
    described with their plans in Part 3, as built, behind `?proto=shaft`
-   and `?proto=finale`. So are T07 (the lines), T09 (chapter 02) and T10
-   (chapter 03).
+   and `?proto=finale`. So are T07 (the lines), T09 (chapter 02), T10
+   (chapter 03) and T11 (chapter 04).
 3. **The plan for T05–T13.** It covers every remaining step and the gates
    P1–P4, each mapped onto the code that exists.
 
 The package's own instruction is: "T00 uitvoeren… daarna alleen P1/kleinste
 noodzakelijke storyhooks in kleine toetsbare commits. Geen volledige campaign
 implementeren voordat P2/P3 de haalbaarheid aantonen." This branch does
-exactly that. Chapters 02 and 03 are built (T09, T10); chapters 04–06
+exactly that. Chapters 02 to 04 are built (T09–T11); chapters 05 and 06
 are planned here, not built, and the two prototypes only test whether C05
 and C06 can work.
 
@@ -1325,6 +1325,172 @@ world changes: `Render.banner`, without the brackets.
   to B, built from T06.
 - **Flyers.** `makeEnemy('flyer')` with the switch off by default. If
   enabled, they spawn only on a wide platform.
+
+#### T11 as built
+
+Chapter 04 is playable from STORY: CONTINUE STORY on chapter 03's result,
+the chapter row on the front screen once chapter 03 is done, or TEST
+VERSIONS · CHAPTER 04 (`?chapter=c04`) with nothing done. TEST VERSIONS ·
+CHAPTER 04 FLYERS (`?chapter=c04&flyers=on`) is the same chapter with the
+package's `flyers` switch on, for that playtest only.
+
+**The ground** (`game/c04.js`, built block by block). Corners are
+inclusive; "stand" is the first air.
+
+| Part | Where | What it is for |
+|---|---|---|
+| Open ground | Y40 | Mounds frame it, well away from the play area |
+| The base | within 10 of Tready (60.5, 40.5), on the ground | Where R1 is said; Hanky starts at (64.5, 38.5) with 10 blocks |
+| The shelf | x 51–78, z 50–57, stand 43 | Three up from the ground: one good double jump, 28 wide, so not a precise one |
+| The walk round | x 79–82, z 50–57 | Off the shelf's east end, down one every two blocks to the ground: the way up with no jump at all |
+| Platform one | x 43–49, z 50–56, stand 45 | Floating, one slab thick; a block of air from the shelf's west end, two up |
+| The wide platform | x 42–50, z 58–65, stand 47 | Floating; a block of air from platform one, two up again; where flyers may come |
+| The terraces | x 77–80, z 58–69 | Off the shelf to the north, up one every two blocks to the top: the other route, a walk |
+| The top | x 52–76, z 58–84, stand 49 | Six over the shelf; a block of air from the wide platform, two up |
+| B | x 63–65, z 72–74 | A 3×3 of old slab flush with the top, solid under it here (chapter 05 opens it), with a worn stub two high at each corner |
+
+Measured in the sim: a single jump rises 2.2 to 2.3, so it does not make
+the shelf (the test's best is 42.22); a double jump rises about 4.45. A
+running single jump makes each two-up gap with about 3.4 blocks of
+take-off to spare; with two blocks of air it was about 2.8, too tight, so
+the gaps are one block.
+
+**The chapter** (`C04.Runner`):
+
+| Step | Done when | Shown |
+|---|---|---|
+| ROUTE | Hanky stands at B now, within 3.5 of its middle on the top, and no flyer encounter is open | REACH THE OLD ENTRANCE (C04_H02) and a ▼ over B from the first frame; the recap (H01) when the reveal was cut short; the hints below |
+| DONE | (the end) | GOD's two lines (D05, D06), then the result |
+
+- **The reveal** (A19, A43). As the chapter starts, what R1 tells is
+  committed: `routeKnown`, `surfaceMadeKnown`, `godIdentityKnown`. What
+  is *shown* waits: `godPublic` is set when C04_D01 ("Yes.") is
+  presented, or at once when R1 is skipped, cut off (Hanky walks off the
+  base), or refused by the presenter. In the last three cases the recap,
+  "GOD made the surface. The old entrance is higher up." (H01), stands on
+  the card for 6 s, and no note replaces it. Heard in full, there is no
+  recap.
+- **The label.** NARRATOR is on the narrator's lines until "You're GOD?";
+  GOD from "Yes." on. Nothing optional from GOD comes before that.
+- **One good double jump, then a choice.** The shelf is the double jump.
+  From it: the platforms (three running jumps) or the terraces (a walk).
+  The walk round from the ground needs no jump at all, so a player who
+  cannot double jump still gets up. Neither FLOOR nor STAIRS is ever
+  needed; STAIRS from the 10 blocks in hand does make the shelf.
+- **Hints, as the cue sheet times them.** Nothing during the reveal. From
+  "Yes." on, the count runs while Hanky is below the shelf, jumping or
+  not (a jump that comes back down is no progress):
+  - after 8 s, with no double jump seen yet: "Space · Press again in the
+    air" (C04_H03), or "Tap JUMP again in the air." on a phone (H04);
+  - after 15 s: "Try STAIRS or FLOOR, or find another route." (H05);
+  - up on anything three high, the count stops and the hint goes; back on
+    the ground, it starts again.
+- **B is reached** only while Hanky stands there, not down, and with no
+  encounter open. Then `bReached` and `chapterComplete`, saved, and GOD's
+  two lines.
+- **No checkpoint without flyers.** Nothing can hurt Hanky on the route.
+  A fall is only a fall.
+
+**Flyers** (`flyers`, off; A20).
+
+- Off: nothing spawns, waits or is said about them. C04_H06 and H07 cannot
+  show (A44).
+- On: when Hanky stands on the wide platform, feet down (never in the
+  middle of a jump), with B not reached, the session takes a checkpoint,
+  then two flyers come over the platform. The goal becomes CLEAR THE
+  PLATFORM with how many are left, and B does not count until both are
+  beaten. Then REACH THE OLD ENTRANCE again (H07).
+- A knockout while they are there is the usual modal: RETRY puts the
+  checkpoint back as one piece (the ground, Hanky on the wide platform with
+  what he had, no flyers), with a new epoch, so events from before are
+  ignored; the flyers come again when he stands there.
+- Reach the top another way first (the terraces, a tower), and they never
+  come, then or later.
+- If the checkpoint cannot be taken, or two flyers cannot be placed, the
+  encounter is skipped rather than half made.
+
+**The lines.**
+
+| Exchange | Asked for | Guard |
+|---|---|---|
+| R1 (T01, N01, T02, N02, T03, N03, T04, D01, T05, D02) | At the start | Route, Tready there, Hanky at the base |
+| C04_D03 "Oh. That works too." | The first climb three up without a double jump | After "Yes."; `extra_reactions` (off); not if D04 was said |
+| C04_D04 "Upstairs." | The first floating platform | After "Yes."; only if C01_N13, "The invention of upstairs.", was said in this campaign; not if D03 was said |
+| responsibility (D05, D06) | B reached | Done |
+
+The callback is the cue sheet's: on reaching a high platform, as a nod to
+chapter 01's line. The receipt is the one the campaign already keeps.
+
+**The result** waits for GOD's two lines, or SKIP DIALOGUE, or ENTER. It
+shows:
+
+- CHAPTER 04 COMPLETE · THE OLD ENTRANCE (C04_H08);
+- the recap (C04_H01), whatever was heard;
+- "More chapters are not available yet." (M01_H14), since C05 is not
+  installed;
+- MAIN MENU, and REPLAY CHAPTER.
+
+**Front screen and progress.**
+
+- The chapter row holds every open chapter: 01 to 04 · UPPER MANAGEMENT.
+  With more than three, a phone shows it as two by two.
+- Chapter 03's result offers CONTINUE STORY first.
+- `INSTALLED` is `['C01', 'C02', 'C03', 'C04']`.
+- The camera opens looking north and level, so the ▼ over B shows under
+  the card, above the high ground.
+
+**Validation.**
+
+- `tests/story-c04.test.js` *(new)*: 89 checks, in the real sim through
+  `C04.Stage`. They cover:
+  - the ground as built;
+  - R1 in full, with its labels; skipped at each of its ten lines; cut off
+    by walking away; refused (A19, A43);
+  - "Upstairs." and "Oh. That works too." with and without their setup
+    and switch, and never both;
+  - the platforms with real sim jumps: one jump fails, a double makes the
+    shelf, three running jumps, B;
+  - the walk round and the terraces with no jump and no block; STAIRS from
+    ten blocks;
+  - the hints and their timing;
+  - A44 with every switch off;
+  - A20 with flyers on: on landing only, not done at B while they are
+    there, H07 after, a knockout and RETRY with stale events ignored, and
+    the bypass;
+  - every C04 cue bound or gated; progress.
+- `tests/browser-c04.js` *(new)*: 55 checks in Chromium. They cover:
+  - the menu row of four and CONTINUE STORY;
+  - R1 line by line, with no GOD label, no recap and no hint early;
+  - the hint 8 s after "Yes.";
+  - the real keys: W, SPACE, SPACE onto the shelf, three running jumps;
+  - B, GOD's lines, the result and the save;
+  - REPLAY CHAPTER with SKIP DIALOGUE: the recap at once, the same result;
+  - CONTINUE STORY from chapter 03;
+  - TEST VERSIONS · CHAPTER 04, and CHAPTER 04 FLYERS through to the
+    flyers beaten;
+  - a phone: the row, the card, the recap, the touch hint, the result.
+- `tests/browser-c03.js`: the result now offers CONTINUE STORY, and the
+  menu goes on to chapter 04.
+
+**Files:**
+
+- `game/c04.js` *(new)* and `game/c04play.js` *(new)*.
+- `game/story.js`: `INSTALLED`, `CHAPTERS`, `EXTRA.C04`.
+- `game/c03play.js`: CONTINUE STORY.
+- `game/main.js`: `?chapter=c04` and `&flyers=on`, and starting chapter 04.
+- `game/style.css`: the chapter row two by two on a phone.
+- `index.html` and `sw.js` (`v27-upper`).
+
+**For the playtest:**
+
+- Is the double jump onto the shelf clear once the hint comes, or should
+  the hint come sooner than the sheet's 8 s?
+- Are the platforms fun, or too easy? Is the walk round too obvious?
+- Does the reveal read: the narrator becoming GOD at "Yes."?
+- The recap says "The old entrance is higher up." On the result, at B,
+  does that read oddly?
+- Should the flyers be on? Try CHAPTER 04 FLYERS.
+- Is the two-by-two chapter row good on a phone?
 
 ### T12: C05/C06, *The Way In* / *The Way Out*
 
