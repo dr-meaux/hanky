@@ -42,7 +42,10 @@ function start(c) {
   snap = null; resultShown = false; resultT = 0; saveNote = '';
   wasAway = false; moved = false; offensive = false; showKeys = false; drawn = '';
   ctx.play(world);
-  Render.cam.yaw = Math.PI;               /* looking down +z, at Gary */
+  /* looking down +z, with the crosshair on Gary: holding fire from the
+     first frame hits him (the usual opening pitch had it on the floor) */
+  Render.cam.yaw = Math.PI;
+  Render.pointAt(h, gary.x, gary.y + 0.8, gary.z);
   lookYaw = Render.cam.yaw;
   Render.setHint('', 0);
   $('story').hidden = false;
@@ -113,6 +116,9 @@ function apply(effects) {
       case 'hush':                            /* the scene changed: nothing waiting is said after it */
         pres.leave();
         break;
+      case 'shortIntro':                      /* the practice has begun: the intro gives way */
+        shortenIntro();
+        break;
       case 'holdDown':
         if (h) h.downT = Infinity;            /* down until RETRY: the sim must not bring him back on its own */
         Input.unlock();
@@ -171,6 +177,15 @@ function apply(effects) {
         break;
     }
   }
+}
+
+/* The rest of the intro goes, and what it was for is said in one line: on
+   SKIP INTRO, and once Hanky really hits Gary. The history is there for
+   whoever stands and listens, never in the way of whoever plays. */
+function shortenIntro() {
+  if (pres.playing !== 'I1') return;
+  pres.play('M00_H03', { front: true });
+  pres.skip();
 }
 
 /* The checkpoint, put back as one piece: the ground as it was (your fort
@@ -260,18 +275,20 @@ function draw() {
   const obj = v.obj ? Story.say(v.obj, v.objArgs) : '';
   const left = run.step === 'WAVE_1' && v.left > 0 ? v.left + ' LEFT' : '';   /* as the wave card says it */
   const hint = v.hint ? Story.say(v.hint) : '';
-  /* the line being said, if one is; else, when nothing is about to be,
-     what stands for now (Gary's offer) */
+  /* the line being said, if one is */
   let who = '', text = '';
   const cur = pres.current;
   if (cur) { who = cur.who === 'HUD' ? '' : cur.who; text = cur.text; }
-  else if (!pres.busy && v.say && gary) { const c = Story.cue(v.say); who = c.who; text = c.text; }
   if (saveNote && run.step === 'RESULT' && !text) text = Story.say(saveNote);
+  /* and Gary's offer in a line of its own, beside the narrator, not after
+     him: while Gary is up, and not while Gary himself is talking */
+  const offer = v.offer && gary && !(gary.downT > 0) && !(cur && cur.who === 'GARY') ? Story.cue(v.offer) : null;
   const keys = showKeys ? controls() : '';
   const html = (obj ? '<div class="obj">' + esc(obj) + '</div>' : '') +
     (left ? '<div class="left">' + esc(left) + '</div>' : '') +
     (hint ? '<div class="hint">' + esc(hint) + '</div>' : '') +
     (text ? '<div class="say">' + (who ? '<b>' + esc(who) + '</b> ' : '') + esc(text) + '</div>' : '') +
+    (offer ? '<div class="say offer"><b>' + esc(offer.who) + '</b> ' + esc(offer.text) + '</div>' : '') +
     (v.buttons.length ? '<div class="btns">' + v.buttons.map(btn).join('') + '</div>' : '') + keys;
   if (html !== drawn) { $('story').innerHTML = html; drawn = html; }
   $('story').hidden = !html;
@@ -324,8 +341,7 @@ function press(id) {
   switch (id) {
     case 'controls': showKeys = !showKeys; draw(); return;
     case 'skipIntro':
-      /* the rest of the intro goes; what it was for, said in one line */
-      if (pres.playing === 'I1') { pres.play('M00_H03', { front: true }); pres.skip(); }
+      shortenIntro();
       draw();
       return;
     case 'menu': ctx.menu(); return;

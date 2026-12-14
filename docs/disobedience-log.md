@@ -158,3 +158,87 @@ with W and R in the browser, and gave the same results.
   every mesh and snaps the camera (`cam.ready = false`).
 - **Offline:** `sw.js` lists every file in `ASSETS`. A new file has to be
   added there and the `VERSION` bumped.
+
+---
+
+## D01: the ordinary opening
+
+```text
+Milestone: D01
+Baseline commit / new commit: 39a4f5c → (this commit)
+Scope completed: Gary's offer beside the narrator from the first frame; the
+  opening camera puts the crosshair on Gary; the intro gives way to its
+  one-line recap at the first real hit
+Files changed: game/story.js, game/storyplay.js, game/render.js, sw.js,
+  tests/story-runner.test.js, tests/browser-story.js
+Design deviations and rationale: the history in the intro (N03–N05) is
+  kept for whoever stands and listens; it is cut to its recap as soon as
+  the practice begins, instead of being removed from the script
+Automated tests run: npm test 898 passed, 0 failed; cues check PASS;
+  browser-story 88 PASS; browser-c02 56 PASS
+Hands-on input tests: headless Chromium, keys and touch only, nothing set
+  by hand (see below)
+Known blockers / unverified assumptions: no real device or player yet;
+  the yard itself is unchanged (see below)
+Regression status: no failures; facts, SKIP PRACTICE, READY, the four
+  walkers, the checkpoint and wave 2 behave as before
+Gate: PASS
+Next smallest step: D02, the branch's runner states and its warning
+```
+
+### What changed
+
+- **Gary's offer has a line of its own.** "Try it on me." is on the card from
+  the first frame, under whatever the narrator is saying. Before, it waited
+  until the presenter fell silent, at 19.7 s.
+  - It steps aside while Gary says a line of his own ("Gary.").
+  - It goes for good at the first *real* hit, shot or slam, or when the
+    practice ends (skipped, or done). A hit that bounces off doesn't count.
+  - Nothing records the offer as seen.
+  - The runner's view calls it `offer` now (it was `say`); `storyplay.js`
+    draws it.
+- **The opening is framed for the first shot.** New: `Render.pointAt(focus,
+  x, y, z)` turns the camera so that the crosshair lies on a point, allowing
+  for the over-the-shoulder offset. Chapter 01 uses it once, at the start,
+  on Gary's chest.
+  - The view is now nearly level (pitch 0.05), looking down the yard at him.
+  - The player turns the camera freely from the next frame.
+  - Nothing else uses it, and no control changed.
+- **The intro gives way.** The first real hit on Gary does what SKIP INTRO
+  does. The rest of the history goes, and its one line ("The first upright
+  tank. His name was Hanky.") is said instead.
+  - "And here is the second." and Gary's name follow as before.
+  - A player who doesn't act yet still hears the whole intro.
+  - New runner effect: `{ do: 'shortIntro' }`, once per run.
+- **Unchanged:** every fact (`shotKoGary`, `slamHitGary`, `reachedClearing`,
+  `digCollected`), early actions counting, SKIP PRACTICE (it makes up no
+  facts), READY, the four walkers, the checkpoint and wave 2.
+
+### Measured, by real input
+
+| | Before (D00) | After |
+|---|---|---|
+| Gary's offer on screen | 19.7 s | from the first frame |
+| Holding F from the opening view, desktop | no hit; KO after 30 s, through a crater | first hit 0.2 s, KO 1.9 s |
+| Holding SHOOT from the opening view, phone | no KO in 15 s | first hit 0.2 s, KO 2.0 s |
+| W to Gary, then R | real 30; the intro carries on | real 30; the intro gives way to its recap, then "And here is the second." |
+
+### Not done in D01, on purpose
+
+- **The yard is unchanged.** The plan suggests an optional destructible
+  obstacle and an obvious place to build, "if the original route feels like
+  a testing facility". That is a judgment for a playtest, and none has
+  happened. The plan says to playtest the yard before replacing it.
+- **No compact path for experienced players.** SKIP PRACTICE already is one.
+  It is checked by both suites: it makes up no facts, and who Gary is is
+  still said once.
+
+### Try it
+
+1. Open STORY · PLAY and don't touch anything. "GARY Try it on me." is on
+   the card under the narrator.
+2. Hold F (on a phone, hold SHOOT) without moving the mouse. Gary is hit at
+   once, his offer goes, the narrator says "The first upright tank. His name
+   was Hanky.", and Gary is down in about two seconds.
+3. Or walk up to him with W and press R. The intro gives way in the same
+   way.

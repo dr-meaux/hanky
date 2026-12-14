@@ -264,6 +264,7 @@ function Runner(opt) {
   this.cued = new Set();
   this.t = 0;                   /* time played, for "at least 650 ms after the knockout" */
   this.garyKos = 0; this.garyKoT = -1; this.garyUp = true;
+  this.garyHit = false;         /* Hanky has really hit Gary: his offer has been taken up */
 }
 
 Runner.prototype = {
@@ -338,7 +339,12 @@ Runner.prototype = {
         return;
       case 'hit':                                    /* Hanky hit Gary, for real */
         if (!this.practice) return;
-        if (e.real > 0) this.fact('metGary');
+        if (e.real > 0) {
+          this.fact('metGary');
+          /* the first real hit, shot or slam: the practice has begun, so the
+             history in the intro gives way to its one-line recap */
+          if (!this.garyHit) { this.garyHit = true; out.push({ do: 'shortIntro' }); }
+        }
         if (e.kind === 'slam' && e.real > 0 && this.fact('slamHitGary')) this.cue(out, 'C01_N08');
         return;
       case 'ko':
@@ -530,10 +536,11 @@ Runner.prototype = {
   /* What the screen should say and offer right now, by cue id: one goal,
      one hint, the buttons that work, and a question if one is open. */
   view() {
-    const t = this.touch, f = this.facts, v = { obj: '', objArgs: null, hint: '', say: '', buttons: [], modal: null };
-    /* Gary's offer, with his name on him, from the moment he can be shot
-       until he has been: "Try it on me." */
-    if ((this.step === 'MEET' || this.step === 'SHOOT') && !f.shotKoGary) v.say = 'C01_G02';
+    const t = this.touch, f = this.facts, v = { obj: '', objArgs: null, hint: '', offer: '', buttons: [], modal: null };
+    /* Gary's offer, "Try it on me.", in a line of its own beside whatever
+       the narrator is saying: from the first frame, when he can already be
+       shot, until he has really been hit, or the practice is over */
+    if ((this.step === 'MEET' || this.step === 'SHOOT') && !f.shotKoGary && !this.garyHit) v.offer = 'C01_G02';
     const hintOf = pair => pair[t ? 1 : 0];
     if (this.step === 'TERRAIN') {
       if (!f.reachedClearing) { v.obj = 'C01_H10'; v.hint = f.doubleJumpSeen ? '' : (t ? 'C01_H12' : 'C01_H11'); }

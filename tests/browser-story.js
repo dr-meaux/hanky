@@ -50,11 +50,21 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   c = await card(page);
   ok(c.includes('NARRATOR') && c.includes('SKIP INTRO') && c.includes('ENTER'), 'with SKIP INTRO (ENTER), over the arena');
   ok(await page.evaluate(() => HANKY.story.talk.playing === 'I1'), 'the presenter is playing I1');
+  /* D01: Gary's offer in its own line beside the intro, not after it */
+  ok(await until(page, () => /GARY\s+Try it on me\./.test(document.getElementById('story').innerText) && document.getElementById('story').innerText.includes('NARRATOR'), null, 1500),
+     'D01: GARY "Try it on me." is on the card beside the narrator from the start');
+  /* D01: the opening puts the crosshair on Gary, not on the floor */
+  const cam0 = await page.evaluate(() => ({ yaw: HANKY.Render.cam.yaw, pitch: HANKY.Render.cam.pitch }));
+  ok(await page.evaluate(() => {
+    const a = HANKY.Render.aim(), g = HANKY.world.players[1];
+    return Sim.segBox(a.ox, a.oy, a.oz, a.dx, a.dy, a.dz, 40, g, 0) >= 0;
+  }), 'D01: the crosshair starts on Gary (pitch ' + cam0.pitch.toFixed(2) + ')');
   await page.keyboard.down('a');
   await sleep(300);
   await page.keyboard.up('a');
   ok(await page.evaluate(() => Math.abs(HANKY.world.players[0].x - 64.5) > 0.3), 'control from the first frame: Hanky moves while it plays');
-  await page.evaluate(() => { const h = HANKY.world.players[0]; h.x = 64.5; h.z = 41.5; h.vx = h.vz = 0; HANKY.Render.cam.yaw = Math.PI; });
+  /* back where he started, the camera as the opening had it */
+  await page.evaluate(c => { const h = HANKY.world.players[0]; h.x = 64.5; h.z = 41.5; h.vx = h.vz = 0; HANKY.Render.cam.yaw = c.yaw; HANKY.Render.cam.pitch = c.pitch; }, cam0);
   await page.screenshot({ path: OUT + 's0-intro.png' });
   await page.keyboard.press('Enter');
   ok(await until(page, () => document.getElementById('story').innerText.includes('The first upright tank. His name was Hanky.'), null, 1500), 'ENTER skips it; what it was for, in one line');
@@ -62,21 +72,21 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   ok(!c.includes('SKIP INTRO') && await page.evaluate(() => HANKY.story.talk.log.some(e => e.type === 'skipped' && e.name === 'I1')), 'the intro is gone, SKIP INTRO with it');
   ok(await until(page, () => document.getElementById('story').innerText.includes('And here is the second.'), null, 5000), 'then: "And here is the second."');
   ok(await until(page, () => /GARY\s+Gary\./.test(document.getElementById('story').innerText), null, 4000), 'GARY: "Gary."');
-  ok(await until(page, () => document.getElementById('story').innerText.includes('Try it on me.'), null, 6000), 'and once that is said, Gary offers: "Try it on me."');
-  c = await card(page);
-  ok(c.includes('GARY') && c.includes('Try it on me.'), 'with his name');
+  ok(await page.evaluate(() => !/Try it on me/.test(document.getElementById('story').innerText)), 'D01: while Gary says his own line, his offer steps aside');
+  ok(await until(page, () => /GARY\s+Try it on me\./.test(document.getElementById('story').innerText), null, 4000),
+     'and then his offer is back, with his name: nobody has hit him yet');
   const w0 = await page.evaluate(() => ({ n: HANKY.world.players.length, gary: HANKY.world.players[1].name, mode: HANKY.world.mode,
     log: Array.isArray(HANKY.world.log), h: [HANKY.world.players[0].x, HANKY.world.players[0].y, HANKY.world.players[0].z] }));
   ok(w0.n === 2 && w0.gary === 'GARY · PRACTICE PARTNER' && w0.mode === 'story' && w0.log, 'Hanky and Gary, with his label; a story world');
   await page.screenshot({ path: OUT + 's1-meet.png' });
 
-  /* ---- shoot him: real keys ---- */
-  await page.evaluate(() => { HANKY.Render.cam.pitch = 0.1; });
+  /* ---- shoot him: real keys, the camera as the opening framed it ---- */
   await page.keyboard.down('f');
-  /* he is a fair target once his offer has been read (about 4 s from its
-     first frame), and then it takes a second or two: 6 s was too tight on a
-     loaded machine */
-  const shot = await until(page, () => HANKY.story.facts.shotKoGary, null, 10000);
+  const firstHit = await until(page, () => HANKY.world.players[1].hp < 100, null, 3000);
+  ok(firstHit, 'D01: holding F from the opening view hits him at once');
+  ok(await until(page, () => !/Try it on me/.test(document.getElementById('story').innerText), null, 500), 'D01: the first real hit takes his offer up: it goes');
+  /* ten hits, two seconds; 6 s leaves room for a loaded machine */
+  const shot = await until(page, () => HANKY.story.facts.shotKoGary, null, 6000);
   await page.keyboard.up('f');
   ok(shot, 'holding F knocks Gary out');
   s = await st(page);

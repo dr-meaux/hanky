@@ -409,6 +409,26 @@ function look(dYaw, dPitch, dZoom) {
   if (dZoom) cam.dist = Math.max(DIST_MIN, Math.min(DIST_MAX, cam.dist * Math.pow(1.12, dZoom)));
 }
 
+/* Turn the camera so the crosshair lies on the point (x, y, z), as seen by
+   a block standing at `focus`: a scene's opening framed for its first
+   shot. The crosshair's line starts over the shoulder (placeCamera), so
+   the turn allows for that offset; the pitch is kept in its usual range.
+   Nothing else about the camera changes, and the player turns it freely
+   from the next frame. */
+function pointAt(focus, x, y, z) {
+  const dx = x - focus.x, dz = z - focus.z, D = Math.hypot(dx, dz);
+  if (D < 1) return;
+  const base = Math.atan2(-dx, -dz);
+  let pitch = cam.pitch;
+  for (let i = 0; i < 3; i++) {
+    const off = SHOULDER * Math.max(0, Math.min(1, (1.1 - pitch) / 0.5));
+    const d = Math.asin(Math.min(0.9, off / D));
+    cam.yaw = base + d;
+    pitch = Math.atan2(focus.y + S.EYE - y, D * Math.cos(d));
+  }
+  cam.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch));
+}
+
 function placeCamera(focus, dt, shoulder) {
   const hx = focus.x, hy = focus.y + S.EYE, hz = focus.z;
   const b = basis();
@@ -1155,7 +1175,7 @@ function drawHud(v, o, ys, dt) {
 }
 
 return {
-  init, resize, setWorld, frame, look, basis, aim, setHint, cam, stats, setQuality, shake,
+  init, resize, setWorld, frame, look, basis, aim, pointAt, setHint, cam, stats, setQuality, shake,
   get quality() { return { mode: qMode, level: Q.id, scale: DPR, fps: stats.fps }; },
   get selfHidden() { return selfHidden; },
   get shaking() { return trauma; },

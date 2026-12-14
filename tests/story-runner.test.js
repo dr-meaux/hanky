@@ -33,7 +33,7 @@ function toWave(r) {
 {
   const r = new Story.Runner();
   r.start();
-  ok(r.step === 'MEET' && r.view().say === 'C01_G02', 'start: MEET, and Gary offers "Try it on me." at once');
+  ok(r.step === 'MEET' && r.view().offer === 'C01_G02', 'start: MEET, and Gary offers "Try it on me." at once');
   ok(r.start().length === 0 && r.started, 'start twice: nothing the second time');
   r.dispatch({ type: 'near' });
   ok(r.facts.metGary && r.step === 'SHOOT', 'walking up to Gary meets him; next: knock him out');
@@ -45,7 +45,7 @@ function toWave(r) {
   ok(!r.facts.shotKoGary, 'a knockout by somebody else does not count');
   r.dispatch({ type: 'ko', who: 'gary', by: 'hanky', kind: 'shot' });
   ok(r.facts.shotKoGary && r.step === 'SLAM', "Hanky's shot knocks him out: next, the slam");
-  ok(r.view().say === '', 'the offer has been taken up: it goes');
+  ok(r.view().offer === '', 'the offer has been taken up: it goes');
   r.dispatch({ type: 'hit', kind: 'slam', real: 0 });
   ok(r.step === 'SLAM', 'a slam that bounces off (Gary just back) does not count');
   r.dispatch({ type: 'hit', kind: 'slam', real: 30 });
@@ -76,6 +76,28 @@ function toWave(r) {
   ok(r.committed.join() === 'MEET,SHOOT,SLAM,TERRAIN', 'every step committed once, in order');
 }
 
+/* ---- D01: Gary's offer, and the intro giving way ---- */
+{
+  const r = new Story.Runner();
+  r.start();
+  ok(r.view().offer === 'C01_G02', "D01: the offer is there from the start, beside the intro");
+  let fx = r.dispatch({ type: 'hit', kind: 'shot', real: 0 });
+  ok(r.view().offer === 'C01_G02' && !has(fx, 'shortIntro'), 'D01: a hit that bounces off takes nothing up');
+  fx = r.dispatch({ type: 'hit', kind: 'shot', real: 10 });
+  ok(r.view().offer === '' && count(fx, 'shortIntro') === 1, 'D01: the first real hit takes the offer up, and the intro gives way to its recap');
+  ok(r.step === 'SHOOT' && !r.facts.shotKoGary, 'D01: one hit is still not the knockout the step asks for');
+  fx = r.dispatch({ type: 'hit', kind: 'shot', real: 10 });
+  ok(!has(fx, 'shortIntro'), 'D01: only once');
+  const s = new Story.Runner();
+  s.start();
+  fx = s.dispatch({ type: 'hit', kind: 'slam', real: 30 });
+  ok(s.view().offer === '' && has(fx, 'shortIntro') && fx.some(f => f.do === 'seq' && f.name === 'C01_N08'), 'D01: a real slam does the same, and its own line still comes');
+  const u = new Story.Runner();
+  u.start();
+  u.dispatch({ type: 'near' });
+  ok(u.step === 'SHOOT' && u.view().offer === 'C01_G02', 'D01: walking up to him keeps the offer up: he has not been hit');
+}
+
 /* ---- skip ---- */
 {
   const r = new Story.Runner();
@@ -89,7 +111,7 @@ function toWave(r) {
   ok(r.step === 'PREPARE' && r.facts.skipped, 'confirmed: straight to PREPARE');
   ok(!r.facts.metGary && !r.facts.shotKoGary && !r.facts.slamHitGary && !r.facts.digCollected, 'no practice facts are made up');
   ok(fx.findIndex(f => f.do === 'hush') === 0 && fx.some(f => f.do === 'say' && f.cue === 'M01_H15'), 'what was being said is dropped; who Gary is, said once anyway');
-  ok(r.view().say === '', 'and Gary no longer offers');
+  ok(r.view().offer === '', 'and Gary no longer offers');
   r.dispatch({ type: 'ko', who: 'gary', by: 'hanky', kind: 'shot' });
   ok(!r.facts.shotKoGary, 'practice events after the practice change nothing');
 }
