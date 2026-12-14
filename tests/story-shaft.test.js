@@ -1,10 +1,12 @@
 /* The P2 shaft prototype (T05) in the real sim, without a browser: the
    shaft is what it says it is at every width, the way back up works with
-   no blocks and single jumps from where Gary would wait (A39), a tunnel of
-   your own into the shaft opens nothing (A21, A36), the opening and the
-   reaching count in either order and however the cap goes (A38), a cap put
-   back with your own blocks is seen at once and holds up the way out
-   (A37), and the checkpoint after the opening puts it all back. */
+   no blocks and single jumps from where Gary would wait (A39) — with the
+   whole cap gone, and with only the passage open — a tunnel of your own
+   into the shaft opens nothing (A21, A36), the old cap gives way as one
+   however it is broken into, the opening and the reaching count in either
+   order (A38), a block put back in the passage is seen at once and holds
+   up the way out while one anywhere else does not (A37), and the
+   checkpoint after the opening puts it all back. */
 'use strict';
 const S = require('../game/sim.js'), Shaft = require('../game/shaft.js');
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
@@ -16,11 +18,12 @@ function setup(W, opt) {
   place(h, L.start.x, L.start.z, L.surface);
   h.protT = 0;
   const r = new Shaft.Runner(Object.assign({ W }, opt));
-  const st = { snap: null, result: false, says: [] };
+  const st = { snap: null, result: false, says: [], crumbled: 0 };
   const apply = fx => {
     for (const f of fx) {
       if (f.do === 'stock') h.inv = f.n;
       else if (f.do === 'say') st.says.push(f.cue);
+      else if (f.do === 'crumble') st.crumbled += Shaft.crumble(S, w, L).length;
       else if (f.do === 'result') st.result = true;
       else if (f.do === 'checkpoint') {
         st.snap = { vox: w.vox.slice(), x: h.x, y: h.y, z: h.z, inv: h.inv };
@@ -97,6 +100,14 @@ for (const W of Shaft.WIDTHS) {
   });
   ok(fine && L.ledges[L.ledges.length - 1].stand + 2 === L.surface,
      'W' + W + ': five ledges, 30 to 38, two apart, each next to the last, with room to jump; the ground two above the top one');
+  /* the passage: where the last two jumps go, one by two, and nothing in it but cap */
+  const P = L.passage, l3 = L.ledges[3].cells, l4 = L.ledges[4].cells;
+  const inP = ([x, z]) => x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1;
+  const cells = Shaft.blockers(S, w, P);
+  ok(P.x1 === P.x0 && P.z1 === P.z0 + 1 && inP(l3[l3.length - 1]) && inP(l4[0]) && P.y0 === L.capY - 1 && P.y1 === L.surface + 1,
+     'W' + W + ': the passage is one by two, over the end of the fourth ledge and the start of the top one, from under the cap to two over the ground');
+  ok(cells.length === 2 && cells.every(([x, y, z]) => y === L.capY && S.voxAt(w, x, y, z) === Shaft.MAT.SLAB),
+     'W' + W + ': and nothing is in it but two blocks of the cap');
 }
 
 /* ---- A39: back up from where Gary would wait, with nothing ---- */
@@ -113,13 +124,32 @@ for (const W of Shaft.WIDTHS) {
      'W' + W + ': from the anchor to the ground up top, no blocks, the pea shooter (' + (w.time - t0).toFixed(1) + ' s, ' + c.jumps + ' jump presses)');
   ok(h.inv === 0 && digs === 0, 'W' + W + ': nothing built, nothing dug on the way');
 }
+/* the passage is all the climb needs — and it does need all of it */
+for (const W of Shaft.WIDTHS) {
+  /* the bare sim, no runner: nothing sees the cap broken, so the rest of it stays */
+  const tryWith = cells => {
+    const L = Shaft.level(W), w = Shaft.build(S, W);
+    const h = S.addPlayer(w, { id: H, name: 'HANKY', color: 'red' });
+    for (const [x, z] of cells(L)) S.setVoxel(w, x, L.capY, z, 0, true);
+    place(h, L.anchor.x, L.anchor.z, L.floor);
+    h.protT = 0; h.inv = 0;
+    const c = climber(h, route(L));
+    for (let i = 0; i < 20 * 60 && c.each() !== false; i++) { S.step(w, S.TICK); w.fx.length = 0; w.edits.length = 0; }
+    return h.onGround && h.y === L.surface && Shaft.capLeft(S, w, L) === W * W - cells(L).length;
+  };
+  const P = L => { const p = L.passage, r = []; for (let z = p.z0; z <= p.z1; z++) for (let x = p.x0; x <= p.x1; x++) r.push([x, z]); return r; };
+  ok(tryWith(P), 'W' + W + ': with only the passage open and the rest of the cap still on, the climb gets out');
+  ok(!tryWith(L => P(L).slice(1)) && !tryWith(L => P(L).slice(0, 1)), 'W' + W + ': with half of it still capped, it does not');
+}
 
 /* ---- the walk-through: open from the top, down, the climb, out ---- */
 {
   const W = 3, { L, w, h, r, st, step } = setup(W);
   place(h, L.foot.x0 + 1.5, L.foot.z0 - 0.6, L.surface);              /* on the north lip */
   step(0.1);
-  ok(digCap(w, h, L) === 9 && capLeft(w, L) === 0, 'nine real digs from the lip take the cap off');
+  ok(S.dig(w, h, L.foot.x0 + 1, L.capY, L.foot.z0, {}) && capLeft(w, L) === 8, 'one real dig from the lip takes a block out of the cap');
+  step(1 / 60);
+  ok(capLeft(w, L) === 0 && st.crumbled === 8, 'and the rest of the old cap gives way');
   step(1 / 60);
   ok(r.facts.openingEverConfirmed && !r.facts.opened && r.view().obj === 'C05_H07', 'open, not yet in: ENTER THE OLD PASSAGE');
   place(h, L.foot.x0 + 1.5, L.foot.z0 + 1.5, L.surface);            /* over the hole: in */
@@ -152,26 +182,45 @@ for (const W of Shaft.WIDTHS) {
   ok(r.facts.shaftReached && !Shaft.openNow(S, w, L) && r.step === 'OPEN', 'into the chamber by a tunnel of his own: the shaft reached, the opening not');
   const v = r.view();
   ok(v.obj === 'C05_H01' && v.hint === 'C05_H02' && v.mark === 'cap' && !r.facts.opened, 'the goal stays on the marked cap: no opening claimed');
-  /* A38: now open it from below, from the ledge two under it */
+  /* A38: now open it from below, from the ledge three under it, by a block that is not in the passage */
   const top = L.ledges[3];
   place(h, top.cells[0][0] + 0.5, top.cells[0][1] + 0.5, top.stand);
   step(0.1);
-  let n = 0;
-  for (let z = L.foot.z0; z <= L.foot.z1; z++) for (let x = L.foot.x0; x <= L.foot.x1; x++) if (S.dig(w, h, x, L.capY, z, {})) n++;
-  step(1 / 60);
-  ok(n === 9 && r.facts.opened && r.step === 'DESCEND', 'reached first, opened second, from below: the opening is done, once');
+  const n = S.dig(w, h, L.foot.x0 + 1, L.capY, L.foot.z0 + 1, {});
+  step(2 / 60);
+  ok(n && capLeft(w, L) === 0 && r.facts.opened && r.step === 'DESCEND', 'reached first, opened second, from below: one block, the cap goes, the opening is done');
   ok(r.committed.filter(s => s === 'OPEN').length === 1, 'one commit for it');
 }
 
 /* ---- A38: no fixed dig button — a slam and shots take the cap too ---- */
 {
-  const W = 3, { L, w, h, step } = setup(W);
+  const W = 3, { L, w, h, r, st, step } = setup(W);
   place(h, L.foot.x0 + 1.5, L.foot.z0 + 1.5, L.surface);            /* standing on the cap */
   step(0.2);
   h.in.ax = 0; h.in.ay = -0.6; h.in.az = 0.8;
   h.ps = true;
   step(0.3);
-  ok(capLeft(w, L) < 9, 'a slam on the cap takes some of it (' + (9 - capLeft(w, L)) + ' of 9)');
+  ok(capLeft(w, L) === 0 && st.crumbled > 0 && st.crumbled < 9, 'a slam on the cap breaks some of it (' + (9 - st.crumbled) + ' of 9) and the rest gives way');
+  step(1.5);
+  ok(r.facts.opened && r.committed.filter(s => s === 'OPEN').length === 1, 'he goes down with it: opened, once');
+}
+/* the natural way: stand on it and dig under your feet */
+{
+  const W = 3, { L, w, h, r, st, step } = setup(W);
+  place(h, L.foot.x0 + 1.5, L.foot.z0 + 1.5, L.surface);
+  step(0.2);
+  ok(S.dig(w, h, L.foot.x0 + 1, L.capY, L.foot.z0 + 1, {}), 'one dig under his own feet');
+  step(1.5);
+  ok(capLeft(w, L) === 0 && st.crumbled === 8 && r.facts.opened && Shaft.inside(L, h), 'the cap goes, he falls in with it, the opening is done');
+  ok(r.committed.filter(s => s === 'OPEN').length === 1 && st.says.filter(c => c === 'C05_D02').length === 1, 'once: one commit, one "Yes. That\'s the one."');
+}
+/* only the old cap gives way: a block someone put in it stays */
+{
+  const W = 3, { L, w, step } = setup(W);
+  const b = [L.foot.x0 + 2, L.capY, L.foot.z0 + 2];
+  S.setVoxel(w, b[0], b[1], b[2], S.BRICK, true);
+  step(1 / 60);
+  ok(capLeft(w, L) === 1 && S.voxAt(w, ...b) === S.BRICK && Shaft.openNow(S, w, L), 'the slab goes, the brick stays — and, out of the passage, it is in no one\'s way');
 }
 {
   const W = 3, { L, w, h, step } = setup(W);
@@ -185,7 +234,8 @@ for (const W of Shaft.WIDTHS) {
     return capLeft(w, L) === before;
   });
   h.in.fire = false;
-  ok(capLeft(w, L) === before - 1, 'shots break a cap block too');
+  step(1 / 60);
+  ok(before === 9 && capLeft(w, L) === 0, 'shots break into the cap too, and it goes');
 }
 
 /* ---- A37: the cap put back with your own blocks ---- */
@@ -197,14 +247,18 @@ for (const W of Shaft.WIDTHS) {
   place(h, L.foot.x0 + 1.5, L.foot.z0 + 1.5, L.surface);
   step(0.6);
   ok(r.facts.opened, 'opened and in');
-  /* on the way down, a real build: a block in the opening, from the top ledge */
+  /* on the way down, real builds from the top ledge: one out of the way, then one in the passage */
   const top = L.ledges[4];
   place(h, top.cells[0][0] + 0.5, top.cells[0][1] + 0.5, top.stand);
   step(0.2);
-  const cell = [L.foot.x0 + 2, L.capY, L.foot.z0 + 2];
-  const rej = S.build(w, h, 0, cell[0], cell[1], cell[2], 0, [cell], w.players, {});
+  const aside = [L.foot.x0 + 2, L.capY, L.foot.z0 + 1];
+  let rej = S.build(w, h, 0, aside[0], aside[1], aside[2], 0, [aside], w.players, {});
   step(1 / 60);
-  ok(rej.length === 0 && S.voxAt(w, ...cell) === S.BRICK && !Shaft.openNow(S, w, L), 'one block built back into the opening: not clear, at once');
+  ok(rej.length === 0 && S.voxAt(w, ...aside) === S.BRICK && Shaft.openNow(S, w, L), 'a block built back where the cap was, off the way out: still open');
+  const cell = [L.foot.x0, L.capY, L.foot.z0 + 1];
+  rej = S.build(w, h, 0, cell[0], cell[1], cell[2], 0, [cell], w.players, {});
+  step(1 / 60);
+  ok(rej.length === 0 && S.voxAt(w, ...cell) === S.BRICK && !Shaft.openNow(S, w, L), 'one built into the passage: not clear, at once');
   ok(r.facts.openingEverConfirmed && r.facts.opened, 'it was open once — that stays a fact, and is not the same as open now');
   /* down, then out by the rim — the climb is fine, the opening is not */
   place(h, L.anchor.x, L.anchor.z, L.floor);
@@ -213,7 +267,7 @@ for (const W of Shaft.WIDTHS) {
   place(h, L.foot.x0 - 1.5, L.foot.z0 - 1.5, L.surface);
   step(0.3);
   ok(r.step === 'RETURN' && !r.facts.done, 'up top, but no way out claimed while the opening is blocked');
-  place(h, cell[0] + 1.5, cell[2] + 0.5, L.surface);                  /* on the lip, next to it */
+  place(h, cell[0] - 0.5, cell[2] + 0.5, L.surface);                  /* on the west lip, next to it */
   step(0.1);
   ok(S.dig(w, h, cell[0], cell[1], cell[2], {}), 'dig it out again, from the lip');
   step(0.2);

@@ -9,7 +9,10 @@
    - "the opening is clear" is read off the blocks as they are now, so a
      block put back in it counts, and it is a different fact from "Hanky
      got into the shaft" — a tunnel of his own into the shaft opens
-     nothing;
+     nothing. What has to be clear is the way out: a fixed passage one
+     block by two, from the top of the climb out onto the ground;
+   - the cap is old and gives way as one: once anything takes a block out
+     of it, the rest falls in, so one dig, a slam or a shot opens it;
    - the camera copes in a shaft one tank wide, or a little wider;
    - the way back up from the bottom works with no blocks in hand and the
      pea shooter: ledges two apart, one jump each;
@@ -21,6 +24,7 @@
    - level(W)       the geometry, W = 2, 3 or 4 blocks wide
    - build(S, W)    the world, authored block by block
    - blockers(...)  what is in the opening right now: the predicate
+   - crumble(...)   the rest of the cap falls in
    - observe(...)   one sim step, as what the runner needs to know
    - Runner         OPEN → DESCEND → RETURN → DONE */
 (function (root, factory) {
@@ -60,9 +64,13 @@ const PROTO = {
    in the chamber, so they are posts from its floor. The top one is right
    under the cap: from it, one jump out over the north lip.
 
-   The opening is the cap's layer, the layer under it and two layers of air
-   over it: tank-sized everywhere (a tank is 0.7 wide and 1.6 tall) and
-   small enough to check every step. */
+   The opening that has to be clear is the way out, and nothing more: the
+   north-west corner, one block across and two along the west wall — over
+   the end of the last ledge but one and the start of the top one, where
+   the last two jumps go — from the layer under the cap to two layers of
+   air over it. That is tank-sized (a tank is 0.7 wide and 1.6 tall), it
+   is what the climb out needs open (the tests climb out with only that
+   open), and a block anywhere else in the hole is in nobody's way. */
 function level(W) {
   W = WIDTHS.indexOf(W) >= 0 ? W : 3;
   const x0 = C - (W >> 1), z0 = C - (W >> 1), x1 = x0 + W - 1, z1 = z0 + W - 1;
@@ -82,7 +90,7 @@ function level(W) {
     W,
     foot: { x0, x1, z0, z1 },
     cap: { x0, x1, z0, z1, y0: CAP_Y, y1: CAP_Y },
-    passage: { x0, x1, z0, z1, y0: CAP_Y - 1, y1: SURF + 1 },
+    passage: { x0, x1: x0, z0, z1: z0 + 1, y0: CAP_Y - 1, y1: SURF + 1 },
     chamber: { x0: C - 6, x1: C + 6, z0: C - 6, z1: C + 6, y0: FLOOR, y1: CH_TOP },
     ledges,
     rim: { x: x0 + 0.5, z: z0 - 0.5, stand: SURF },    /* off the top ledge, over the north lip */
@@ -135,6 +143,27 @@ function blockers(S, w, b, max) {
 }
 const openNow = (S, w, L) => blockers(S, w, L.passage, 1).length === 0;
 
+/* The cap as authored: how much of it is still there. Built blocks are
+   brick, never slab, so a block put back is not cap. */
+function capLeft(S, w, L) {
+  let n = 0;
+  const c = L.cap;
+  for (let z = c.z0; z <= c.z1; z++) for (let x = c.x0; x <= c.x1; x++) if (S.voxAt(w, x, c.y0, z) === MAT.SLAB) n++;
+  return n;
+}
+/* The old cap gives way: every slab of it left goes, each with its dust.
+   Only slab — a block anyone put there stays where it was put. */
+function crumble(S, w, L) {
+  const c = L.cap, out = [];
+  for (let z = c.z0; z <= c.z1; z++) for (let x = c.x0; x <= c.x1; x++)
+    if (S.voxAt(w, x, c.y0, z) === MAT.SLAB) {
+      S.setVoxel(w, x, c.y0, z, 0, true);
+      w.fx.push(['break', x, c.y0, z, MAT.SLAB]);
+      out.push([x, c.y0, z]);
+    }
+  return out;
+}
+
 /* ---------------- where Hanky is ---------------- */
 
 const over = (b, p) => p.x >= b.x0 && p.x <= b.x1 + 1 && p.z >= b.z0 && p.z <= b.z1 + 1;
@@ -159,9 +188,10 @@ function observe(S, w, L, o) {
     else if (e[0] === 'dig') ev.push({ type: 'dig', epoch: ep });
   }
   w.log.length = 0;
-  const h = S.getPlayer(w, H);
+  const h = S.getPlayer(w, H), left = capLeft(S, w, L);
   ev.push({ type: 'now', epoch: ep, open: openNow(S, w, L),
-            inside: inside(L, h), bottom: atBottom(L, h), surface: onSurface(L, h) });
+            inside: inside(L, h), bottom: atBottom(L, h), surface: onSurface(L, h),
+            broken: left > 0 && left < L.W * L.W });
   return ev;
 }
 
@@ -210,7 +240,7 @@ Runner.prototype = {
     const f = this.facts, c = this.m.climb;
     switch (e.type) {
       case 'now':
-        this.now = { open: !!e.open, inside: !!e.inside, bottom: !!e.bottom, surface: !!e.surface };
+        this.now = { open: !!e.open, inside: !!e.inside, bottom: !!e.bottom, surface: !!e.surface, broken: !!e.broken };
         /* reaching counts however he got there, and stays counted */
         if (e.inside) f.shaftReached = true;
         if (e.open) f.openingEverConfirmed = true;
@@ -266,6 +296,8 @@ Runner.prototype = {
      up top AND the opening is clear again in the same look. */
   settle(out) {
     const f = this.facts, n = this.now;
+    /* something took a block out of the cap: the rest of it goes, once */
+    if (n.broken) { n.broken = false; out.push({ do: 'crumble' }); }
     if (this.step === 'OPEN' && f.shaftReached && n.open) {
       f.opened = true;
       if (n.bottom) f.bottomReached = true;
@@ -356,5 +388,5 @@ function summary(r) {
   return lines;
 }
 
-return { WIDTHS, PROTO, MAT, level, build, blockers, openNow, inside, atBottom, onSurface, observe, Runner, summary };
+return { WIDTHS, PROTO, MAT, level, build, blockers, openNow, capLeft, crumble, inside, atBottom, onSurface, observe, Runner, summary };
 });

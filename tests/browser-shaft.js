@@ -1,9 +1,10 @@
 /* The P2 shaft prototype in a real browser: ?proto=shaft on the menu, the
-   cap marked, opened, in with real keys, down, the blocks gone for the
-   climb, out with real keys, the result with its numbers; the camera down
-   the shaft at every width (screenshots, and how close it had to come); a
-   block put back in the opening; RESTART CHECKPOINT; leaving; chapter 01
-   untouched without the flag; a phone.
+   cap marked, one dig and the old cap gives way, in with real keys, down,
+   the blocks gone for the climb, out with real keys, the result with its
+   numbers; the camera down the shaft at every width (screenshots, how
+   close it had to come, and your own block left out when the camera is in
+   it); a block put back off the way out and in it; RESTART CHECKPOINT;
+   leaving; chapter 01 untouched without the flag; a phone.
 
    Not part of `npm test`: it needs a running server and Playwright.
      npm start &                     (or PORT=… node server/index.js)
@@ -77,11 +78,14 @@ async function shots(page, W, tag) {
     r.sort((a, b) => a[0] - b[0]);
     return { worst: r[0][1], best: r[r.length - 1][1] };
   }, [cx + 0.5, l.stand + 1.35, cz + 0.5]);
+  const hidden = {};
   for (const name of ['best', 'worst']) {
     await page.evaluate(y => { HANKY.Render.cam.yaw = y; HANKY.Render.cam.pitch = 1.0; }, yaws[name]);
     await sleep(1400);
+    hidden[name] = await page.evaluate(() => HANKY.Render.selfHidden);
     await page.screenshot({ path: OUT + 'sh-' + tag + '-w' + W + '-' + name + '.png' });
   }
+  return hidden;
 }
 
 (async () => {
@@ -113,13 +117,10 @@ async function shots(page, W, tag) {
   const L = await page.evaluate(() => HANKY.story.level);
   await put(page, L.foot.x0 + 1.5, L.surface, L.foot.z0 - 0.6);
   await sleep(200);
-  const dug = await page.evaluate(() => {
-    const L = HANKY.story.level, w = HANKY.world, h = w.players[0];
-    let n = 0;
-    for (let z = L.foot.z0; z <= L.foot.z1; z++) for (let x = L.foot.x0; x <= L.foot.x1; x++) if (Sim.dig(w, h, x, L.capY, z, {})) n++;
-    return n;
-  });
-  ok(dug === 9, 'nine digs from the lip take the cap off');
+  const before = await page.evaluate(() => HANKY.world.players[0].inv);
+  ok(await page.evaluate(() => { const L = HANKY.story.level, w = HANKY.world; return Sim.dig(w, w.players[0], L.foot.x0 + 1, L.capY, L.foot.z0, {}); }), 'one dig from the lip');
+  ok(await until(page, () => Shaft.capLeft(Sim, HANKY.world, HANKY.story.level) === 0, null, 1000), 'and the old cap gives way, all of it');
+  const dug = (await page.evaluate(() => HANKY.world.players[0].inv)) - before;
   ok(await until(page, () => document.getElementById('story').innerText.includes('ENTER THE OLD PASSAGE'), null, 2000), 'open, not in: ENTER THE OLD PASSAGE');
   await page.evaluate(() => { HANKY.Render.cam.yaw = Math.PI; });
   await page.keyboard.down('w');
@@ -139,10 +140,14 @@ async function shots(page, W, tag) {
   await sleep(900);
   await page.screenshot({ path: OUT + 'sh-2-bottom.png' });
 
-  /* ---- a block back in the opening: the way out says so ---- */
+  /* ---- blocks back where the cap was: off the way out nothing, in it the way out says so ---- */
   await page.evaluate(() => { const L = HANKY.story.level; Sim.setVoxel(HANKY.world, L.foot.x0 + 2, L.capY, L.foot.z0 + 2, Sim.BRICK, true); });
-  ok(await until(page, () => document.getElementById('story').innerText.includes('CLEAR THE EXIT OPENING'), null, 1500), 'a block in the opening: CLEAR THE EXIT OPENING');
+  await sleep(300);
+  ok((await card(page)).includes('REACH THE SURFACE'), 'a block off the way out: still REACH THE SURFACE');
   await page.evaluate(() => { const L = HANKY.story.level; Sim.setVoxel(HANKY.world, L.foot.x0 + 2, L.capY, L.foot.z0 + 2, 0, true); });
+  await page.evaluate(() => { const L = HANKY.story.level; Sim.setVoxel(HANKY.world, L.passage.x0, L.capY, L.passage.z1, Sim.BRICK, true); });
+  ok(await until(page, () => document.getElementById('story').innerText.includes('CLEAR THE EXIT OPENING'), null, 1500), 'one in the passage: CLEAR THE EXIT OPENING');
+  await page.evaluate(() => { const L = HANKY.story.level; Sim.setVoxel(HANKY.world, L.passage.x0, L.capY, L.passage.z1, 0, true); });
   ok(await until(page, () => document.getElementById('story').innerText.includes('REACH THE SURFACE'), null, 1500), 'gone again: REACH THE SURFACE');
 
   /* ---- RESTART CHECKPOINT ---- */
@@ -152,7 +157,7 @@ async function shots(page, W, tag) {
   await page.keyboard.press('Enter');
   ok(await until(page, () => HANKY.story.epoch === 2 && HANKY.story.facts.opened && !HANKY.story.confirm, null, 2000), 'and restores: opened, a new epoch');
   s = await page.evaluate(() => ({ step: HANKY.story.step, inv: HANKY.world.players[0].inv, cap: (() => { const L = HANKY.story.level; return Sim.voxAt(HANKY.world, L.foot.x0, L.capY, L.foot.z0); })() }));
-  ok(s.step === 'DESCEND' && s.inv === 30 + dug && s.cap === 0, 'back to just after the opening: on the way down, the blocks back (30 and the nine from the cap), the cap still off');
+  ok(s.step === 'DESCEND' && s.inv === 30 + dug && s.cap === 0, 'back to just after the opening: on the way down, the blocks back (30 and the one dug), the cap still off');
   await put(page, L.anchor.x, L.floor, L.anchor.z);
   ok(await until(page, () => HANKY.story.step === 'RETURN' && HANKY.world.players[0].inv === 0, null, 2000), 'down again: the way back, no blocks');
 
@@ -186,7 +191,8 @@ async function shots(page, W, tag) {
       ok(await until(page, W => HANKY.story.W === W && HANKY.story.step === 'OPEN' && HANKY.world.players[0].inv === 30, W, 3000), 'WIDTH ' + W + ': a fresh test at that width');
     }
     cams[W] = await sweep(page);
-    await shots(page, W, 'cam');
+    const hid = await shots(page, W, 'cam');
+    ok(!hid.best && hid.worst, 'WIDTH ' + W + ': turned well Hanky is drawn; turned into the wall, the camera is in him and he is left out');
   }
   for (const W of [2, 3, 4]) {
     const c = cams[W];
@@ -213,6 +219,8 @@ async function shots(page, W, tag) {
   await plain.click('#bSoloStory');
   await plain.click('#bSolo');
   ok(await until(plain, () => HANKY.story && HANKY.story.step === 'MEET' && !HANKY.story.proto, null, 4000), 'and PLAY starts it');
+  await sleep(800);
+  ok(await plain.evaluate(() => !HANKY.Render.selfHidden), 'with the camera at its usual distance, your own block is drawn');
   await plain.close();
 
   /* ---- on a phone ---- */

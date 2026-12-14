@@ -82,6 +82,9 @@ function apply(effects) {
     const h = hanky();
     switch (f.do) {
       case 'say': say(f.cue); break;
+      case 'crumble':                     /* the old cap gives way: its dust and sound go out with the step's own */
+        if (Shaft.crumble(S, world, L).length) Render.shake(0.25);
+        break;
       case 'stock':
         if (h) h.inv = f.n;
         lines.push({ who: '', text: Shaft.PROTO.zero, t: 3 });
@@ -141,13 +144,13 @@ function frame(dt, me, slot) {
     lineT += dt;
     if (lineT >= lines[0].t) { lines.shift(); lineT = 0; }
   }
-  /* the mark: over the cap while it is the goal, over what is in the way
-     when the way out is blocked — rising and fading, again and again */
+  /* the mark: over the cap while there is one, over what is in the way
+     once there is not — rising and fading, again and again */
   const v = run.view();
   markT -= dt;
   if (v.mark && markT <= 0) {
     markT = 1.1;
-    if (v.mark === 'cap') Render.pop(L.foot.x0 + W / 2, L.capY + 2.4, L.foot.z0 + W / 2, '▼', '#e8172a', 1.1, true);
+    if (v.mark === 'cap' && Shaft.capLeft(S, world, L)) Render.pop(L.foot.x0 + W / 2, L.capY + 2.4, L.foot.z0 + W / 2, '▼', '#e8172a', 1.1, true);
     else {
       const b = Shaft.blockers(S, world, L.passage, 3);
       for (const [x, y, z] of b) Render.pop(x + 0.5, y + 1.8, z + 0.5, '▼', '#e8172a', 1.1, true);
