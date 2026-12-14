@@ -437,6 +437,21 @@ function placeCamera(focus, dt, shoulder) {
   cam.ready = true;
 }
 
+/* Your own block, with the camera pushed right up against it (your back to
+   a wall, down a shaft): drawn, it fills the whole screen with one flat
+   colour. So it is left out while the camera is in it or within a hair of
+   it, and back once there is room, a little later than it went, so it
+   does not flicker on the edge. Its shadow stays, to land by. */
+const SELF_GONE = 0.3, SELF_BACK = 0.4;
+let selfHidden = false;
+/* how far the camera is from a block standing at x, y, z turned by yaw: 0 inside */
+function camGap(x, y, z, yaw) {
+  const dx = cam.ex - x, dz = cam.ez - z, cs = Math.cos(yaw), sn = Math.sin(yaw), h = S.PW / 2;
+  const u = Math.abs(dx * cs - dz * sn) - h, w = Math.abs(dx * sn + dz * cs) - h;
+  const v = cam.ey < y ? y - cam.ey : cam.ey - (y + S.PH);
+  return Math.hypot(Math.max(0, u), Math.max(0, v), Math.max(0, w));
+}
+
 /* A jolt: it adds up to a cap and dies away in about half a second. Only
    the picture moves, never the aim, and not at all for anyone who has
    asked their device for less motion. */
@@ -835,10 +850,15 @@ function frame(v, o) {
 
   /* the blocks: a body in your colour and a visor on the front, like 2D.
      Knocked out, you are not there; just back, you blink; hit, you flash. */
+  selfHidden = focus ? selfHidden : false;
   for (const p of v.players) {
+    const y = ys.get(p.id);
+    if (focus && p.id === focus.id) {
+      selfHidden = camGap(p.x, y, p.z, p.yaw) < (selfHidden ? SELF_BACK : SELF_GONE);
+      if (selfHidden) continue;
+    }
     if (isDown(p)) continue;
     if (isProt(p) && (clock * 10 | 0) % 2) continue;
-    const y = ys.get(p.id);
     const fl = o.flash && o.flash.get(p.id) > 0;
     cube(rgbOf(fl ? S.colorOf(p.color).hurt : S.colorOf(p.color).body), p.x, y, p.z, p.yaw, S.PW, S.PH, S.PW);
     if (p.skin !== 'shades') cube(VISOR, p.x, y, p.z, p.yaw, S.PW * 0.78, S.PH * 0.15, 0.08, 0, S.PH * 0.68, S.PW / 2 + 0.03);
@@ -1134,6 +1154,7 @@ function drawHud(v, o, ys, dt) {
 return {
   init, resize, setWorld, frame, look, basis, aim, setHint, cam, stats, setQuality, shake,
   get quality() { return { mode: qMode, level: Q.id, scale: DPR, fps: stats.fps }; },
+  get selfHidden() { return selfHidden; },
   get shaking() { return trauma; },
   burst, ring, feed, marker, hurt, banner, pop,
   get width() { return W; }, get height() { return H; }
