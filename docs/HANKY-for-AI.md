@@ -1,5 +1,14 @@
 # HANKY: briefing for an AI collaborator
 
+> **Update (December 2026):** the story design has since been locked in the
+> story package in [`docs/story/`](story/) (*A Brief History of Everything
+> Going Wrong · The Way Back*, design lock 2.0). That package is now the
+> source for canon, characters and the tutorial. It replaces the 2D canon in
+> section 2 and the "STAAT VAN BELEG" draft in section 9. The rest of this
+> briefing (the mechanics, numbers, controls and costs) still describes the
+> game. Chapter 01's trial is now playable as STORY; see
+> [`docs/story-plan.md`](story-plan.md).
+
 You are helping the owner of **HANKY**, a small 3D browser game, with two things:
 
 1. **Story building**: the world, its history, its characters and its tone.

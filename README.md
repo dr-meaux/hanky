@@ -15,6 +15,12 @@ WebGL — for one player offline or up to four over a websocket.
 
 ## What is there now
 
+- **STORY: chapter 01, "THE FIRST DAY"**, the trial of the story in
+  [`docs/story/`](docs/story/). Meet Gary, the second tank, and practise on
+  him: shoot him, slam him, get up out of the yard, dig. Then prepare,
+  press READY, and hold off the first four walkers. It is text only for
+  now (no voice), and the rest of the campaign is planned, not built. See
+  [`docs/story-plan.md`](docs/story-plan.md) for the audit and the plan.
 - **A world of blocks**, 128 × 96 × 128. A floor of earth over layers of
   dirt, stone and deep stone, a few low hills, thirty floating slabs in five
   tiers — each one reachable from the one below — and a few stone pillars.
@@ -163,7 +169,8 @@ your head, so you can dig straight down.
 | 2 | Dig and build: break blocks, place them, a hotbar | done |
 | 3 | The brawler comes back: shooting, slamming, health, versus | done |
 | 4 | Waves, chests, the things in holes, moles — co-op | done |
-| 5 | Polish: sound, performance on old phones | **this** |
+| 5 | Polish: sound, performance on old phones | done |
+| Story | Chapter 01's trial (T01–T04 of the story plan); the rest in [`docs/story-plan.md`](docs/story-plan.md) | **this** |
 
 ## How it is put together
 
@@ -347,6 +354,9 @@ game/input.js          stick, look drag, the jump and hand buttons, mouse, keybo
 game/net.js            websocket client
 game/sound.js          every sound effect, synthesised with WebAudio; placed, capped, muted
 game/main.js           screens, lobby, results, prediction, interpolation, aiming, the frame loop
+game/cues.js           every story line by cue id — generated from docs/story/HANKY-Cues.csv by tools/cues.js
+game/story.js          STORY: chapter 01's arena, its state machine and encounter, progress — browser and Node
+game/storyplay.js      STORY in the browser: the session, its effects on the world, the story card
 game/style.css         all the styling
 server/index.js        static files + authoritative game server
 package.json           start script and the one dependency
@@ -354,9 +364,18 @@ render.yaml            Render blueprint
 manifest.webmanifest   PWA metadata (name, colors, icons)
 sw.js                  service worker — caches the shell for offline play
 icons/                 favicon + app icons, drawn from the character
+docs/story/            the story package (design lock 2.0): briefing, cue sheet, manifest, acceptance tests
+docs/story-plan.md     the code audit for the story, and the plan for all of it
+tools/cues.js          cue sheet → game/cues.js, and its checks
+tests/                 `npm test`: the sim, the mesher, the cue sheet, the story runner and the trial in the sim
 ```
 
 ## Working on it
+
+`npm test` runs the Node suites in `tests/`: no server, no browser, about
+a second. After changing `docs/story/HANKY-Cues.csv`, run `npm run cues`
+and commit the regenerated `game/cues.js`; the tests fail if the two
+disagree.
 
 Serve the folder over HTTP (service workers do not run from `file://`) —
 `npm start` does both jobs at once.
@@ -376,7 +395,8 @@ With the console open, `HANKY` is a read-only window into the running game —
 the world, your predicted block, the renderer's stats (`HANKY.Render.stats`:
 chunks drawn, boxes, draw calls, fps; `HANKY.Render.quality`), and the
 sound (`HANKY.Sound.names` lists every effect; `HANKY.Sound.play('boom')`
-plays one).
+plays one). In STORY, `HANKY.story` shows the chapter's step, facts,
+epoch and encounter. Add `?story=0` to the address to hide STORY.
 
 The icons are rendered from `icons/favicon.svg` and `icons/icon-maskable.svg`;
 regenerate the PNGs from those sources if you redraw the character.
