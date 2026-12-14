@@ -50,6 +50,9 @@
 <button id="quit" class="pill" hidden>LOBBY</button>
 <button id="mute" class="pill" hidden aria-label="Sound on or off">&#9834;</button>
 <div id="netInfo" hidden></div>
+<!-- STORY: the goal, a hint, who is talking, and what can be pressed -->
+<div id="story" hidden></div>
+<div id="stModal" hidden><div class="card"><h2 id="stmTitle"></h2><p id="stmText"></p><div id="stmBtns" class="row"></div></div></div>
 
 <div id="overlay">
   <div class="panel">
@@ -62,7 +65,7 @@
       <label class="fld"><span>LOBBY CODE</span><input id="fRoom" maxlength="6" autocomplete="off" placeholder="MAIN"></label>
       <label class="fld"><span>SERVER</span><input id="fServer" autocomplete="off" placeholder="ws://localhost:8080"></label>
       <p class="lbl">ALONE</p>
-      <div class="modes"><button id="bSoloCoop">WAVES</button><button id="bSoloFree">FREE</button></div>
+      <div class="modes"><button id="bSoloStory" hidden>STORY</button><button id="bSoloCoop">WAVES</button><button id="bSoloFree">FREE</button></div>
       <p class="note left" id="soloNote"></p>
       <div class="row">
         <button id="bSolo" class="go">PLAY</button>
@@ -115,6 +118,9 @@
 <script src="game/input.js"></script>
 <script src="game/net.js"></script>
 <script src="game/sound.js"></script>
+<script src="game/cues.js"></script>
+<script src="game/story.js"></script>
+<script src="game/storyplay.js"></script>
 <script src="game/main.js"></script>
 </body>
 </html>

@@ -45,7 +45,8 @@ let myShots = [];           /* online: our own shots, on screen the moment we fi
 let fxQueue = [];           /* online: what happened, held until the moment it happened is on screen */
 const flash = new Map();    /* who was just hit, and for how much longer they show it */
 let spectate = 0, overShown = false, overT = -1;
-let soloMode = 'coop';      /* alone: WAVES (co-op on your own) or FREE (dummies to practise on) */
+let soloMode = 'coop';      /* alone: STORY, WAVES (co-op on your own) or FREE (dummies to practise on) */
+const STORY_ON = typeof Story !== 'undefined' && Story.FEATURES.story && !/[?&]story=0/.test(location.search);
 
 /* an arena to slowly circle behind the menus; built once, never played in */
 const menu = S.createWorld({ seed: 2024 });
@@ -60,6 +61,7 @@ function backdrop() {
   onMenuWorld = true;
 }
 function show(which) {
+  if (StoryPlay.active) StoryPlay.stop();     /* any menu ends a story session, cleanly */
   Input.unlock();
   for (const id of SCREENS) $(id).hidden = (id !== which);
   overlay.classList.remove('hide');
@@ -123,6 +125,15 @@ function startSolo() {
   online = false;
   Net.disconnect();
   Net.store.set('bb.solo', soloMode);
+  acc = 0;
+  if (soloMode === 'story' && STORY_ON) {
+    StoryPlay.start({
+      touchy, play, slot: () => slot,
+      menu: () => quitBtn.onclick(),
+      waves: n => startWaves(n)
+    });
+    return;
+  }
   const w = S.createWorld({ mode: soloMode === 'coop' ? 'coop' : 'free' });
   const me = S.addPlayer(w, { id: 1, name: nameField(), color: 'red' });
   if (soloMode !== 'coop') for (let i = 0; i < 3; i++) {
@@ -130,6 +141,16 @@ function startSolo() {
     S.addPlayer(w, { id: 2 + i, name: 'DUMMY ' + (i + 1), color: 'dummy', bot: true,
                      home: { x: me.x + Math.sin(a) * 8, z: me.z + Math.cos(a) * 8 } });
   }
+  play(w);
+}
+
+/* WAVES on your own, starting at wave n: what the story hands over to when
+   its trial is done ("continue from wave 2 in a fresh arena") */
+function startWaves(n) {
+  soloMode = 'coop';
+  const w = S.createWorld({ mode: 'coop' });
+  S.addPlayer(w, { id: 1, name: nameField(), color: 'red' });
+  w.wave = Math.max(0, (n | 0) - 1);
   acc = 0;
   play(w);
 }
@@ -145,7 +166,10 @@ function stepSolo(dt, edges) {
   fightIn.fireE = fightIn.slamE = false;
   acc += dt;
   let guard = 8;
-  while (acc >= S.TICK && guard-- > 0) { S.step(world, S.TICK); acc -= S.TICK; }
+  while (acc >= S.TICK && guard-- > 0) {
+    S.step(world, S.TICK); acc -= S.TICK;
+    if (world.log) StoryPlay.afterStep(world);     /* the story hears each step on its own */
+  }
   if (guard <= 0) acc = 0;
   world.edits.length = 0;
   for (const e of world.fx) playFx(e);
@@ -689,11 +713,14 @@ function doBuild(me, plan, bodies) {
   if (have < need) {
     Render.setHint(have ? 'THAT NEEDS ' + need + ' BLOCKS — YOU HAVE ' + have : 'NO BLOCKS LEFT — DIG SOME', 2);
     Sound.play('empty');
+    StoryPlay.note('build', { ok: false, reason: 'material' });
     return;
   }
   ghostT = 1;
   const a = plan.a;
-  const placed = r => { if (r.length < plan.claim.length) Sound.play('build', a[0] + 0.5, a[1] + 0.5, a[2] + 0.5); };
+  const placed = r => {
+    if (r.length < plan.claim.length) { Sound.play('build', a[0] + 0.5, a[1] + 0.5, a[2] + 0.5); StoryPlay.note('build', { ok: true }); }
+  };
   if (!online) { placed(S.build(world, world.players[0], plan.kind, a[0], a[1], a[2], plan.dir, plan.claim, bodies)); return; }
   if (!pred) return;
   pred.inv = have;
@@ -805,7 +832,11 @@ function tools(dt, me, bodies, foes, edges) {
   } else { digT = 0; digCell = ''; }
 
   let plan = planFor(me, hit, bodies);
-  if (edges.act2) buildT = 0;
+  if (edges.act2) {
+    buildT = 0;
+    /* nowhere for it to go, and we can say why: something is in the way */
+    if (!plan && (slot > 1 || hit)) StoryPlay.note('build', { ok: false, reason: 'obstructed' });
+  }
   if (Input.state.act2 || edges.act2) {
     buildT -= dt;
     if (buildT <= 0) {
@@ -934,7 +965,7 @@ function showResults(r) {
    shoulder to watch over instead, and a tap moves on to the next. */
 function watching(frame) {
   const me = frame.me;
-  if (!downOf(me)) return null;
+  if (!downOf(me) || StoryPlay.active) return null;      /* the story has its own knocked-out card */
   if (!outOf(me)) {
     const secs = online ? Math.ceil(me.down / 10) : Math.ceil(me.downT);
     return { status: 'KNOCKED OUT', sub: 'BACK IN ' + Math.max(1, secs) };
@@ -958,6 +989,7 @@ function loop(now) {
     if (edges.jump && jb && !(jb.downT > 0) && (jb.onGround || jb.jumps > 0)) Sound.play('jump', null, 0, 0, { double: !jb.onGround });
     frame = online ? stepOnline(dt, edges) : stepSolo(dt, edges);
     marks = lastMarks = tools(dt, frame.me, frame.bodies, frame.foes || [], edges);
+    if (StoryPlay.active) frame.wave = StoryPlay.frame(dt, frame.me, slot);
     drawInv(inHand(frame.me));
     for (const [id, t] of flash) { if (t - dt <= 0) flash.delete(id); else flash.set(id, t - dt); }
     view = watching(frame);
@@ -1030,7 +1062,7 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
     if (!online) { startSolo(); return; }
     phase = 'lobby'; show('scrLobby'); drawLobby();
   };
-  $('bOverMenu').onclick = () => { phase = 'name'; show('scrName'); };
+  $('bOverMenu').onclick = () => { phase = 'name'; show('scrName'); drawSoloMode(); };
 
   /* sound on or off: on the first screen, the pill beside MENU, or M */
   const drawSound = () => {
@@ -1061,20 +1093,31 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
 
   /* alone: the waves, or the dummies */
   const drawSoloMode = () => {
+    $('bSoloStory').classList.toggle('sel', soloMode === 'story');
     $('bSoloCoop').classList.toggle('sel', soloMode === 'coop');
-    $('bSoloFree').classList.toggle('sel', soloMode !== 'coop');
-    $('soloNote').textContent = soloMode === 'coop'
+    $('bSoloFree').classList.toggle('sel', soloMode === 'free');
+    $('soloNote').textContent = soloMode === 'story'
+      ? Story.say('M00_H02') + ' \u00b7 ' + Story.say('M00_H03')
+      : soloMode === 'coop'
       ? 'Waves of them, and you on your own. Dig for chests; bore to the bedrock and see what comes up.'
       : 'No waves: three dummies to practise on, and the whole world to dig.';
+    /* a chapter already done is one to replay */
+    let done = false;
+    if (soloMode === 'story') { try { done = new Story.Progress(localStorage).done('C01'); } catch (e) {} }
+    $('bSolo').textContent = soloMode === 'story' && done ? Story.say('M00_H15') : 'PLAY';
   };
-  soloMode = Net.store.get('bb.solo') === 'free' ? 'free' : 'coop';
+  const saved = Net.store.get('bb.solo');
+  soloMode = saved === 'free' ? 'free' : saved === 'story' && STORY_ON ? 'story' : 'coop';
+  $('bSoloStory').hidden = !STORY_ON;
+  if (STORY_ON) $('bSoloStory').textContent = Story.say('M00_H01');
+  $('bSoloStory').onclick = () => { soloMode = 'story'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
   $('bSoloCoop').onclick = () => { soloMode = 'coop'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
   $('bSoloFree').onclick = () => { soloMode = 'free'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
   drawSoloMode();
   $('bBusyBack').onclick = () => { Net.disconnect(); online = false; phase = 'name'; show('scrName'); };
   quitBtn.onclick = () => {
     if (online) { Net.send({ t: 'leave' }); phase = 'lobby'; show('scrLobby'); drawLobby(); }
-    else { phase = 'name'; show('scrName'); }
+    else { phase = 'name'; show('scrName'); drawSoloMode(); }
   };
   /* the first Esc only gives the mouse back; the next one leaves */
   let unlockedAt = 0;
@@ -1095,7 +1138,8 @@ window.HANKY = {
   get world() { return world; }, get pred() { return pred; }, get phase() { return phase; },
   get snaps() { return snaps.length; }, get pending() { return pending.length; },
   get slot() { return slot; }, get marks() { return lastMarks; }, get shots() { return myShots.length; },
-  get fight() { return fightIn; }, get view() { return lastView; }, get solo() { return soloMode; }, get wave() { return lastWave; }, Sound, Render
+  get fight() { return fightIn; }, get view() { return lastView; }, get solo() { return soloMode; }, get wave() { return lastWave; },
+  get story() { return StoryPlay.debug; }, Sound, Render
 };
 
 /* Which build is actually cached, so a stale copy is visible rather than

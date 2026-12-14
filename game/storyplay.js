@@ -1,0 +1,356 @@
+/* HANKY — STORY in the browser: the session around story.js.
+
+   main.js runs the world as it always does; this is told after every sim
+   step what happened (the world's story log), turns that into the runner's
+   events, carries out what the runner asks (spawn exactly these walkers,
+   take a checkpoint, put it back), and keeps the story card on screen up
+   to date. Start it, and stop it, and the rest of the game never knows it
+   was there: the story's world has the only story log, and a normal world
+   is made fresh by the normal menu. */
+(function () {
+'use strict';
+
+const S = Sim, $ = id => document.getElementById(id);
+const L = Story.C01;
+const HANKY_ID = 1, GARY_ID = 2;
+
+let ctx = null;             /* what main.js lends: play, menu, waves, slot */
+let world = null, run = null, progress = null;
+let gary = null;            /* the practice partner, while he is in the arena */
+let snap = null;            /* the pre-wave checkpoint */
+let lines = [], lineT = 0;  /* what is being said, one line at a time */
+let resultShown = false, resultT = 0, saveNote = '';
+let wasAway = false, lookYaw = 0, moved = false, offensive = false;
+let showKeys = false;
+let drawn = '';             /* what the card shows, so it is only rebuilt when it changes */
+
+/* ---------------- start and stop ---------------- */
+
+function start(c) {
+  ctx = c;
+  world = Story.buildC01(S);
+  const h = S.addPlayer(world, { id: HANKY_ID, name: 'HANKY', color: 'red', home: { x: L.hanky.x, z: L.hanky.z } });
+  place(h, L.hanky.x, L.hanky.z);
+  h.yaw = 0;
+  h.inv = L.stock;
+  gary = addGary(L.gary.x, L.gary.z, Story.say('M01_H18'));
+  run = new Story.Runner({ touch: ctx.touchy, runId: Date.now() % 100000 });
+  progress = new Story.Progress(storage());
+  snap = null; lines = []; lineT = 0; resultShown = false; resultT = 0; saveNote = '';
+  wasAway = false; moved = false; offensive = false; showKeys = false; drawn = '';
+  ctx.play(world);
+  Render.cam.yaw = Math.PI;               /* looking down +z, at Gary */
+  lookYaw = Render.cam.yaw;
+  Render.setHint('', 0);
+  $('story').hidden = false;
+  apply(run.start());
+  draw();
+  return world;
+}
+
+function stop() {
+  if (!run) return;
+  if (world) world.log = null;
+  run = null; world = null; gary = null; snap = null; lines = [];
+  $('story').hidden = true;
+  $('stModal').hidden = true;
+}
+
+function storage() { try { return localStorage; } catch (e) { return null; } }
+
+/* stand somebody on the ground at (x, z) */
+function place(p, x, z) {
+  p.x = x; p.z = z; p.y = Story.groundAt(S, world, x, z);
+  p.vx = p.vy = p.vz = 0;
+  p.teleport = (p.teleport || 0) + 1;
+}
+
+function addGary(x, z, name) {
+  const g = S.addPlayer(world, { id: GARY_ID, name, color: 'dummy', home: { x, z } });
+  place(g, x, z);
+  g.protT = 0;              /* he can be shot at once: no waiting before the first shot */
+  return g;
+}
+
+const hanky = () => world && S.getPlayer(world, HANKY_ID);
+
+/* ---------------- every sim step ---------------- */
+
+/* The world's story log, one step's worth, as the runner's events (see
+   Story.observe), handed to the runner as one batch. */
+function afterStep(w) {
+  if (!run || w !== world) return;
+  const o = Story.observe(S, w, { hanky: HANKY_ID, gary: gary ? GARY_ID : 0, epoch: run.epoch, wasAway });
+  /* the first knockout takes the "practice partner" off his name, before
+     the knockout's banner reads it */
+  if (o.garyKo && gary) gary.name = 'GARY';
+  if (o.offensive) offensive = true;
+  wasAway = o.away;
+  if (o.ev.length) apply(run.batch(o.ev));
+}
+
+/* things main.js knows and the log does not: what building came to */
+function note(type, data) {
+  if (!run) return;
+  if (type === 'build') apply(run.dispatch({ type: 'build', ok: !!data.ok, reason: data.reason || '' }));
+}
+
+/* ---------------- what the runner asks for ---------------- */
+
+function apply(effects) {
+  for (const f of effects) {
+    const h = hanky();
+    switch (f.do) {
+      case 'say': {
+        const c = Story.cue(f.cue);
+        if (c) lines.push({ who: c.who === 'HUD' ? '' : c.who, text: c.text, t: Story.dwell(c.text) });
+        break;
+      }
+      case 'hush':
+        lines = []; lineT = 0;
+        break;
+      case 'holdDown':
+        if (h) h.downT = Infinity;            /* down until RETRY: the sim must not bring him back on its own */
+        Input.unlock();
+        break;
+      case 'removeGary':
+        if (gary) {
+          Render.burst(gary.x, gary.y + 0.8, gary.z, [0.6, 0.6, 0.64], 14, 4, 0.16, 0.6, 2);
+          S.removePlayer(world, GARY_ID);
+          gary = null;
+        }
+        break;
+      case 'heal':
+        if (h) h.hp = S.HP_MAX;
+        break;
+      case 'checkpoint': {
+        let ok = false;
+        try {
+          snap = {
+            vox: world.vox.slice(), items: world.items.map(i => Object.assign({}, i)),
+            h: { x: h.x, y: h.y, z: h.z, yaw: h.yaw, inv: h.inv }
+          };
+          ok = snap.vox.length === world.vox.length;
+        } catch (e) { snap = null; }
+        apply(run.dispatch({ type: 'checkpoint', ok }));
+        break;
+      }
+      case 'spawn': {
+        const ids = [];
+        for (let i = 0; i < f.n && i < L.spawns.length; i++) {
+          const [x, z] = L.spawns[i];
+          const e = S.makeEnemy(world, f.kind, x, Story.groundAt(S, world, x, z), z);
+          world.enemies.push(e);
+          world.fx.push(['spawn', x, e.y, z]);
+          ids.push(e.id);
+        }
+        apply(run.dispatch({ type: 'spawned', ids }));
+        break;
+      }
+      case 'despawn':
+        world.enemies = world.enemies.filter(e => f.ids.indexOf(e.id) < 0);
+        break;
+      case 'restore':
+        restore();
+        break;
+      case 'resetGary':
+        if (gary) {
+          place(gary, L.gary.x, L.gary.z);
+          gary.hp = S.HP_MAX; gary.downT = 0; gary.stun = 0; gary.protT = 0;
+          Render.burst(gary.x, gary.y + 0.8, gary.z, [0.6, 0.6, 0.64], 10, 4, 0.14, 0.5, 2);
+          wasAway = false;
+          apply(run.dispatch({ type: 'garyAway', v: false }));
+        }
+        break;
+      case 'result':
+        result();
+        break;
+    }
+  }
+}
+
+/* The checkpoint, put back as one piece: the ground as it was (your fort
+   included), Hanky where he stood with what he had, nobody else about. A
+   new epoch, so nothing from the attempt before can count in this one. */
+function restore() {
+  if (!snap) return;
+  world.vox.set(snap.vox);
+  world.bdmg.clear();
+  world.edits.length = 0;
+  world.enemies = []; world.bullets = []; world.fx.length = 0; world.log.length = 0;
+  world.items = snap.items.map(i => Object.assign({}, i));
+  const h = hanky();
+  h.x = snap.h.x; h.y = snap.h.y; h.z = snap.h.z; h.yaw = snap.h.yaw; h.inv = snap.h.inv;
+  h.vx = h.vy = h.vz = 0; h.hp = S.HP_MAX; h.downT = 0; h.protT = S.PROTECT; h.stun = 0; h.grab = 0;
+  h.fireCd = h.slamCd = 0; h.pf = h.ps = false; h.gun = ''; h.ammo = 0;
+  h.teleport = (h.teleport || 0) + 1;
+  Render.setWorld(world);
+  run.restored();
+  lines = [];
+}
+
+/* The wave is over and Hanky is standing: the chapter is done, once. Gary
+   comes back on open ground near where he is wanted (or the lines play
+   without him), and the result waits for the lines or for a press. */
+function result() {
+  saveNote = progress.complete('C01') ? '' : 'M01_H16';
+  const h = hanky();
+  let spot = null;
+  for (let i = 0; i < 16 && !spot; i++) {
+    const x = Math.floor(L.garyAfter.x + (i ? (i % 5) - 2 : 0)), z = Math.floor(L.garyAfter.z + (i ? ((i / 5) | 0) - 1 : 0));
+    if (S.topAt(world, x, z) + 1 === L.clearing.top && !S.solidAt(world, x, L.clearing.top, z) && !S.solidAt(world, x, L.clearing.top + 1, z))
+      spot = [x + 0.5, z + 0.5];
+  }
+  if (!spot && h) spot = [h.x + 2, h.z];
+  if (spot) {
+    gary = addGary(spot[0], spot[1], 'GARY');
+    gary.protT = Infinity;                /* not a target any more */
+  }
+  Render.banner(Story.say('C01_H27'), 3.5);
+  lines = [{ who: '', text: '', t: 1.0 }];                    /* C01_S04: a second of quiet */
+  const g07 = Story.cue('C01_G07'), n16 = Story.cue('C01_N16');
+  if (gary) lines.push({ who: g07.who, text: g07.text, t: Story.dwell(g07.text) });
+  lines.push({ who: '', text: '', t: n16.delay / 1000 });
+  lines.push({ who: n16.who, text: n16.text, t: Story.dwell(n16.text) });
+  resultT = 0;
+}
+
+/* ---------------- every frame ---------------- */
+
+function frame(dt, me, slot) {
+  if (!run) return null;
+  const h = hanky();
+  if (h && Math.hypot(h.vx, h.vz) > 0.5) moved = true;
+  if (Math.abs(Render.cam.yaw - lookYaw) > 0.4) moved = true;
+  apply(run.tick(dt, { buildSlot: slot > 0, offensive, moved }));
+  offensive = false;
+  if (gary && h && !(gary.downT > 0) && !(gary.stun > 0)) gary.yaw = Math.atan2(h.x - gary.x, h.z - gary.z);
+
+  if (lines.length) {
+    lineT += dt;
+    if (lineT >= lines[0].t) { lines.shift(); lineT = 0; }
+  }
+  if (run.step === 'RESULT') {
+    resultT += dt;
+    if (!resultShown && (!lines.length || resultT > 8)) showResult();
+  }
+  draw();
+  return null;              /* the story card says how many are left; the wave card would sit under it */
+}
+
+/* ---------------- the card ---------------- */
+
+function btn(b) {
+  const label = b.label || Story.say(b.cue);
+  const key = b.primary && !ctx.touchy ? '<i>ENTER</i>' : '';
+  return '<button data-id="' + b.id + '"' + (b.primary ? ' class="pri"' : '') + '>' + key + esc(label) + '</button>';
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+function draw() {
+  if (!run) return;
+  const v = run.view();
+  if (run.step === 'MEET' && moved && (v.hint === 'C01_H02' || v.hint === 'C01_H03')) v.hint = '';
+  const obj = v.obj ? Story.say(v.obj, v.objArgs) : '';
+  const left = run.step === 'WAVE_1' && v.left > 0 ? v.left + ' LEFT' : '';   /* as the wave card says it */
+  const hint = v.hint ? Story.say(v.hint) : '';
+  /* a timed line if one is playing, else what stands for now (Gary's offer) */
+  let who = '', text = '';
+  if (lines.length && lines[0].text) { who = lines[0].who; text = lines[0].text; }
+  else if (!lines.length && v.say && gary) { const c = Story.cue(v.say); who = c.who; text = c.text; }
+  if (saveNote && run.step === 'RESULT' && !text) text = Story.say(saveNote);
+  const keys = showKeys ? controls() : '';
+  const html = (obj ? '<div class="obj">' + esc(obj) + '</div>' : '') +
+    (left ? '<div class="left">' + esc(left) + '</div>' : '') +
+    (hint ? '<div class="hint">' + esc(hint) + '</div>' : '') +
+    (text ? '<div class="say">' + (who ? '<b>' + esc(who) + '</b> ' : '') + esc(text) + '</div>' : '') +
+    (v.buttons.length ? '<div class="btns">' + v.buttons.map(btn).join('') + '</div>' : '') + keys;
+  if (html !== drawn) { $('story').innerHTML = html; drawn = html; }
+  $('story').hidden = !html;
+
+  const m = v.modal;
+  const mk = m ? JSON.stringify(m) : '';
+  if (mk !== $('stModal').dataset.k && !resultShown) {
+    $('stModal').dataset.k = mk;
+    if (m) {
+      $('stmTitle').textContent = m.title ? Story.say(m.title) : '';
+      $('stmTitle').hidden = !m.title;
+      $('stmText').textContent = m.text ? Story.say(m.text) : '';
+      $('stmText').hidden = !m.text;
+      $('stmBtns').innerHTML = m.buttons.map(btn).join('');
+      $('stModal').hidden = false;
+      Input.unlock();
+    } else $('stModal').hidden = true;
+  }
+}
+
+/* the controls, from the cue sheet, for the hands this device has */
+function controls() {
+  const ids = ctx.touchy ? ['C01_H03', 'C01_H06', 'C01_H09', 'C01_H12', 'C01_H15', 'C01_H18', 'M01_H04']
+                         : ['C01_H02', 'C01_H05', 'C01_H08', 'C01_H11', 'C01_H14', 'C01_H17', 'M01_H03'];
+  return '<div class="keys">' + ids.map(id => esc(Story.say(id))).join('<br>') + '</div>';
+}
+
+function showResult() {
+  resultShown = true;
+  const m = $('stModal');
+  m.dataset.k = 'result';
+  $('stmTitle').textContent = Story.say('C01_H27'); $('stmTitle').hidden = false;
+  /* wave 2 is offered as what it is: a fresh arena, not this one */
+  $('stmText').textContent = Story.say('C01_H29') + (saveNote ? '  ' + Story.say(saveNote) : '');
+  $('stmText').hidden = false;
+  const btns = [];
+  if (progress.installed('C02')) btns.push({ id: 'next', cue: 'M00_H13' });
+  btns.push({ id: 'waves', cue: 'C01_H28', primary: true }, { id: 'menu', cue: 'M00_H14' });
+  $('stmBtns').innerHTML = btns.map(btn).join('');
+  m.hidden = false;
+  Input.unlock();
+}
+
+/* ---------------- pressing things ---------------- */
+
+function press(id) {
+  if (!run) return;
+  switch (id) {
+    case 'controls': showKeys = !showKeys; draw(); return;
+    case 'menu': ctx.menu(); return;
+    case 'waves': { const c = ctx; stop(); c.waves(2); return; }
+    case 'next': return;                    /* not installed: never offered */
+  }
+  if (run.step === 'RESULT' && !resultShown) { showResult(); return; }
+  apply(run.dispatch({ type: 'ui', cmd: id }));
+  draw();
+}
+
+function primary() {
+  const el = !$('stModal').hidden ? $('stModal').querySelector('button.pri') : $('story').querySelector('button.pri');
+  if (el) press(el.dataset.id);
+  else if (run && run.step === 'RESULT' && !resultShown) showResult();
+}
+
+/* pointerdown, as the hotbar does: no focus left behind for space to press again */
+function onButton(e) {
+  const b = e.target.closest('button[data-id]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  press(b.dataset.id);
+}
+$('story').addEventListener('pointerdown', onButton);
+$('stModal').addEventListener('pointerdown', onButton);
+addEventListener('keydown', e => {
+  if (!run || e.repeat || e.target.tagName === 'INPUT') return;
+  if (e.key === 'Enter') { e.preventDefault(); primary(); }
+});
+
+window.StoryPlay = {
+  start, stop, afterStep, frame, note,
+  get active() { return !!run; },
+  /* for whoever is debugging, and for the tests */
+  get debug() {
+    return run && { step: run.step, facts: run.facts, epoch: run.epoch, attempt: run.attemptId, enc: run.enc,
+                    confirm: run.confirm, failed: run.failed, error: run.error, view: run.view(),
+                    gary: gary && { x: gary.x, y: gary.y, z: gary.z, name: gary.name, downT: gary.downT },
+                    lines: lines.map(l => l.text), result: resultShown, saved: !saveNote, press, snap: !!snap };
+  }
+};
+})();
