@@ -18,7 +18,7 @@ let ctx = null;             /* what main.js lends: play, menu, waves (carry on i
 let world = null, run = null, progress = null;
 let gary = null;            /* the practice partner, while he is in the arena */
 let snap = null;            /* the pre-wave checkpoint */
-let lines = [], lineT = 0;  /* what is being said, one line at a time */
+let pres = null;            /* who is talking, and when: presenter.js */
 let resultShown = false, resultT = 0, saveNote = '';
 let wasAway = false, lookYaw = 0, moved = false, offensive = false;
 let showKeys = false;
@@ -36,7 +36,10 @@ function start(c) {
   gary = addGary(L.gary.x, L.gary.z, Story.say('M01_H18'));
   run = new Story.Runner({ touch: ctx.touchy, runId: Date.now() % 100000 });
   progress = new Story.Progress(storage());
-  snap = null; lines = []; lineT = 0; resultShown = false; resultT = 0; saveNote = '';
+  /* new for every run of the chapter: its history goes with it, so a whole
+     replay hears everything again and a retry does not */
+  pres = new Presenter.Presenter({ cues: Cues, features: Story.FEATURES, dwell: Story.dwell });
+  snap = null; resultShown = false; resultT = 0; saveNote = '';
   wasAway = false; moved = false; offensive = false; showKeys = false; drawn = '';
   ctx.play(world);
   Render.cam.yaw = Math.PI;               /* looking down +z, at Gary */
@@ -51,7 +54,7 @@ function start(c) {
 function stop() {
   if (!run) return;
   if (world) world.log = null;
-  run = null; world = null; gary = null; snap = null; lines = [];
+  run = null; world = null; gary = null; snap = null; pres = null;
   $('story').hidden = true;
   $('stModal').hidden = true;
 }
@@ -101,13 +104,14 @@ function apply(effects) {
   for (const f of effects) {
     const h = hanky();
     switch (f.do) {
-      case 'say': {
-        const c = Story.cue(f.cue);
-        if (c) lines.push({ who: c.who === 'HUD' ? '' : c.who, text: c.text, t: Story.dwell(c.text) });
+      case 'say':                             /* one line, a recap: said again if asked again */
+        pres.play(f.cue, { once: false });
         break;
-      }
-      case 'hush':
-        lines = []; lineT = 0;
+      case 'seq':                             /* an exchange from the sheet, with the runner's guards */
+        pres.play(f.name, Story.talk(run, f, pres.rows(f.name)));
+        break;
+      case 'hush':                            /* the scene changed: nothing waiting is said after it */
+        pres.leave();
         break;
       case 'holdDown':
         if (h) h.downT = Infinity;            /* down until RETRY: the sim must not bring him back on its own */
@@ -186,7 +190,7 @@ function restore() {
   h.teleport = (h.teleport || 0) + 1;
   Render.setWorld(world);
   run.restored();
-  lines = [];
+  pres.leave();                             /* a new attempt: nothing from the last one is said in it */
 }
 
 /* The wave is over and Hanky is standing: the chapter is done, once. Gary
@@ -207,11 +211,13 @@ function result() {
     gary.protT = Infinity;                /* not a target any more */
   }
   Render.banner(Story.say('C01_H27'), 3.5);
-  lines = [{ who: '', text: '', t: 1.0 }];                    /* C01_S04: a second of quiet */
-  const g07 = Story.cue('C01_G07'), n16 = Story.cue('C01_N16');
-  if (gary) lines.push({ who: g07.who, text: g07.text, t: Story.dwell(g07.text) });
-  lines.push({ who: '', text: '', t: n16.delay / 1000 });
-  lines.push({ who: n16.who, text: n16.text, t: Story.dwell(n16.text) });
+  /* a second of quiet, Gary's question, the answer; without Gary there is
+     no question, and so no answer either */
+  pres.leave();
+  const o = Story.talk(run, { name: 'trial_result' }, pres.rows('trial_result'));
+  o.wait.C01_G07 = () => !!gary;
+  o.maxWait = 0;
+  pres.play('trial_result', o);
   resultT = 0;
 }
 
@@ -226,13 +232,10 @@ function frame(dt, me, slot) {
   offensive = false;
   if (gary && h && !(gary.downT > 0) && !(gary.stun > 0)) gary.yaw = Math.atan2(h.x - gary.x, h.z - gary.z);
 
-  if (lines.length) {
-    lineT += dt;
-    if (lineT >= lines[0].t) { lines.shift(); lineT = 0; }
-  }
+  pres.tick(dt);
   if (run.step === 'RESULT') {
     resultT += dt;
-    if (!resultShown && (!lines.length || resultT > 8)) showResult();
+    if (!resultShown && (!pres.busy || resultT > 8)) showResult();
   }
   draw();
   return null;              /* the story card says how many are left; the wave card would sit under it */
@@ -251,13 +254,17 @@ function draw() {
   if (!run) return;
   const v = run.view();
   if (run.step === 'MEET' && moved && (v.hint === 'C01_H02' || v.hint === 'C01_H03')) v.hint = '';
+  /* the intro can be skipped, never the practice under it: control is there from the first frame */
+  if (pres.playing === 'I1') v.buttons.unshift({ id: 'skipIntro', cue: 'M00_H04', primary: true });
   const obj = v.obj ? Story.say(v.obj, v.objArgs) : '';
   const left = run.step === 'WAVE_1' && v.left > 0 ? v.left + ' LEFT' : '';   /* as the wave card says it */
   const hint = v.hint ? Story.say(v.hint) : '';
-  /* a timed line if one is playing, else what stands for now (Gary's offer) */
+  /* the line being said, if one is; else, when nothing is about to be,
+     what stands for now (Gary's offer) */
   let who = '', text = '';
-  if (lines.length && lines[0].text) { who = lines[0].who; text = lines[0].text; }
-  else if (!lines.length && v.say && gary) { const c = Story.cue(v.say); who = c.who; text = c.text; }
+  const cur = pres.current;
+  if (cur) { who = cur.who === 'HUD' ? '' : cur.who; text = cur.text; }
+  else if (!pres.busy && v.say && gary) { const c = Story.cue(v.say); who = c.who; text = c.text; }
   if (saveNote && run.step === 'RESULT' && !text) text = Story.say(saveNote);
   const keys = showKeys ? controls() : '';
   const html = (obj ? '<div class="obj">' + esc(obj) + '</div>' : '') +
@@ -313,6 +320,11 @@ function press(id) {
   if (!run) return;
   switch (id) {
     case 'controls': showKeys = !showKeys; draw(); return;
+    case 'skipIntro':
+      /* the rest of the intro goes; what it was for, said in one line */
+      if (pres.playing === 'I1') { pres.play('M00_H03', { front: true }); pres.skip(); }
+      draw();
+      return;
     case 'menu': ctx.menu(); return;
     case 'waves': {
       /* the same world carries on as WAVES from wave 2: Gary goes as he did
@@ -345,6 +357,8 @@ function onButton(e) {
   press(b.dataset.id);
 }
 $('story').addEventListener('pointerdown', onButton);
+/* into the background: the jokes go, nothing is said late on the way back */
+document.addEventListener('visibilitychange', () => { if (document.hidden && pres) pres.pause(); });
 $('stModal').addEventListener('pointerdown', onButton);
 addEventListener('keydown', e => {
   if (!run || e.repeat || e.target.tagName === 'INPUT') return;
@@ -359,7 +373,8 @@ window.StoryPlay = {
     return run && { step: run.step, facts: run.facts, epoch: run.epoch, attempt: run.attemptId, enc: run.enc,
                     confirm: run.confirm, failed: run.failed, error: run.error, view: run.view(),
                     gary: gary && { x: gary.x, y: gary.y, z: gary.z, name: gary.name, downT: gary.downT },
-                    lines: lines.map(l => l.text), result: resultShown, saved: !saveNote, press, snap: !!snap };
+                    talk: { playing: pres.playing, line: pres.current && pres.current.id, heard: [...pres.heard], log: pres.log.slice() },
+                    lines: pres.current ? [pres.current.text] : [], result: resultShown, saved: !saveNote, press, snap: !!snap };
   }
 };
 })();

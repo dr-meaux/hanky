@@ -740,7 +740,7 @@ function doBuild(me, plan, bodies) {
   ghostT = 1;
   const a = plan.a;
   const placed = r => {
-    if (r.length < plan.claim.length) { Sound.play('build', a[0] + 0.5, a[1] + 0.5, a[2] + 0.5); storyNote('build', { ok: true }); }
+    if (r.length < plan.claim.length) { Sound.play('build', a[0] + 0.5, a[1] + 0.5, a[2] + 0.5); storyNote('build', { ok: true, piece: S.PIECES[plan.kind].id }); }
   };
   if (!online) { placed(S.build(world, world.players[0], plan.kind, a[0], a[1], a[2], plan.dir, plan.claim, bodies)); return; }
   if (!pred) return;

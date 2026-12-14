@@ -171,6 +171,7 @@ function observe(S, w, o) {
         if (G && e[1] === G) { garyKo = true; ev.push({ type: 'ko', who: 'gary', by: e[2] === H ? 'hanky' : '', kind: e[3], epoch: ep }); }
         else if (e[1] === H) ev.push({ type: 'ko', who: 'hanky', epoch: ep });
         break;
+      case 'up': if (G && e[1] === G) ev.push({ type: 'up', who: 'gary', epoch: ep }); break;
       case 'jump': if (e[1] === H) ev.push({ type: 'jump', n: e[2], epoch: ep }); break;
       case 'dig': if (e[1] === H) ev.push({ type: 'dig', epoch: ep }); break;
       case 'ek': ev.push({ type: 'resolved', id: e[1], epoch: ep }); if (e[2] === H) offensive = true; break;
@@ -238,6 +239,11 @@ function Runner(opt) {
   this.stale = 0;               /* events that arrived from an older epoch, and were dropped */
   this.started = false;
   this.saved = null;            /* the facts as they stood at the checkpoint */
+  /* what has been asked of the presenter, once per chapter run, kept apart
+     from the facts: a retry restores the facts, never these */
+  this.cued = new Set();
+  this.t = 0;                   /* time played, for "at least 650 ms after the knockout" */
+  this.garyKos = 0; this.garyKoT = -1; this.garyUp = true;
 }
 
 Runner.prototype = {
@@ -247,7 +253,40 @@ Runner.prototype = {
   start() {
     if (this.started) return [];
     this.started = true;
-    return [];
+    const out = [];
+    /* the intro over the arena, with control from the first frame; then
+       who the second tank is. G1 waits for the intro: one exchange at a time */
+    this.cue(out, 'I1');
+    this.cue(out, 'G1');
+    return out;
+  },
+
+  /* ask the presenter for an exchange, once per chapter run */
+  cue(out, name, extra) {
+    if (this.cued.has(name)) return;
+    this.cued.add(name);
+    out.push(Object.assign({ do: 'seq', name }, extra || {}));
+  },
+
+  /* Is this still the moment for that exchange? Asked when it is requested
+     and on every frame it plays (the package's typed guards, in place of
+     the sheet's free-text conditions). */
+  cueOk(name, r) {
+    const f = this.facts, calm = this.practice || this.step === 'PREPARE';
+    switch (name) {
+      case 'I1': return this.practice;                              /* not over a skipped practice */
+      case 'G1': return this.practice && !f.shotKoGary;             /* "before first KO" */
+      case 'G_respawn': return this.practice && !!r && this.garyKos === r.ko;   /* cancelled by a newer knockout */
+      case 'C01_N08': case 'C01_N11': case 'C01_N13': return calm;  /* safe practice, before the preparation ends */
+      case 'DJ': return this.practice;
+      case 'trial_result': return this.step === 'RESULT';
+    }
+    return true;
+  },
+  /* a row that waits for something real: Gary actually back, 650 ms or more after the knockout */
+  cueReady(name, id) {
+    if (name === 'G_respawn' && id === 'C01_G03') return this.garyUp && this.t - this.garyKoT >= 0.65;
+    return true;
   },
 
   /* A batch is everything one sim step said. The wave is judged only after
@@ -280,11 +319,12 @@ Runner.prototype = {
       case 'hit':                                    /* Hanky hit Gary, for real */
         if (!this.practice) return;
         if (e.real > 0) this.fact('metGary');
-        if (e.kind === 'slam' && e.real > 0) this.fact('slamHitGary');
+        if (e.kind === 'slam' && e.real > 0 && this.fact('slamHitGary')) this.cue(out, 'C01_N08');
         return;
       case 'ko':
         if (e.who === 'gary') {
-          if (this.practice && e.by === 'hanky' && e.kind === 'shot') this.fact('shotKoGary');
+          this.garyKos++; this.garyKoT = this.t; this.garyUp = false;
+          if (this.practice && e.by === 'hanky' && e.kind === 'shot' && this.fact('shotKoGary')) this.cue(out, 'G_respawn', { ko: this.garyKos });
           return;
         }
         if (e.who === 'hanky' && (this.step === 'WAVE_1' || this.step === 'COUNTDOWN') && !this.down) {
@@ -297,13 +337,19 @@ Runner.prototype = {
       case 'region':                                 /* up out of the yard, standing on the open ground */
         if (e.id === 'clearing' && this.practice) this.fact('reachedClearing');
         return;
+      case 'up':                                     /* Gary is back on his feet, for real */
+        this.garyUp = true;
+        return;
       case 'dig':
         if (this.practice) this.fact('digCollected');
+        if (this.practice || this.step === 'PREPARE') this.cue(out, 'C01_N11');
         return;
       case 'jump':
-        if (e.n === 2) this.fact('doubleJumpSeen'); else this.fact('jumpSeen');
+        if (e.n === 2) { if (this.fact('doubleJumpSeen') && this.practice) this.cue(out, 'DJ'); }
+        else this.fact('jumpSeen');
         return;
       case 'build':
+        if (e.ok && e.piece === 'stairs' && (this.practice || this.step === 'PREPARE')) this.cue(out, 'C01_N13');
         if (e.ok) { f.built++; this.idleT = 0; }
         else if (e.reason === 'material') { this.note = 'M01_H05'; this.noteT = 2.5; }
         else if (e.reason === 'obstructed') { this.note = 'M01_H06'; this.noteT = 2.5; }
@@ -444,6 +490,7 @@ Runner.prototype = {
   tick(dt, env) {
     env = env || {};
     const out = [];
+    this.t += dt;
     this.stepT += dt; this.idleT += dt;
     if (this.noteT > 0) this.noteT -= dt;
     const want = STEPS[this.step] && STEPS[this.step].fight;
@@ -504,6 +551,19 @@ Runner.prototype = {
   }
 };
 
+/* ---------------- talking ---------------- */
+
+/* What the session hands the presenter (presenter.js) for an exchange the
+   runner asked for: the runner's guard for it, a wait for each row that
+   needs something real first, and the two timings the package sets apart. */
+function talk(run, f, rows) {
+  const name = f.name, o = { guard: () => run.cueOk(name, f), wait: {} };
+  for (const id of rows) o.wait[id] = () => run.cueReady(name, id);
+  if (name === 'I1') o.cooldown = 0;        /* the scene's opening, not a reaction to anything: no cooldown after it */
+  if (name === 'DJ') o.window = 6;          /* the DJ exception: every line within 6 s of its first */
+  return o;
+}
+
 /* ---------------- progress ---------------- */
 
 /* Only which chapters are done, under its own key: unlocks are worked out
@@ -547,6 +607,6 @@ Progress.prototype = {
 
 return {
   FEATURES, C01, buildC01, groundAt, inBox, onOpenGround, observe, handOff, Runner, Progress, PROGRESS_KEY, INSTALLED,
-  say, dwell, EXTRA, cue: id => Cues.cues[id] || null
+  say, dwell, talk, EXTRA, cue: id => Cues.cues[id] || null
 };
 });

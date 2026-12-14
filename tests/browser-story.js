@@ -1,4 +1,5 @@
-/* The chapter 01 trial in a real browser: menu, practice with real keys,
+/* The chapter 01 trial in a real browser: menu, the intro and SKIP INTRO,
+   who Gary is, practice with real keys ("Hello again." after his respawn),
    prepare, READY, countdown, wave, knockout and retry, restart checkpoint,
    result, wave 2 handoff, skip, phone layout, and the normal modes.
 
@@ -45,7 +46,25 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   ok(s && s.step === 'MEET', 'PLAY starts chapter 01: MEET');
   let c = await card(page);
   ok(c.includes('MEET GARY') && c.includes('WASD to move · Mouse or arrow keys to look'), 'the card: MEET GARY, and how to move');
-  ok(c.includes('GARY') && c.includes('Try it on me.'), 'Gary offers: "Try it on me."');
+  ok(await until(page, () => document.getElementById('story').innerText.includes('In the beginning, there was nothing.'), null, 1500), 'the intro: NARRATOR "In the beginning, there was nothing."');
+  c = await card(page);
+  ok(c.includes('NARRATOR') && c.includes('SKIP INTRO') && c.includes('ENTER'), 'with SKIP INTRO (ENTER), over the arena');
+  ok(await page.evaluate(() => HANKY.story.talk.playing === 'I1'), 'the presenter is playing I1');
+  await page.keyboard.down('a');
+  await sleep(300);
+  await page.keyboard.up('a');
+  ok(await page.evaluate(() => Math.abs(HANKY.world.players[0].x - 64.5) > 0.3), 'control from the first frame: Hanky moves while it plays');
+  await page.evaluate(() => { const h = HANKY.world.players[0]; h.x = 64.5; h.z = 41.5; h.vx = h.vz = 0; HANKY.Render.cam.yaw = Math.PI; });
+  await page.screenshot({ path: OUT + 's0-intro.png' });
+  await page.keyboard.press('Enter');
+  ok(await until(page, () => document.getElementById('story').innerText.includes('The first upright tank. His name was Hanky.'), null, 1500), 'ENTER skips it; what it was for, in one line');
+  c = await card(page);
+  ok(!c.includes('SKIP INTRO') && await page.evaluate(() => HANKY.story.talk.log.some(e => e.type === 'skipped' && e.name === 'I1')), 'the intro is gone, SKIP INTRO with it');
+  ok(await until(page, () => document.getElementById('story').innerText.includes('And here is the second.'), null, 5000), 'then: "And here is the second."');
+  ok(await until(page, () => /GARY\s+Gary\./.test(document.getElementById('story').innerText), null, 4000), 'GARY: "Gary."');
+  ok(await until(page, () => document.getElementById('story').innerText.includes('Try it on me.'), null, 6000), 'and once that is said, Gary offers: "Try it on me."');
+  c = await card(page);
+  ok(c.includes('GARY') && c.includes('Try it on me.'), 'with his name');
   const w0 = await page.evaluate(() => ({ n: HANKY.world.players.length, gary: HANKY.world.players[1].name, mode: HANKY.world.mode,
     log: Array.isArray(HANKY.world.log), h: [HANKY.world.players[0].x, HANKY.world.players[0].y, HANKY.world.players[0].z] }));
   ok(w0.n === 2 && w0.gary === 'GARY · PRACTICE PARTNER' && w0.mode === 'story' && w0.log, 'Hanky and Gary, with his label; a story world');
@@ -62,6 +81,9 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   c = await card(page);
   ok(c.includes('GET CLOSE · SLAM GARY') && c.includes('Select FIGHT · Right mouse button or R'), 'the card: GET CLOSE · SLAM GARY');
   ok(await page.evaluate(() => HANKY.world.players[1].name === 'GARY'), 'the label comes off after the first knockout');
+  ok(await page.evaluate(() => HANKY.world.players[1].downT > 0 && !HANKY.story.lines.length), 'while he is down: quiet');
+  ok(await until(page, () => document.getElementById('story').innerText.includes('Hello again.'), null, 4000), 'back on his feet: GARY "Hello again."');
+  ok(await page.evaluate(() => !(HANKY.world.players[1].downT > 0)), 'said only once he is really back');
 
   /* ---- slam him: walk up, press R ---- */
   await until(page, () => !(HANKY.world.players[1].downT > 0) && HANKY.world.players[1].protT <= 0, null, 6000);
