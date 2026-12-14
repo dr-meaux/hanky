@@ -23,6 +23,13 @@ WebGL — for one player offline or up to four over a websocket.
   standing. It is text only for now (no voice), and the rest of the
   campaign is planned, not built. See
   [`docs/story-plan.md`](docs/story-plan.md) for the audit and the plan.
+- **The shaft prototype**, gate P2 of the story plan, behind
+  `?proto=shaft`. With it, STORY becomes SHAFT TEST: open the old entrance
+  under its cap, go down the shaft into the old chamber, and climb back up
+  the ledges with no blocks in hand. `&w=2`, `&w=3` (the default) or
+  `&w=4` sets the shaft's width. At the end it shows the times, the climb
+  and how close the camera had to come. It is a test rig for the
+  underground chapters, not one of them.
 - **A world of blocks**, 128 × 96 × 128. A floor of earth over layers of
   dirt, stone and deep stone, a few low hills, thirty floating slabs in five
   tiers — each one reachable from the one below — and a few stone pillars.
@@ -172,7 +179,7 @@ your head, so you can dig straight down.
 | 3 | The brawler comes back: shooting, slamming, health, versus | done |
 | 4 | Waves, chests, the things in holes, moles — co-op | done |
 | 5 | Polish: sound, performance on old phones | done |
-| Story | Chapter 01's trial (T01–T04 of the story plan); the rest in [`docs/story-plan.md`](docs/story-plan.md) | **this** |
+| Story | Chapter 01's trial (T01–T04 of the story plan) and the shaft prototype (T05); the rest in [`docs/story-plan.md`](docs/story-plan.md) | **this** |
 
 ## How it is put together
 
@@ -359,6 +366,8 @@ game/main.js           screens, lobby, results, prediction, interpolation, aimin
 game/cues.js           every story line by cue id — generated from docs/story/HANKY-Cues.csv by tools/cues.js
 game/story.js          STORY: chapter 01's arena, its state machine and encounter, progress — browser and Node
 game/storyplay.js      STORY in the browser: the session, its effects on the world, the story card
+game/shaft.js          the shaft prototype (?proto=shaft): the shaft and its cap, the "is it open" check, its state machine — browser and Node
+game/shaftplay.js      the shaft prototype in the browser: the session, its card, the result
 game/style.css         all the styling
 server/index.js        static files + authoritative game server
 package.json           start script and the one dependency
@@ -369,7 +378,7 @@ icons/                 favicon + app icons, drawn from the character
 docs/story/            the story package (design lock 2.0): briefing, cue sheet, manifest, acceptance tests
 docs/story-plan.md     the code audit for the story, and the plan for all of it
 tools/cues.js          cue sheet → game/cues.js, and its checks
-tests/                 `npm test`: the sim, the mesher, the cue sheet, the story runner and the trial in the sim
+tests/                 `npm test`: the sim, the mesher, the cue sheet, the story runner, the trial and the shaft in the sim; browser-*.js by hand
 ```
 
 ## Working on it
@@ -378,6 +387,11 @@ tests/                 `npm test`: the sim, the mesher, the cue sheet, the story
 a second. After changing `docs/story/HANKY-Cues.csv`, run `npm run cues`
 and commit the regenerated `game/cues.js`; the tests fail if the two
 disagree.
+
+`tests/browser-story.js` and `tests/browser-shaft.js` play the trial and
+the shaft prototype in a headless Chromium. They are not part of `npm test`,
+because they need a running server and Playwright:
+`HANKY_URL=http://localhost:8080/ node tests/browser-shaft.js`.
 
 Serve the folder over HTTP (service workers do not run from `file://`) —
 `npm start` does both jobs at once.
@@ -398,7 +412,8 @@ the world, your predicted block, the renderer's stats (`HANKY.Render.stats`:
 chunks drawn, boxes, draw calls, fps; `HANKY.Render.quality`), and the
 sound (`HANKY.Sound.names` lists every effect; `HANKY.Sound.play('boom')`
 plays one). In STORY, `HANKY.story` shows the chapter's step, facts,
-epoch and encounter. Add `?story=0` to the address to hide STORY.
+epoch and encounter; in the shaft prototype it shows its step, facts, the
+level and the measurements. Add `?story=0` to the address to hide STORY.
 
 The icons are rendered from `icons/favicon.svg` and `icons/icon-maskable.svg`;
 regenerate the PNGs from those sources if you redraw the character.

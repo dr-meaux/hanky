@@ -8,7 +8,8 @@ It has three parts:
 1. **T00, the audit.** It describes the real code, with file and line
    locations, and records the test baseline.
 2. **What is built now.** That is T01–T04: chapter 01's trial, silent,
-   behind a switch.
+   behind a switch. T05's shaft prototype is described with its plan in
+   Part 3, as built, behind `?proto=shaft`.
 3. **The plan for T05–T13.** It covers every remaining step and the gates
    P1–P4, each mapped onto the code that exists.
 
@@ -439,6 +440,143 @@ nothing after T05 starts before its gate.
     unreliable. If it fails, shorten or widen the route, or redesign
     before any underground content.
 
+#### T05 as built: `?proto=shaft`
+
+Add `?proto=shaft` to the address and STORY becomes **SHAFT TEST**.
+`&w=2`, `&w=3` (the default) or `&w=4` picks the shaft's width. It is a test
+rig, not a chapter: GOD's two C05 lines, the C05/C06 objectives, and a few
+words of its own (`Shaft.PROTO`). Without the flag, STORY is chapter 01 as
+before.
+
+**The level.** One fixed arena, authored block by block in `Shaft.build`:
+
+- the ground everywhere, with two stone pillars far off to steer by;
+- a W×W shaft in the middle, from y 32 up to the cap at y 39 (the top
+  layer of the ground). The cap is SLAB, breakable by any means;
+- under the shaft, an old chamber 13×13 and four high, with its floor at
+  y 28. Gary's anchor is in the chamber, three blocks off the shaft's
+  south side;
+- up the inside, a spiral of five ledges, standing at 30, 32, 34, 36 and
+  38. Each ledge runs along one wall, starting in a corner and stopping
+  one short of the next. Each is two above the last: one jump each. The
+  same wall comes round again eight higher, so every jump has head room.
+  From the top ledge, one jump goes out over the north lip.
+
+**The flow.** OPEN → DESCEND → RETURN → DONE.
+
+- **OPEN.** The card says C05_H01 (OPEN THE OLD ENTRANCE), with C05_H02
+  under it. A red ▼ over the cap shows what to take away.
+  - Once the opening is clear but Hanky is not in yet, it says C05_H07
+    (ENTER THE OLD PASSAGE).
+  - The commit needs Hanky in the shaft and the opening clear in the same
+    step, in either order. Then GOD says C05_D02 and a checkpoint is
+    taken.
+- **DESCEND.** The card says C05_H03 (FOLLOW THE OLD PASSAGE).
+- **RETURN.** This starts when he stands on the chamber floor.
+  - The blocks in hand are set to 0, because the package says Gary's way
+    out has to work with none. The card says C06_H03 with C06_H04.
+  - If anything is in the opening, the card says C06_H08 (CLEAR THE EXIT
+    OPENING) and the ▼ moves to the blocks in the way.
+- **DONE.** He stands up top and the opening is clear, both in the same
+  step.
+  - The result shows the times, the climb (jumps, double jumps, blocks
+    built and dug, blocks in hand at the start) and the camera while he
+    was below the cap.
+  - Its buttons are AGAIN, the other two widths and MAIN MENU.
+- **RESTART CHECKPOINT.** It asks first (M00_H10, BACK).
+  - After the opening, it restores the blocks, the pickups and Hanky as
+    they were at the commit: on the way down, with the blocks he had then.
+  - Before the opening, it rebuilds the arena as authored.
+  - Either way the epoch moves on, so nothing from before counts after.
+
+**Changes from the plan above:**
+
+- **Where the predicate lives.** It is `Shaft.blockers(S, w, box, max)`
+  and `Shaft.openNow` in `game/shaft.js`, not `clearVolume` in
+  `story.js`. It stays with the prototype until T12 decides where B lives.
+  - There is no dirty flag. The box is at most 4×4×4, so checking it is a
+    few dozen reads a step.
+- **The box.** It is the whole foot of the shaft (W×W), from the layer
+  under the cap to two layers of air above it (y 38–41).
+  - "Open" means all of the opening is clear: every cap block gone, and
+    nothing put back. That is stricter than "a tank-sized gap exists".
+  - At width 3, one hole dug through the cap gets Hanky in, but it does
+    not open B. The ▼ then shows the cap blocks that are left.
+  - This is a question for the gate, below.
+
+**Files:**
+
+- `game/shaft.js` *(new)* holds the level, the build, the predicate and
+  the runner. It runs in the browser and in Node, like `story.js`.
+- `game/shaftplay.js` *(new)* is the browser session. It has the same
+  interface as `StoryPlay`, so `main.js` picks one and calls it.
+- `game/main.js` reads `?proto=shaft&w=N` and picks the session; the
+  STORY button and note read from `Shaft.PROTO`.
+- `index.html` and `sw.js` (`v20-shaft`) are updated.
+- `tests/story-shaft.test.js` *(new)* has 46 checks and is in `npm test`.
+- `tests/browser-shaft.js` *(new)* is run by hand, like
+  `browser-story.js`.
+
+#### Gate P2: the evidence so far
+
+| Package item | Covered by | Result |
+|---|---|---|
+| A21/A36 a side tunnel with B still covered | sim | Hanky is in the shaft, so `shaftReached` is set. But the opening is not done: the objective stays OPEN THE OLD ENTRANCE, with the cap marked. |
+| A37 the cap removed, then a block put back | sim and browser | C06_H08 appears and the ▼ marks the block. Once it is dug out from the lip, the exit commits; not before. No stale success. |
+| A38 either order, any means | sim | The opening is made from above or from below, with exactly one commit and no repeat. A slam takes 3 of the 9 cap blocks; shots break a cap block. No DIG is required. |
+| A39 the zero-stock way back from Gary's anchor | sim, a bot with single jumps only | 0 blocks, no digging, 6 jumps at every width. Width 2 takes 3.5 s, width 3 takes 4.2 s and width 4 takes 5.0 s. In the browser, the jump out over the lip uses the real keys. |
+| A39 the camera | browser: a sweep plus screenshots | See the next table. |
+| Retry | sim and browser | The checkpoint after the opening restores the blocks, the stock and the step. Before the opening, RESTART CHECKPOINT rebuilds the arena. Events from before are dropped. |
+| Quiet | sim | No chests when the level is built. After 30 s: no wave, no enemies, no vents, no hearts. |
+
+**The camera.** The browser test sweeps it like this:
+
+- from both ends of every ledge, with the cap off;
+- in 16 directions all round;
+- at the starting pitch (0.42) and looking down (1.0).
+
+It uses the same ray as `placeCamera`, without the shoulder offset. The
+camera wants to be 9 blocks back. The last column is the best direction at
+the most cramped spot, which is the most a player gets by turning the
+camera.
+
+| Width | Level: median | Level: share under 1.5 | Level: best at the worst spot | Down: median | Down: share under 1.5 | Down: best at the worst spot |
+|---|---|---|---|---|---|---|
+| 2 | 0.6 | 89% | 2.0 | 2.1 | 45% | 2.5 |
+| 3 | 1.1 | 71% | 2.7 | 2.5 | 35% | 4.0 |
+| 4 | 1.1 | 66% | 3.7 | 3.6 | 35% | 6.7 |
+
+What the numbers and the screenshots show:
+
+- **Turned well, looking down the shaft, the camera works.** At widths 3
+  and 4 it sits above Hanky and sees him and the next ledge.
+- **Turned towards a wall, the camera ends up at 0.6, inside Hanky's own
+  box, and the screen goes red.** This is not special to the shaft: it
+  happens with your back to any wall. But in the shaft most directions
+  are towards a wall.
+  - The fix would be small: don't draw your own tank when the camera is
+    closer than about a block. In a shaft, a higher pitch would also help.
+  - It is not made here, because it changes the camera in every mode.
+- **Width 2 is cramped.** Looking level, the camera is at its minimum in
+  the median direction.
+
+The recommendation is width 3 for the canonical shaft. Use width 4 if the
+playtest finds width 3 cramped.
+
+#### Gate P2: what is still open
+
+The gate is technically ready for its human half. It has not been passed.
+Nothing here claims the camera or the climb feels right.
+
+- **A play-through at each width.** On a desktop and on a phone, the
+  player judges the camera in the shaft and the climb back with 0 blocks.
+- **The camera fix.** Should your own tank stop being drawn when the
+  camera is inside it, in every mode? A higher pitch in shafts is a second,
+  optional part.
+- **How strict "open" is.** Is it all of the cap (as built), or any one
+  clear tank-sized column? Either way it is a one-line change to the box
+  and the predicate.
+
 ### T06: P3 prototype, the finale
 
 - **Route to B.** Platform route to B using the jump numbers above:
@@ -555,7 +693,9 @@ nothing after T05 starts before its gate.
 ## Questions for the designer
 
 Only the ones the code could not decide. All four are answered, so the
-next open item for chapter 01 is the playtest of gate P1.
+next open item for chapter 01 is the playtest of gate P1. Gate P2 has
+three open items of its own, listed with T05 under "Gate P2: what is still
+open".
 
 1. ~~**A cancel label.**~~ **Decided:** **BACK** stays, as the game's own
    label for cancelling a confirmation (skip practice, restart checkpoint).
