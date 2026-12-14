@@ -5,6 +5,8 @@
      node tools/cues.js           write game/cues.js
      node tools/cues.js --check   only check: the sheet is sound, and
                                   game/cues.js is what it would write
+     --sheet=FILE --manifest=FILE check a copy instead (the tests break one
+                                  on purpose, to see it rejected)
 
    The check is what the tests run: it fails on a duplicate or missing id,
    a bad priority or delay, a feature gate the manifest does not know, a
@@ -15,8 +17,9 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const SHEET = path.join(ROOT, 'docs', 'story', 'HANKY-Cues.csv');
-const MANIFEST = path.join(ROOT, 'docs', 'story', 'HANKY-Cue-Manifest.json');
+const arg = k => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : null; };
+const SHEET = arg('sheet') || path.join(ROOT, 'docs', 'story', 'HANKY-Cues.csv');
+const MANIFEST = arg('manifest') || path.join(ROOT, 'docs', 'story', 'HANKY-Cue-Manifest.json');
 const OUT = path.join(ROOT, 'game', 'cues.js');
 
 /* RFC 4180: commas, quotes doubled inside quoted fields, newlines allowed in them */
@@ -58,9 +61,39 @@ function load() {
     if (!r.english) problems.push(r.id + ': no English text');
     if (r.feature_gate && !gates.has(r.feature_gate)) problems.push(r.id + ': unknown feature gate ' + r.feature_gate);
   }
-  for (const [name, seq] of Object.entries(manifest.sequences || {}))
+  for (const [name, seq] of Object.entries(manifest.sequences || {})) {
     for (const id of seq.order || []) if (!ids.has(id)) problems.push('sequence ' + name + ' names a missing cue ' + id);
+    if (new Set(seq.order || []).size !== (seq.order || []).length) problems.push('sequence ' + name + ' names a cue twice');
+  }
+  problems.push(...checkTriggers(rows, manifest, ids));
   return { rows, manifest, problems };
+}
+
+/* The manifest's trigger_inventory against the sheet: every trigger a row
+   uses is listed once, every listed one is used, its owner is one the
+   package names, and a follow-up (X_presented, X_end) follows the cue it
+   is named after, as a sequence step. */
+const OWNERS = ['presentation_controller', 'engine_adapter', 'story_runner', 'hud_ui', 'encounter_controller', 'region_adapter'];
+function checkTriggers(rows, manifest, ids) {
+  const problems = [], inv = manifest.trigger_inventory;
+  if (!Array.isArray(inv)) return ['trigger_inventory is missing'];
+  const listed = new Set(), used = new Set(rows.map(r => r.trigger));
+  for (const t of inv) {
+    const name = t && t.source_trigger;
+    if (!name || typeof name !== 'string') { problems.push('trigger_inventory: an entry with no source_trigger'); continue; }
+    if (listed.has(name)) problems.push('trigger_inventory lists ' + name + ' twice');
+    listed.add(name);
+    if (OWNERS.indexOf(t.owner) < 0) problems.push('trigger ' + name + ': unknown owner ' + t.owner);
+    if (!t.proposed_family) problems.push('trigger ' + name + ': no family');
+    if (!t.status) problems.push('trigger ' + name + ': no status');
+    if (!used.has(name)) problems.push('trigger ' + name + ' is listed but no cue uses it');
+    const follow = name.match(/^(.+)_(presented|end)$/);
+    if (t.predecessor_cue_id != null && !ids.has(t.predecessor_cue_id)) problems.push('trigger ' + name + ' follows a missing cue ' + t.predecessor_cue_id);
+    if (follow && ids.has(follow[1]) && (t.predecessor_cue_id !== follow[1] || t.proposed_family !== 'sequence.step'))
+      problems.push('trigger ' + name + ' should be a sequence step after ' + follow[1]);
+  }
+  for (const r of rows) if (!listed.has(r.trigger)) problems.push(r.id + ': trigger ' + r.trigger + ' is not in trigger_inventory');
+  return problems;
 }
 
 function render(rows, manifest) {
@@ -97,7 +130,8 @@ function render(rows, manifest) {
 
 const { rows, manifest, problems } = load();
 const text = render(rows, manifest);
-if (process.argv.includes('--check')) {
+/* a copy is only ever checked: game/cues.js is written from the real sheet alone */
+if (process.argv.includes('--check') || arg('sheet') || arg('manifest')) {
   if (!fs.existsSync(OUT)) problems.push('game/cues.js is missing: run node tools/cues.js');
   else if (fs.readFileSync(OUT, 'utf8') !== text) problems.push('game/cues.js has drifted from the sheet: run node tools/cues.js');
   if (problems.length) { for (const p of problems) console.log('FAIL ' + p); process.exit(1); }
