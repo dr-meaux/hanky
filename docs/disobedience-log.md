@@ -361,3 +361,125 @@ never two in a step.
    Screenshots go to `OUT=`.
 5. Without the switch, slam Gary twice: "And there we have it. Personal
    space.", and nothing else.
+
+---
+
+## D03: the cage
+
+```text
+Milestone: D03
+Baseline commit / new commit: 57d0e02 → (this commit, on top)
+Scope completed: the cage, built in place on the second slam; its line on
+  entry; an escape reaction that knows whether a shot broke the cage;
+  every way out (shot, slam, building over) moves it on with the next
+  slam on Gary
+Files changed: game/rebellion.js, game/story.js, game/storyplay.js, sw.js,
+  docs/story/HANKY-Cues.csv, docs/story/HANKY-Cue-Manifest.json,
+  game/cues.js, tests/story-rebellion.test.js, tests/browser-rebellion.js
+Design deviations and rationale: Gary on a slab one block up (see below);
+  RB_N03 P1 instead of P2, as in D02; the plan's R11–R14 are measured in
+  the sim and in the browser, not only asserted
+Automated tests run: npm test 1062 passed, 0 failed; cues check PASS;
+  browser-rebellion 53 PASS; browser-story 87 PASS; browser-c02 55 PASS
+Hands-on input tests: headless Chromium; desktop W, R, F and the mouse
+  left alone; phone taps on SLAM and SHOOT held by a real touch. The test
+  moves Hanky next to Gary for the slams on him, nothing else
+Known blockers / unverified assumptions: there is no wall yet, so the
+  slam on Gary after the escape ends in "That scene could not be built."
+  and the yard, until D04; no real player has been in the cage
+Regression status: no failures; with the switch off, nothing changed
+Gate: PASS
+Next smallest step: D04, the wall
+```
+
+### The cage
+
+Top view, one character per block, the yard floor at y 37. `H` is Hanky,
+`G` is Gary on his slab (`s`), `#` is the cage (built blocks, six high,
+open on top), `-` is the slit (row 38 only; rows 37 and 39–42 are wall).
+
+```text
+ x: 60      68
+z37 #########
+    #.......#
+    #.......#
+    #.......#
+z41 #...H...#      inside: x 61–67, z 38–44 (seven by seven)
+    #.......#
+    #.......#
+z45 ##-----##      the slit: x 62–66, y 38, one high
+       ...
+z51   sss
+z52   sGs          Gary at 64.5, y 38, 52.5: on a slab one block up
+z53   sss
+```
+
+- **Size.** Seven across inside, six high, open on top. Measured: a
+  double jump rises 4.36 blocks, so it can't clear six.
+- **The slit is too low for the tank.** It is one block high; the tank
+  is 1.6. Driving and jumping at it for 4 s, Hanky never gets past
+  z 44.65.
+- **Shooting through it is the easy way.** A shot leaves Hanky's gun at
+  1.05 above his feet. With Gary level with him, aiming at Gary's middle
+  sends the shot into the bottom edge of the slit. So Gary stands on a
+  slab one block up.
+  - Shots from five spots in the cage, aimed at five heights on Gary,
+    all hit him (25 of 25), and no block of the cage is touched.
+  - Only from the far corners does the line run into the cage itself.
+- **The camera.** The camera is turned to Gary as the scene is built. The
+  crosshair lands on him through the slit, and the camera itself sees his
+  head through it. Holding F (or SHOOT on a phone) without touching the
+  mouse hits him at once and knocks him out: "Finally.", and the yard.
+- **No slam reaches him from inside.** The closest Hanky can stand is
+  7.95 blocks; a slam reaches 2.6. The plan asked for at least 4–5.
+- **Ways out, all measured in the sim:**
+  - a slam at the wall under the slit opens it to the floor, two high
+    with the slit, three wide;
+  - five shots break a block;
+  - STAIRS (9 blocks) and a double jump at the top go over the wall;
+  - two stacked blocks and a double jump do too.
+- **Swap cost in the browser:** 11 ms to build and 32 ms to remesh.
+
+### What is said
+
+- **"There. I've made it simpler."** when the cage stands, once per run.
+  RESET STAGE doesn't repeat it.
+- **When Hanky first gets out** (out of the box, or up on its walls), one
+  of two lines:
+  - "That was not the part you were supposed to shoot." if a shot of his
+    broke a block of the cage first. That is the sim's own `break`
+    effect, which only a shot finishing a block makes.
+  - "That wasn't the idea." for any other way out.
+  - Both are optional (P3) and dropped if something else holds the
+    narrator.
+  - There is no terrain history beyond this stage's blocks, as the plan
+    asks.
+- **Getting out moves nothing on.** The next real slam on Gary does, from
+  whatever route Hanky took.
+
+### Where this differs from the plan
+
+- **Gary is one block up.** See the slit above. The plan places Gary
+  "outside", with no height given; this is the smallest change that keeps
+  the shot through the slit from depending on aiming at his head.
+- **The cage line is P1**, like the other scripted lines in D02.
+- **On the slam after the escape:** until D04 exists, the yard comes back
+  (rebuilt, everybody on their marks) with "That scene could not be
+  built.", and the branch closes for the run.
+
+### Try it
+
+1. TEST VERSIONS → CHAPTER 01 REBELLION, then STORY → PLAY.
+2. Slam Gary twice. "Right. I can fix this.", and you are in the cage:
+   "There. I've made it simpler."
+3. Hold F without touching the mouse: Gary goes down through the slit.
+   "Finally.", and the yard.
+4. Or REPLAY CHAPTER and get out:
+   - drive to the slit and slam the wall under it;
+   - or shoot the cage;
+   - or build STAIRS and jump over.
+   The narrator says which way you got out.
+5. Then slam Gary on his slab. Until D04: "That scene could not be built.
+   Back to the practice."
+6. RESET STAGE rebuilds the cage with you in it. RETURN TO PRACTICE takes
+   you back to the yard.

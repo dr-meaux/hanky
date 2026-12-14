@@ -1,15 +1,19 @@
-/* D02 in a real browser: chapter 01's branch with ?rebellion=on, played
-   with real keys. The warning on the first slam, the swap asked for on the
-   second; with no scene built yet (D03 builds the cage) the yard stays and
-   the card says so. Then a stand-in scene registered from the test, to try
-   the loader for real: the swap in place, the camera on Gary, RESET STAGE,
-   RETURN TO PRACTICE, and the shot knockout in a scene ("Finally." and back
-   to the yard). Last, without the switch: none of it.
+/* D02–D03 in a real browser: chapter 01's branch with ?rebellion=on,
+   played with real keys and, on a phone, real touches. The warning on the
+   first slam; the cage on the second, built in place with the camera on
+   Gary through its slit. Holding fire from there knocks him out
+   ("Finally.", back to the yard). Out of the cage by a slam ("That wasn't
+   the idea.") or by shooting it ("That was not the part you were supposed
+   to shoot."); a slam on Gary from outside asks for the wall, which is not
+   built yet (D04), so the yard comes back and the card says so. RESET
+   STAGE, RETURN TO PRACTICE, the phone. Last, without the switch: none of
+   it. The test moves Hanky next to Gary for the slams on him; everything
+   else is keys and touches.
 
    Not part of `npm test`: it needs a running server and Playwright.
      HANKY_URL=http://localhost:8080/ node tests/browser-rebellion.js
    OUT= for where the screenshots go. */
-const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
 const OUT = (process.env.OUT || require('os').tmpdir()) + '/';
 const URL = process.env.HANKY_URL || 'http://localhost:8080/';
 const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
@@ -57,13 +61,8 @@ async function shootDown(page) {
 }
 const said = (page, id) => page.evaluate(id => HANKY.story.talk.heard.indexOf(id) >= 0, id);
 
-/* a stand-in for the cage, until D03 builds it: Gary moved, one pillar */
-const STANDIN = () => {
-  Rebellion.STAGES.cage = {
-    hanky: { x: 64.5, y: 37, z: 41.5, yaw: 0 }, gary: { x: 61.5, y: 37, z: 50.5 }, stock: 30,
-    blocks(S, vox) { for (let y = 37; y < 40; y++) vox[S.idx(69, y, 46)] = S.BRICK; }
-  };
-  /* how long the swap takes, measured where it happens */
+/* how long a swap takes, measured where it happens */
+const TIMER = () => {
   const load = Rebellion.load;
   window.__swaps = [];
   Rebellion.load = function () {
@@ -74,6 +73,19 @@ const STANDIN = () => {
   const sw = Render.setWorld;
   Render.setWorld = function () { const t = performance.now(), r = sw.apply(this, arguments); if (window.__swaps.length) window.__swaps[window.__swaps.length - 1].mesh = performance.now() - t; return r; };
 };
+/* the cage's blocks, counted */
+const CAGE = () => { const C = Rebellion.CAGE.shell, w = HANKY.world; let n = 0;
+  for (let y = C.y0; y < C.y1; y++) for (let z = C.z0; z < C.z1; z++) for (let x = C.x0; x < C.x1; x++) if (Sim.voxAt(w, x, y, z) === 8) n++; return n; };
+const INSIDE = () => { const I = Rebellion.CAGE.inside, h = HANKY.world.players[0]; return h.x > I.x0 && h.x < I.x1 && h.z > I.z0 && h.z < I.z1; };
+/* hold a key for a while */
+async function hold(page, key, ms) { await page.keyboard.down(key); await sleep(ms); await page.keyboard.up(key); }
+/* the two slams that bring the cage */
+async function intoCage(page) {
+  await slam(page);
+  await until(page, () => HANKY.story.reb.stage === 'warned', null, 2000);
+  await slam(page);
+  return until(page, () => HANKY.story.reb.stage === 'cage', null, 5000);
+}
 
 async function startStory(page, url) {
   await page.goto(url);
@@ -107,6 +119,7 @@ async function replay(page) {
      document.querySelector('#tests button[data-test="rebellion=on"]').classList.contains('sel')), 'TEST VERSIONS: CHAPTER 01 REBELLION, picked, the switch on');
   await startStory(page, URL + '?rebellion=on');
   ok(await page.evaluate(() => HANKY.story.reb.on && HANKY.story.reb.stage === 'none'), 'chapter 01, the branch on and not begun');
+  await page.evaluate(TIMER);
 
   /* ---- slam one: the warning ---- */
   const seen = new Set();
@@ -118,78 +131,88 @@ async function replay(page) {
   ok((await card(page)).includes('KNOCK OUT GARY') && (await btns(page)).includes('skip'), 'the card: KNOCK OUT GARY, SKIP PRACTICE as ever');
   await page.screenshot({ path: OUT + 'rb-warning.png' });
 
-  /* ---- slam two: the swap asked for, and no scene to swap to yet ---- */
+  /* ---- slam two: the cage ---- */
   ok(await slam(page), 'R again, past the cooldown');
   ok(await until(page, () => document.getElementById('story').innerText.includes('Right. I can fix this.'), null, 2500), 'NARRATOR "Right. I can fix this."');
-  const pos = await page.evaluate(() => { const h = HANKY.world.players[0]; return [h.x, h.z]; });
-  ok(await until(page, () => document.getElementById('story').innerText.includes('That scene could not be built. Back to the practice.'), null, 4500),
-     'no cage yet (D03): "That scene could not be built. Back to the practice."');
-  r = await reb(page);
-  ok(r.stage === 'done' && r.outcome === 'error' && !r.detour, 'the branch over for this run');
-  ok(await page.evaluate(p => { const h = HANKY.world.players[0]; return Math.hypot(h.x - p[0], h.z - p[1]) < 0.5; }, pos), 'the yard untouched, Hanky where he stood');
+  const t0 = Date.now();
+  ok(await until(page, () => HANKY.story.reb.stage === 'cage', null, 4500), 'then the cage, ' + (Date.now() - t0) + ' ms after the line appeared');
   clearInterval(watch);
   ok(![...seen].some(t => t.includes('Personal space.')), 'never "Personal space." over the warning');
-  ok(await shootDown(page), 'and holding F still knocks Gary out');
-  ok(await until(page, () => HANKY.story.step === 'TERRAIN', null, 2000), 'the shot and the slam both done: on to the terrain');
-
-  /* ---- a stand-in scene: the loader for real ---- */
-  await page.evaluate(STANDIN);
-  await replay(page);
-  ok(await page.evaluate(() => HANKY.story.epoch === 1 && HANKY.story.reb.stage === 'none'), 'replay: a fresh run, the branch open again');
-  await slam(page);
-  await until(page, () => HANKY.story.reb.stage === 'warned', null, 2000);
-  await slam(page);
-  const t0 = Date.now();
-  ok(await until(page, () => HANKY.story.reb.stage === 'cage', null, 4500), 'the second slam: into the stand-in scene (' + (Date.now() - t0) + ' ms)');
+  ok(await until(page, () => document.getElementById('story').innerText.includes("There. I've made it simpler."), null, 2500), 'NARRATOR "There. I\'ve made it simpler."');
   const sw = await page.evaluate(() => window.__swaps[0]);
   ok(sw && sw.load + sw.mesh < 150, 'the swap: ' + sw.load.toFixed(1) + ' ms to build, ' + sw.mesh.toFixed(1) + ' ms to mesh');
   let at = await page.evaluate(() => {
     const w = HANKY.world, h = w.players[0], g = w.players[1];
-    return { h: [h.x, h.y, h.z, h.hp, h.inv], g: [g.x, g.y, g.z, g.hp], pillar: Sim.voxAt(w, 69, 38, 46), bullets: w.bullets.length, epoch: HANKY.story.epoch };
+    return { h: [h.x, h.y, h.z, h.hp, h.inv], g: [g.x, g.y, g.z, g.hp], bullets: w.bullets.length, epoch: HANKY.story.epoch };
   });
-  ok(at.h.join() === '64.5,37,41.5,100,30' && at.g.join() === '61.5,37,50.5,100', 'everybody where the scene says, whole: Hanky ' + at.h.join() + ', Gary ' + at.g.join());
-  ok(at.pillar === 8 && at.bullets === 0 && at.epoch === 2, 'its blocks built, nothing loose, a new epoch');
-  ok(await page.evaluate(() => { const a = HANKY.Render.aim(), g = HANKY.world.players[1]; return Sim.segBox(a.ox, a.oy, a.oz, a.dx, a.dy, a.dz, 40, g, 0) >= 0; }),
-     'the camera turned to Gary: the crosshair is on him');
+  ok(at.h.join() === '64.5,37,41.5,100,30' && at.g.join() === '64.5,38,52.5,100', 'Hanky on his mark in the cage, Gary on his slab, both whole: ' + at.h.join() + ' / ' + at.g.join());
+  ok(await page.evaluate(CAGE) === 187 && at.bullets === 0 && at.epoch === 2, 'the cage stands (187 blocks), nothing loose, a new epoch');
+  ok(await page.evaluate(() => { const a = HANKY.Render.aim(), g = HANKY.world.players[1]; return Sim.segBox(a.ox, a.oy, a.oz, a.dx, a.dy, a.dz, 40, g, 0) >= 0 && !Sim.raycast(HANKY.world, a.ox, a.oy, a.oz, a.dx, a.dy, a.dz, Sim.segBox(a.ox, a.oy, a.oz, a.dx, a.dy, a.dz, 40, g, 0)); }),
+     'the crosshair is on Gary, through the slit: nothing of the cage in the way');
+  ok(await page.evaluate(() => { const c = HANKY.Render.cam, g = HANKY.world.players[1]; const dx = g.x - c.ex, dy = g.y + 1.2 - c.ey, dz = g.z - c.ez, l = Math.hypot(dx, dy, dz); return !Sim.raycast(HANKY.world, c.ex, c.ey, c.ez, dx / l, dy / l, dz / l, l - 0.4); }),
+     'and the camera sees him: from where it is, the slit is open to his head');
   let b = await btns(page);
   ok(b.includes('returnPractice') && b.includes('resetStage') && !b.includes('skip'), 'RETURN TO PRACTICE and RESET STAGE on the card; no SKIP');
-  ok((await card(page)).includes('KNOCK OUT GARY'), 'the goal is still the ordinary one: KNOCK OUT GARY');
-  await page.screenshot({ path: OUT + 'rb-standin.png' });
+  ok((await card(page)).includes('KNOCK OUT GARY'), 'the goal is still KNOCK OUT GARY');
+  await page.screenshot({ path: OUT + 'rb-cage.png' });
 
-  /* ---- RESET STAGE ---- */
-  await page.evaluate(() => { const w = HANKY.world; Sim.setVoxel(w, 69, 38, 46, Sim.AIR); const h = w.players[0]; h.x = 58.5; h.z = 38.5; h.inv = 3; });
-  await page.click('#story button[data-id="resetStage"]');
-  ok(await until(page, () => HANKY.story.epoch === 3, null, 1500), 'RESET STAGE: built again, another epoch');
-  at = await page.evaluate(() => { const w = HANKY.world, h = w.players[0]; return { h: [h.x, h.z, h.inv], pillar: Sim.voxAt(w, 69, 38, 46), stage: HANKY.story.reb.stage }; });
-  ok(at.pillar === 8 && at.h.join() === '64.5,41.5,30' && at.stage === 'cage', 'the block back, Hanky on his mark with his blocks, the same scene');
-
-  /* ---- RETURN TO PRACTICE ---- */
-  await page.click('#story button[data-id="returnPractice"]');
-  ok(await until(page, () => HANKY.story.reb.stage === 'done', null, 1500), 'RETURN TO PRACTICE: back');
-  at = await page.evaluate(() => { const w = HANKY.world, g = w.players[1]; return { g: [g.x, g.z], pillar: Sim.voxAt(w, 69, 38, 46), r: HANKY.story.reb, step: HANKY.story.step }; });
-  ok(at.pillar === 0 && at.g.join() === '64.5,52.5' && !at.r.detour && at.r.outcome === 'returned', 'the yard as it was, Gary on his own mark');
-  b = await btns(page);
-  ok(at.step === 'SHOOT' && (await card(page)).includes('KNOCK OUT GARY') && b.includes('skip') && !b.includes('returnPractice'), 'the ordinary practice: KNOCK OUT GARY, SKIP PRACTICE');
-  await slam(page); await slam(page);
-  await sleep(3500);
-  ok(await page.evaluate(() => HANKY.story.reb.stage === 'done' && !HANKY.story.reb.detour && HANKY.story.talk.log.filter(e => e.name === 'RB_N02' && e.type === 'start').length === 1),
-     'two more slams: no way back into it this run');
-  await page.screenshot({ path: OUT + 'rb-returned.png' });
-
-  /* ---- the shot in a scene: "Finally.", the yard, the greeting ---- */
-  await replay(page);
-  await slam(page);
-  await until(page, () => HANKY.story.reb.stage === 'warned', null, 2000);
-  await slam(page);
-  ok(await until(page, () => HANKY.story.reb.stage === 'cage', null, 4500), 'replay: into the stand-in scene again');
-  ok(await shootDown(page), 'hold F on Gary in the scene: knocked out');
+  /* ---- the easy way: hold F, the mouse untouched ---- */
+  await page.keyboard.down('f');
+  ok(await until(page, () => HANKY.world.players[1].hp < 100, null, 1500), 'holding F from where the scene put the camera: Gary is hit at once');
+  ok(await until(page, () => HANKY.story.facts.shotKoGary, null, 6000), 'and knocked out');
+  await page.keyboard.up('f');
   ok(await until(page, () => document.getElementById('story').innerText.includes('Finally.'), null, 2500), 'NARRATOR "Finally."');
   ok(await until(page, () => HANKY.story.reb.stage === 'done', null, 4000), 'then the yard');
   at = await page.evaluate(() => ({ r: HANKY.story.reb, step: HANKY.story.step, f: HANKY.story.facts }));
-  ok(at.r.outcome === 'shot' && at.f.shotKoGary && at.f.slamHitGary && !at.f.reachedClearing, 'the shot and the slam count, nothing else');
-  ok(at.step === 'TERRAIN', 'on to the terrain');
-  ok(await until(page, () => document.getElementById('story').innerText.includes('Hello again.'), null, 5000), 'and GARY "Hello again." once he is up, in the yard');
-  ok(await page.evaluate(() => { const g = HANKY.world.players[1]; return Math.hypot(g.x - 64.5, g.z - 52.5) < 4.5; }), 'back near his yard mark, not the scene\'s');
+  ok(at.r.outcome === 'shot' && at.f.shotKoGary && at.f.slamHitGary && !at.f.reachedClearing && at.step === 'TERRAIN', 'the shot and the slam count, nothing else; on to the terrain');
+  ok(await page.evaluate(CAGE) === 0, 'no cage left in the yard');
+  ok(await until(page, () => document.getElementById('story').innerText.includes('Hello again.'), null, 5000), 'GARY "Hello again." once he is up');
+  ok(await page.evaluate(() => { const g = HANKY.world.players[1]; return g.y === 37 && Math.hypot(g.x - 64.5, g.z - 52.5) < 4.5; }), 'on the yard floor near his mark, not on a slab in the air');
+
+  /* ---- out by a slam: W to the wall, R, W ---- */
+  await replay(page);
+  ok(await intoCage(page), 'replay: the cage again');
+  await page.evaluate(() => { HANKY.Render.cam.yaw = Math.PI; HANKY.Render.cam.pitch = 0.1; });
+  await hold(page, 'w', 900);
+  ok(await page.evaluate(() => HANKY.world.players[0].z > 44 && HANKY.world.players[0].z < 45), 'W: up against the front wall, under the slit');
+  await page.keyboard.press('r');
+  ok(await until(page, () => !Sim.voxAt(HANKY.world, 64, 37, 45), null, 1500), 'R: the slam breaks the wall under the slit');
+  await hold(page, 'w', 1200);
+  ok(await page.evaluate(INSIDE) === false, 'W: out through the hole');
+  ok(await until(page, () => document.getElementById('story').innerText.includes("That wasn't the idea."), null, 3000), 'NARRATOR "That wasn\'t the idea."');
+  ok(await page.evaluate(() => HANKY.story.reb.stage === 'cage'), 'getting out moves nothing on');
+  ok(await slam(page), 'R on Gary, on his slab');
+  ok(await until(page, () => document.getElementById('story').innerText.includes('That scene could not be built. Back to the practice.'), null, 4500),
+     'the wall is asked for; not built yet (D04): "That scene could not be built. Back to the practice."');
+  at = await page.evaluate(() => ({ r: HANKY.story.reb, step: HANKY.story.step, h: HANKY.world.players[0], g: HANKY.world.players[1] }));
+  ok(at.r.outcome === 'error' && !at.r.detour && at.step === 'SHOOT' && at.h.x === 64.5 && at.h.z === 41.5 && at.g.y === 37, 'the yard, everybody on their marks: never left in a broken cage');
+  ok(await page.evaluate(CAGE) === 0 && (await btns(page)).includes('skip'), 'no cage, SKIP PRACTICE back');
+
+  /* ---- out by shooting it, RESET STAGE, RETURN TO PRACTICE ---- */
+  await replay(page);
+  ok(await intoCage(page), 'replay: the cage again');
+  await page.evaluate(() => HANKY.Render.pointAt(HANKY.world.players[0], 64.5, 37.5, 45.5));
+  await page.keyboard.down('f');
+  ok(await until(page, () => !Sim.voxAt(HANKY.world, 64, 37, 45), null, 4000), 'F at the wall under the slit: five shots and the block is gone');
+  await page.keyboard.up('f');
+  await page.evaluate(() => { HANKY.Render.cam.yaw = Math.PI; HANKY.Render.cam.pitch = 0.1; });
+  await hold(page, 'w', 2000);
+  ok(await page.evaluate(INSIDE) === false, 'W: out through it');
+  ok(await until(page, () => document.getElementById('story').innerText.includes('That was not the part you were supposed to shoot.'), null, 3000),
+     'NARRATOR "That was not the part you were supposed to shoot."');
+  await page.screenshot({ path: OUT + 'rb-shot-out.png' });
+  await page.click('#story button[data-id="resetStage"]');
+  ok(await until(page, () => HANKY.story.epoch === 3, null, 1500), 'RESET STAGE: built again, another epoch');
+  ok(await page.evaluate(CAGE) === 187 && await page.evaluate(INSIDE) && await page.evaluate(() => HANKY.world.players[0].inv === 30), 'the cage whole, Hanky in it on his mark, his blocks back');
+  await page.click('#story button[data-id="returnPractice"]');
+  ok(await until(page, () => HANKY.story.reb.stage === 'done', null, 1500), 'RETURN TO PRACTICE: back');
+  at = await page.evaluate(() => ({ g: [HANKY.world.players[1].x, HANKY.world.players[1].y, HANKY.world.players[1].z], r: HANKY.story.reb, step: HANKY.story.step }));
+  b = await btns(page);
+  ok(at.g.join() === '64.5,37,52.5' && at.r.outcome === 'returned' && at.step === 'SHOOT' && b.includes('skip') && !b.includes('returnPractice'), 'the yard as it was, Gary on his mark, KNOCK OUT GARY, SKIP PRACTICE');
+  await slam(page); await slam(page);
+  await sleep(3500);
+  ok(await page.evaluate(() => HANKY.story.reb.stage === 'done' && HANKY.story.talk.log.filter(e => e.name === 'RB_N02' && e.type === 'start').length === 1),
+     'two more slams: no way back into it this run');
 
   /* ---- without the switch: none of it ---- */
   await startStory(page, URL);
@@ -200,8 +223,33 @@ async function replay(page) {
   ok(await until(page, () => document.getElementById('story').innerText.includes('Personal space.'), null, 3000), 'a slam first: "Personal space.", as it always was');
   await slam(page);
   await sleep(3500);
-  ok(await page.evaluate(() => HANKY.story.reb.stage === 'none' && !HANKY.story.talk.log.some(e => /^RB_/.test(e.name))), 'a second: nothing of the branch');
-
+  ok(await page.evaluate(() => HANKY.story.reb.stage === 'none' && !HANKY.story.talk.log.some(e => /^RB_/.test(e.name)) && !Sim.voxAt(HANKY.world, 60, 38, 41)), 'a second: nothing of the branch, no cage');
   ok(!errors.length, 'no errors on the page' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+
+  /* ---- a phone: the cage, and SHOOT held ---- */
+  const pctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const ph = await pctx.newPage();
+  const perr = [];
+  ph.on('pageerror', e => perr.push(String(e)));
+  await ph.goto(URL + '?rebellion=on');
+  await ph.waitForFunction(() => window.HANKY && document.getElementById('bSoloStory'));
+  await ph.tap('#bSoloStory'); await ph.tap('#bSolo');
+  await until(ph, () => HANKY.story && HANKY.story.step === 'MEET');
+  for (let i = 0; i < 2; i++) {
+    await until(ph, () => HANKY.world.players[0].slamCd <= 0 && HANKY.world.players[1].protT <= 0, null, 4000);
+    await ph.evaluate(() => { const w = HANKY.world, h = w.players[0], g = w.players[1]; h.x = g.x; h.z = g.z - 1.7; h.y = g.y; h.vx = h.vz = 0; HANKY.Render.cam.yaw = Math.PI; HANKY.Render.cam.pitch = 0.2; });
+    await ph.tap('#bAct2');
+    await until(ph, n => HANKY.world.players[1].hp <= 100 - 30 * n, i + 1, 1500);
+  }
+  ok(await until(ph, () => HANKY.story.reb.stage === 'cage', null, 5000), 'phone: two taps on SLAM next to Gary: the cage');
+  await sleep(400);
+  await ph.screenshot({ path: OUT + 'rb-cage-phone.png' });
+  const bb = await ph.evaluate(() => { const r = document.getElementById('bAct1').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  const cdp = await pctx.newCDPSession(ph);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bb.x, y: bb.y, id: 1 }] });
+  ok(await until(ph, () => HANKY.story.facts.shotKoGary, null, 6000), 'phone: SHOOT held, nothing aimed by hand: Gary knocked out through the slit');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  ok(await until(ph, () => HANKY.story.reb.stage === 'done' && HANKY.story.reb.outcome === 'shot', null, 4000), 'phone: "Finally.", the yard');
+  ok(!perr.length, 'phone: no errors' + (perr.length ? ': ' + perr.join(' | ') : ''));
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });

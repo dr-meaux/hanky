@@ -251,7 +251,10 @@ const REB = {
   SCENES: ['cage', 'wall', 'gap'],
   NEXT: { warned: 'cage', cage: 'wall', wall: 'gap', gap: 'adv' },
   LEAVE: { warned: 'RB_N02' },           /* said as he goes off to change it; the swap follows it */
-  ENTER: {},                             /* said when the new scene stands */
+  ENTER: { cage: 'RB_N03' },             /* said when the new scene stands */
+  /* said when Hanky gets out of a scene, by how (the session's watch):
+     '' any way at all, 'shot' a shot of his broke the scene's own blocks */
+  ESCAPE: { cage: { '': 'RB_N04', shot: 'RB_N05' } },
   SWAP_MIN: 0.8,                         /* seconds from the slam to the new scene: at least this, */
   SWAP_MAX: 3                            /* and the line said, or this long, whichever is first */
 };
@@ -356,6 +359,7 @@ Runner.prototype = {
       const R = this.reb;
       for (const s in REB.ENTER) if (REB.ENTER[s] === name) return R.stage === s && !R.disabled;
       for (const s in REB.LEAVE) if (REB.LEAVE[s] === name) return !R.disabled;
+      for (const s in REB.ESCAPE) for (const k in REB.ESCAPE[s]) if (REB.ESCAPE[s][k] === name) return R.stage === s && !R.disabled;
     }
     return true;
   },
@@ -432,6 +436,11 @@ Runner.prototype = {
         /* a stage of the branch is not the yard: its heights mean nothing here */
         if (e.id === 'clearing' && this.practice && !this.detour) this.fact('reachedClearing');
         return;
+      case 'escaped': {                              /* out of the scene: the narrator noticed (optional) */
+        const E = this.detour && !this.reb.pending && REB.ESCAPE[this.reb.stage];
+        if (E) this.cue(out, E[e.how] || E['']);
+        return;
+      }
       case 'talked':                                 /* the presenter is done with an exchange */
         if (this.reb.pending && this.reb.pending.line === e.name) this.reb.pending.said = true;
         return;

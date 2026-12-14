@@ -227,7 +227,10 @@ const cues = {
   RB_N13: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":300,"text":"Finally.","gate":"rebellion"},
   RB_H03: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"RETURN TO PRACTICE","gate":"rebellion"},
   RB_H04: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"RESET STAGE","gate":"rebellion"},
-  RB_H14: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"That scene could not be built. Back to the practice.","gate":"rebellion"}
+  RB_H14: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"That scene could not be built. Back to the practice.","gate":"rebellion"},
+  RB_N03: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":350,"text":"There. I've made it simpler.","gate":"rebellion"},
+  RB_N04: {"who":"NARRATOR","kind":"VOICE","pri":"P3","delay":300,"text":"That wasn't the idea.","gate":"rebellion"},
+  RB_N05: {"who":"NARRATOR","kind":"VOICE","pri":"P3","delay":300,"text":"That was not the part you were supposed to shoot.","gate":"rebellion"}
 };
 const sequences = {
   "I1": ["C01_N01","C01_N02","C01_N03","C01_N04","C01_N05"],

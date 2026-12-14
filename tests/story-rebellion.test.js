@@ -330,51 +330,213 @@ function world() {
   delete Rebellion.STAGES.broken; delete Rebellion.STAGES.buried; delete Rebellion.STAGES.moved;
 }
 
-/* ---------------- the warning and the swap, from real slams ---------------- */
-{
+/* ---------------- the real sim, played as the session plays it ---------------- */
+
+/* storyplay.js in Node: the world's log to the runner every step, Gary put
+   back on the scene's spot when he is up, the scene watched for Hanky
+   getting out, every line said at once, every scene built in place */
+function play() {
   const { w, h, g } = world();
   const r = new Story.Runner({ rebellion: true });
   r.start();
-  const said = [], stages = [];
-  let wasAway = false;
-  const step = (secs, each) => {
+  const T = { w, h, g, r, said: [], stages: [], anchor: null, scene: '', seen: {}, wasAway: false };
+  T.step = (secs, each) => {
     for (let i = 0; i < Math.round(secs * 60); i++) {
-      if (each) each();
+      if (each) each(i);
       S.step(w, S.TICK);
-      const o = Story.observe(S, w, { hanky: H, gary: G, epoch: r.epoch, wasAway });
-      wasAway = o.away;
-      const out = r.batch(o.ev).concat(r.tick(S.TICK, {}));
-      for (const f of out) {
-        if (f.do === 'seq') { said.push(f.name); r.dispatch({ type: 'talked', name: f.name }); }
-        if (f.do === 'stage') {
-          stages.push(f.stage);
-          const l = Rebellion.load(S, w, f.stage, { hanky: h, gary: g }, r.detour);
-          r.staged(f.stage, l.ok);
-        }
-      }
+      const o = Story.observe(S, w, { hanky: H, gary: G, epoch: r.epoch, wasAway: T.wasAway, anchor: T.anchor });
+      T.wasAway = o.away;
+      if (T.anchor && !(g.downT > 0) && o.ev.some(e => e.type === 'up')) Rebellion.put(S, w, g, T.anchor);
+      if (T.scene) { const e = Rebellion.watch(T.scene, w, h, T.seen); if (e) o.ev.push(Object.assign(e, { epoch: r.epoch })); }
+      T.take(r.batch(o.ev).concat(r.tick(S.TICK, {})));
       w.fx.length = 0; w.edits.length = 0;
     }
   };
-  const slamAt = () => {
-    h.x = g.x; h.z = g.z - 1.6; h.y = g.y; h.vx = h.vz = 0;
-    const dx = g.x - h.x, dz = g.z - h.z, l = Math.hypot(dx, dz);
-    h.in.ax = dx / l; h.in.ay = 0; h.in.az = dz / l;
+  T.take = out => {
+    for (const f of out) {
+      if (f.do === 'seq') { T.said.push(f.name); T.take(r.dispatch({ type: 'talked', name: f.name })); }
+      if (f.do === 'stage') {
+        T.stages.push(f.stage);
+        const l = Rebellion.load(S, w, f.stage, { hanky: h, gary: g }, r.detour);
+        if (l.st) { T.anchor = l.st.stage === 'normal' ? null : l.st.anchor; T.scene = l.st.stage === 'normal' ? '' : l.st.stage; T.seen = {}; T.wasAway = false; }
+        T.take(r.staged(f.stage, l.ok));
+      }
+    }
+  };
+  T.ui = cmd => T.take(r.dispatch({ type: 'ui', cmd }));
+  /* stand next to Gary, facing him, and slam */
+  T.slamGary = () => {
+    h.x = g.x; h.z = g.z - 1.6; h.y = g.y - (T.scene === 'cage' ? 1 : 0); h.vx = h.vz = 0;
+    h.in.ax = 0; h.in.ay = 0; h.in.az = 1;
     h.ps = true;
   };
-  step(0.5);
-  slamAt(); step(0.3);
-  ok(r.reb.stage === 'warned' && said.indexOf('RB_N01') >= 0 && g.hp === S.HP_MAX - 30, 'the real sim: one slam lands (Gary at ' + g.hp + '), the warning');
-  step(1.2);
-  slamAt(); step(0.1);
-  ok(said.indexOf('RB_N02') >= 0 && r.reb.pending, 'a second real slam, past the cooldown: "Right. I can fix this."');
-  const before = w.vox.slice(), hx = h.x, hz = h.z;
-  step(1.2);
-  ok(stages.join() === 'cage', 'the swap is asked for once (' + stages.join() + ')');
-  /* there is no cage yet (D03): the yard stays as it is, and the practice goes on */
-  ok(r.reb.stage === 'done' && r.reb.outcome === 'error' && r.view().hint === 'RB_H14', 'no cage built yet: "That scene could not be built." and the practice');
-  ok(Buffer.compare(Buffer.from(w.vox), Buffer.from(before)) === 0 && Math.hypot(h.x - hx, h.z - hz) < 0.01, 'nothing in the yard touched: no half-built scene, Hanky where he stood');
-  ok(r.facts.slamHitGary && !r.facts.shotKoGary && r.step === 'SHOOT', 'what was done stays done (the slam); the shot is still to do');
-  let ko = -1;
-  step(4, () => { const dx = g.x - h.x, dy = g.y + 0.8 - (h.y + S.MUZZLE), dz = g.z - h.z, l = Math.hypot(dx, dy, dz); h.in.ax = dx / l; h.in.ay = dy / l; h.in.az = dz / l; h.in.fire = true; if (ko < 0 && r.facts.shotKoGary) ko = w.time; });
-  ok(r.facts.shotKoGary && r.step === 'TERRAIN', 'and shooting him still works: knocked out, on to the terrain');
+  T.aim = (x, y, z) => { const dx = x - h.x, dy = y - (h.y + S.MUZZLE), dz = z - h.z, l = Math.hypot(dx, dy, dz); h.in.ax = dx / l; h.in.ay = dy / l; h.in.az = dz / l; };
+  /* the two slams that bring the cage */
+  T.cage = () => {
+    T.step(0.5);
+    T.slamGary(); T.step(1.2);
+    T.slamGary(); T.step(1.4);
+    return r.reb.stage === 'cage';
+  };
+  return T;
+}
+const C = Rebellion.CAGE;
+const inCage = (x, z) => x > C.inside.x0 && x < C.inside.x1 && z > C.inside.z0 && z < C.inside.z1;
+
+/* ---- into the cage, from real slams ---- */
+{
+  const T = play(), { w, h, g, r } = T;
+  T.step(0.5);
+  T.slamGary(); T.step(0.3);
+  ok(r.reb.stage === 'warned' && T.said.indexOf('RB_N01') >= 0 && g.hp === S.HP_MAX - 30, 'the real sim: one slam lands (Gary at ' + g.hp + '), the warning');
+  T.step(0.9);
+  T.slamGary(); T.step(0.1);
+  ok(T.said.indexOf('RB_N02') >= 0 && r.reb.pending, 'a second real slam, past the cooldown: "Right. I can fix this."');
+  T.step(1.2);
+  ok(T.stages.join() === 'cage' && r.reb.stage === 'cage' && r.detour, 'the swap, once: the cage stands');
+  ok(T.said.indexOf('RB_N03') >= 0, 'NARRATOR "There. I\'ve made it simpler."');
+  ok(r.view().obj === 'C01_H04' && r.step === 'SHOOT', 'the goal is still KNOCK OUT GARY');
+  /* R14: where everybody is, in clear air */
+  ok(h.x === L.hanky.x && h.y === 37 && h.z === L.hanky.z && inCage(h.x, h.z) && !S.bodySolid(w, h), 'R14 Hanky on his mark, inside the cage, in clear air');
+  ok(g.x === L.gary.x && g.y === 38 && g.z === L.gary.z && !S.bodySolid(w, g) && S.solidAt(w, 64, 37, 52), 'R14 Gary on his slab, one up, in clear air, standing on it');
+  ok(g.hp === S.HP_MAX && h.hp === S.HP_MAX && h.inv === L.stock, 'R14 both whole; ' + L.stock + ' blocks, as in the yard');
+  ok(h.home.x === L.hanky.x && g.home.x === L.gary.x && g.home.z === L.gary.z && T.anchor.y === 38, 'R14 homes and the reset spot are the scene\'s');
+  /* the cage itself */
+  let walls = 0, bad = 0, roof = 0;
+  const B = C.shell;
+  for (let y = B.y0; y < B.y1; y++) for (let z = B.z0; z < B.z1; z++) for (let x = B.x0; x < B.x1; x++) {
+    const edge = x === B.x0 || x === B.x1 - 1 || z === B.z0 || z === B.z1 - 1, m = S.voxAt(w, x, y, z);
+    if (edge && m) { walls++; if (m !== 8) bad++; }
+    if (!edge && m) bad++;
+  }
+  for (let z = B.z0; z < B.z1; z++) for (let x = B.x0; x < B.x1; x++) if (S.voxAt(w, x, B.y1, z)) roof++;
+  ok(walls === 4 * 8 * 6 - 5 && !bad && !roof, 'a cage of ' + walls + ' built blocks, seven across inside, six high, open on top, empty inside');
+  let slit = 0;
+  for (let x = C.slit.x0; x < C.slit.x1; x++) if (!S.voxAt(w, x, C.slit.y, C.slit.z) && S.voxAt(w, x, C.slit.y - 1, C.slit.z) && S.voxAt(w, x, C.slit.y + 1, C.slit.z)) slit++;
+  ok(slit === 5, 'R11 the slit: five wide, one high, facing Gary, with wall under it and over it');
+  /* R13: what the cage is made of */
+  ok(S.MAT[8].hp === 5 && S.MAT[8].dig > 0 && S.MAT[6].hp === 4, 'R13 built blocks: five shots each, diggable; Gary\'s slab four (the sim\'s own numbers)');
+  /* R12: nothing reaches Gary from inside but a shot */
+  let near = 99;
+  for (let x = C.inside.x0 + 0.35; x <= C.inside.x1 - 0.35; x += 0.05) for (let z = C.inside.z0 + 0.35; z <= C.inside.z1 - 0.35; z += 0.05) near = Math.min(near, Math.hypot(g.x - x, g.z - z));
+  ok(near > S.SLAM_RANGE + 4, 'R12 the closest Hanky can stand to Gary inside is ' + near.toFixed(2) + ' blocks: no slam reaches (' + S.SLAM_RANGE + ')');
+  h.x = 64.5; h.z = C.inside.z1 - 0.36; h.in.ax = 0; h.in.ay = 0; h.in.az = 1; h.ps = true;
+  const hp0 = g.hp;
+  T.step(0.2);
+  ok(g.hp === hp0 && r.reb.stage === 'cage', 'R12 a slam at the front wall toward him: Gary untouched, still the cage');
+}
+
+/* ---- R11: through the slit, and not through it ---- */
+{
+  const T = play(), { w, h, g, r } = T;
+  ok(T.cage(), '(into the cage)');
+  /* the shot, aimed anywhere at Gary, from his mark and from most of the cage */
+  const spots = [[64.5, 41.5], [62.5, 39.5], [66.5, 43.5], [67.5, 38.5], [63.5, 44.5]];
+  let clean = 0, tries = 0;
+  for (const [x, z] of spots) for (const off of [0.15, 0.5, 0.8, 1.2, 1.5]) {
+    const U = play(); U.cage();
+    U.h.x = x; U.h.z = z; U.h.vx = U.h.vz = 0;
+    const hp0 = U.g.hp;
+    U.step(0.5, () => { U.aim(U.g.x, U.g.y + off, U.g.z); U.h.in.fire = true; });
+    tries++;
+    if (U.g.hp < hp0 && U.w.bdmg.size === 0 && U.r.reb.stage === 'cage') clean++;
+  }
+  ok(clean === tries, 'R11 shots from ' + spots.length + ' spots in the cage, at five heights on Gary: every one hits him, no block of the cage is touched (' + clean + '/' + tries + ')');
+  /* the tank does not go through it */
+  let far = 0;
+  T.step(4, i => { h.in.mx = 0; h.in.mz = 1; if (i % 30 === 0) h.pj = true; far = Math.max(far, h.z); });
+  h.in.mz = 0;
+  ok(far < C.inside.z1 && inCage(h.x, h.z), 'R11 driving and jumping at the slit for 4 s: still inside (got to z ' + far.toFixed(2) + ', the wall is at ' + C.inside.z1 + ')');
+  /* and no double jump goes over the top */
+  h.x = 64.5; h.z = 41.5; h.vx = h.vz = 0; T.step(0.3);
+  let top = 0;
+  T.step(2, i => { if (i === 0) h.pj = true; if (i === 18) h.pj = true; top = Math.max(top, h.y); });
+  ok(top - 37 < 6 && inCage(h.x, h.z), 'a double jump rises ' + (top - 37).toFixed(2) + ' blocks; the walls are 6');
+  /* the easy way: hold fire on him from the mark */
+  h.x = L.hanky.x; h.z = L.hanky.z; h.vx = h.vz = 0; T.step(0.2);
+  T.step(4, () => { if (!(g.downT > 0)) { T.aim(g.x, g.y + 0.8, g.z); h.in.fire = true; } else h.in.fire = false; });
+  h.in.fire = false;
+  ok(r.facts.shotKoGary && T.said.indexOf('RB_N13') >= 0, 'shooting through the slit knocks him out: "Finally."');
+  ok(T.stages.join() === 'cage,normal' && r.reb.stage === 'done' && r.reb.outcome === 'shot' && !T.anchor, 'then the yard');
+  ok(Buffer.compare(Buffer.from(w.vox), Buffer.from(Story.c01Vox(S))) === 0, 'no cage left in it');
+  ok(r.step === 'TERRAIN' && r.facts.slamHitGary, 'the shot and the slam done: on to the terrain');
+}
+
+/* ---- out of the cage: a slam under the slit ---- */
+{
+  const T = play(), { w, h, g, r } = T;
+  ok(T.cage(), '(into the cage)');
+  h.x = 64.5; h.z = C.inside.z1 - 0.4; h.vx = h.vz = 0; T.step(0.1);
+  h.in.ax = 0; h.in.ay = 0; h.in.az = 1; h.ps = true;
+  T.step(0.3);
+  let hole = 0;
+  for (let x = C.slit.x0; x < C.slit.x1; x++) if (!S.voxAt(w, x, C.slit.y - 1, C.slit.z)) hole++;
+  ok(hole >= 2, 'a slam at the wall under the slit opens it to the floor (' + hole + ' wide, two high with the slit)');
+  ok(!T.said.some(n => n === 'RB_N04' || n === 'RB_N05'), 'nothing said while he is still in');
+  T.step(1.5, () => { h.in.mx = 0; h.in.mz = 1; });
+  h.in.mz = 0;
+  ok(!inCage(h.x, h.z) && T.said.indexOf('RB_N04') >= 0 && T.said.indexOf('RB_N05') < 0, 'he drives out: "That wasn\'t the idea." (no shot broke it)');
+  T.step(1);
+  ok(T.stages.join() === 'cage' && r.reb.stage === 'cage', 'getting out moves nothing on: only a slam on Gary does');
+  T.slamGary(); T.step(0.2);
+  ok(r.reb.pending && r.reb.pending.to === 'wall', 'out, he slams Gary on his slab: the wall is asked for');
+  T.step(1.5);
+  /* there is no wall yet (D04): back to the yard, and the card says so */
+  ok(T.stages.join() === 'cage,wall' && r.reb.stage === 'done' && r.reb.outcome === 'error' && r.view().hint === 'RB_H14', 'no wall yet (D04): "That scene could not be built." and the branch is over');
+  ok(Buffer.compare(Buffer.from(w.vox), Buffer.from(Story.c01Vox(S))) === 0 && h.x === L.hanky.x && g.x === L.gary.x && g.y === 37, 'the yard, whole, everybody on their marks: never left in a broken cage');
+  ok(!r.facts.shotKoGary && r.step === 'SHOOT', 'KNOCK OUT GARY, still to do');
+}
+
+/* ---- out of the cage: shoot it ---- */
+{
+  const T = play(), { w, h, r } = T;
+  ok(T.cage(), '(into the cage)');
+  T.step(2, () => { T.aim(64.5, 37.5, 45.5); h.in.fire = true; });
+  h.in.fire = false;
+  ok(!S.voxAt(w, 64, 37, 45), 'five shots break the block under the slit');
+  T.step(1.5, () => { h.in.mx = 0; h.in.mz = 1; });
+  h.in.mz = 0;
+  ok(!inCage(h.x, h.z) && T.said.indexOf('RB_N05') >= 0 && T.said.indexOf('RB_N04') < 0, 'out through it: "That was not the part you were supposed to shoot."');
+}
+
+/* ---- out of the cage: build over it ---- */
+{
+  const T = play(), { w, h, r } = T;
+  ok(T.cage(), '(into the cage)');
+  const a = S.anchorOf(h, 1);
+  const rej = S.build(w, h, 3, a[0], a[1], a[2], 1, S.plan(w, 3, a[0], a[1], a[2], 1, w.players), w.players, {});
+  ok(!rej.length && h.inv === L.stock - 9, 'STAIRS in the cage: nine blocks');
+  T.step(5, i => {
+    h.in.mx = 0; h.in.mz = 1;
+    if (h.onGround && i % 20 === 0) h.pj = true;
+    else if (!h.onGround && Math.abs(h.vy) < 0.5 && h.y > 39.5) h.pj = true;
+  });
+  h.in.mz = 0;
+  ok(!inCage(h.x, h.z) && T.said.indexOf('RB_N04') >= 0, 'up the stairs and a double jump over the wall: out, "That wasn\'t the idea."');
+  T.slamGary(); T.step(0.2);
+  ok(r.reb.pending && r.reb.pending.to === 'wall', 'and the slam on Gary moves it on, the same as any other way out');
+}
+
+/* ---- RESET STAGE, and Gary coming back to his slab ---- */
+{
+  const T = play(), { w, h, g, r } = T;
+  ok(T.cage(), '(into the cage)');
+  h.x = 64.5; h.z = C.inside.z1 - 0.4; h.vx = h.vz = 0; T.step(0.1);
+  h.in.ax = 0; h.in.ay = 0; h.in.az = 1; h.ps = true; T.step(0.3);
+  T.step(1.5, () => { h.in.mx = 0; h.in.mz = 1; });
+  h.in.mz = 0; h.inv = 4;
+  ok(!inCage(h.x, h.z) && T.said.indexOf('RB_N04') >= 0, '(out, by a slam)');
+  T.ui('resetStage');
+  let walls = 0;
+  const B = C.shell;
+  for (let y = B.y0; y < B.y1; y++) for (let z = B.z0; z < B.z1; z++) for (let x = B.x0; x < B.x1; x++) if (S.voxAt(w, x, y, z) === 8) walls++;
+  ok(walls === 187 && inCage(h.x, h.z) && h.x === L.hanky.x && h.inv === L.stock && r.reb.stage === 'cage', 'RESET STAGE: the cage whole again, Hanky in it on his mark, his blocks back');
+  ok(T.said.filter(n => n === 'RB_N03').length === 1, 'nothing said again for a reset');
+  T.step(0.6, () => { h.in.mx = 0; h.in.mz = 1; });
+  ok(inCage(h.x, h.z), 'and it holds him again');
+  /* Gary down by something else: he comes back on his slab, not beside it */
+  S.hurt(w, g, 500, 0, g.x, g.y, g.z, 'test');
+  ok(g.downT > 0, '(Gary knocked out, not by Hanky)');
+  T.step(S.DOWN_TIME + 0.3);
+  ok(!(g.downT > 0) && g.x === L.gary.x && g.y === 38 && g.z === L.gary.z && r.reb.stage === 'cage', 'R14 back on his feet exactly on his slab');
 }

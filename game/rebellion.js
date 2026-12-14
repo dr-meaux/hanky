@@ -28,13 +28,52 @@ const L = Story.C01;
 
 /* Where everybody goes in each scene: Hanky (and the way he faces), Gary,
    and the blocks Hanky has to build with. 'normal' is the yard as the
-   chapter starts it. */
+   chapter starts it. A scene Hanky can get out of says where "in" is
+   (inside: x and z from-to, and the height that is over the top), and
+   which blocks are its own (shell), for watch() below. */
+const BUILT = 8, SLAB = 6;              /* the sim's 'built' (5 shots) and 'slab' (4) */
+const Y = L.yard.top;                   /* the yard floor: everybody stands at 37 */
+
+/* The cage (D03): Hanky where the chapter put him, in a box of built
+   blocks seven across inside and six high, open at the top. Six is more
+   than a double jump climbs (measured: tests/story-rebellion.test.js).
+   Facing Gary, a slit one block high, too low for the tank (1.6) to get
+   through and at the height of his gun, so the shot through it is the
+   easy way. Gary stands on a slab one block up, eleven ahead, seven and
+   a half past the cage's inside: no slam reaches him from in there, and
+   a shot aimed anywhere at him goes through the slit, not into the cage.
+   Ways out: shoot or slam the cage (a slam under the slit opens it two
+   high), build up and over. */
+const CX = Math.floor(L.hanky.x), CZ = Math.floor(L.hanky.z);
+const CAGE = {
+  inside: { x0: CX - 3, x1: CX + 4, z0: CZ - 3, z1: CZ + 4, top: Y + 6 },     /* cells 61-67, 38-44 */
+  shell: { x0: CX - 4, x1: CX + 5, y0: Y, y1: Y + 6, z0: CZ - 4, z1: CZ + 5 },
+  slit: { x0: CX - 2, x1: CX + 3, y: Y + 1, z: CZ + 4 },                     /* 62-66, row 38, the front */
+  pad: { x0: CX - 1, x1: CX + 2, z0: Math.floor(L.gary.z) - 1, z1: Math.floor(L.gary.z) + 2 }
+};
+
 const STAGES = {
   normal: {
-    hanky: { x: L.hanky.x, y: L.yard.top, z: L.hanky.z, yaw: 0 },
-    gary: { x: L.gary.x, y: L.yard.top, z: L.gary.z },
+    hanky: { x: L.hanky.x, y: Y, z: L.hanky.z, yaw: 0 },
+    gary: { x: L.gary.x, y: Y, z: L.gary.z },
     stock: L.stock,
     blocks() {}
+  },
+  cage: {
+    hanky: { x: L.hanky.x, y: Y, z: L.hanky.z, yaw: 0 },
+    gary: { x: L.gary.x, y: Y + 1, z: L.gary.z },
+    stock: L.stock,
+    inside: CAGE.inside,
+    shell: CAGE.shell,
+    blocks(S, vox) {
+      const B = CAGE.shell, T = CAGE.slit, P = CAGE.pad;
+      for (let y = B.y0; y < B.y1; y++) for (let z = B.z0; z < B.z1; z++) for (let x = B.x0; x < B.x1; x++) {
+        const wall = x === B.x0 || x === B.x1 - 1 || z === B.z0 || z === B.z1 - 1;
+        const slit = z === T.z && y === T.y && x >= T.x0 && x < T.x1;
+        if (wall && !slit) vox[S.idx(x, y, z)] = BUILT;
+      }
+      for (let z = P.z0; z < P.z1; z++) for (let x = P.x0; x < P.x1; x++) vox[S.idx(x, Y, z)] = SLAB;
+    }
   }
 };
 
@@ -97,5 +136,22 @@ function people(S, w, st, who) {
   return ok;
 }
 
-return { STAGES, build, put, load };
+/* What a scene notices as it is played, every step: for the cage, the
+   moment Hanky is out of it, and whether one of his shots broke a piece of
+   it first (the sim says 'break' only for a block a shot finishes). mem is
+   the session's, new with every build. An event for the runner, or null. */
+function watch(stage, w, h, mem) {
+  const st = STAGES[stage];
+  if (!st || !st.inside) return null;
+  const B = st.shell;
+  if (B) for (const e of w.fx)
+    if (e[0] === 'break' && e[1] >= B.x0 && e[1] < B.x1 && e[2] >= B.y0 && e[2] < B.y1 && e[3] >= B.z0 && e[3] < B.z1) mem.shot = true;
+  if (mem.out || !h || h.downT > 0) return null;
+  const I = st.inside;
+  if (h.x > I.x0 && h.x < I.x1 && h.z > I.z0 && h.z < I.z1 && h.y < I.top) return null;
+  mem.out = true;
+  return { type: 'escaped', how: mem.shot ? 'shot' : '' };
+}
+
+return { STAGES, CAGE, build, put, load, watch };
 });

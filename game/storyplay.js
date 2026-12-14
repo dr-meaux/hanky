@@ -22,6 +22,7 @@ let pres = null;            /* who is talking, and when: presenter.js */
 let resultShown = false, resultT = 0, saveNote = '';
 let wasAway = false, lookYaw = 0, moved = false, offensive = false;
 let anchor = null;          /* where Gary was put in a scene of the branch; null: the yard */
+let scene = '', seen = {};  /* that scene, and what it has noticed since it was built (Rebellion.watch) */
 let showKeys = false;
 let drawn = '';             /* what the card shows, so it is only rebuilt when it changes */
 
@@ -41,7 +42,7 @@ function start(c) {
      replay hears everything again and a retry does not */
   pres = new Presenter.Presenter({ cues: Cues, features: Story.FEATURES, dwell: Story.dwell });
   snap = null; resultShown = false; resultT = 0; saveNote = '';
-  wasAway = false; moved = false; offensive = false; showKeys = false; drawn = ''; anchor = null;
+  wasAway = false; moved = false; offensive = false; showKeys = false; drawn = ''; anchor = null; scene = ''; seen = {};
   ctx.play(world);
   /* looking down +z, with the crosshair on Gary: holding fire from the
      first frame hits him (the usual opening pitch had it on the floor) */
@@ -91,6 +92,8 @@ function afterStep(w) {
   /* in a scene of the branch, Gary comes back exactly where the scene put
      him, not on top of whatever is near it (a cage's roof) */
   if (anchor && gary && !(gary.downT > 0) && o.ev.some(e => e.type === 'up')) Rebellion.put(S, w, gary, anchor);
+  /* and whether Hanky is out of it yet, and how */
+  if (scene) { const e = Rebellion.watch(scene, w, hanky(), seen); if (e) o.ev.push(Object.assign(e, { epoch: run.epoch })); }
   /* the first knockout takes the "practice partner" off his name, before
      the knockout's banner reads it */
   if (o.garyKo && gary) gary.name = 'GARY';
@@ -205,6 +208,7 @@ function loadStage(stage, hush) {
     lookYaw = Render.cam.yaw;
     Render.burst(h.x, h.y + 0.8, h.z, [0.85, 0.85, 0.9], 16, 5, 0.16, 0.6, 2);
     anchor = st.stage === 'normal' ? null : st.anchor;
+    scene = st.stage === 'normal' ? '' : st.stage; seen = {};
     wasAway = false;
   }
   apply(run.staged(stage, ok));

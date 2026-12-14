@@ -1,5 +1,5 @@
 /* HANKY service worker — bump VERSION to ship a new build. */
-const VERSION = 'v31-d02-branch';
+const VERSION = 'v32-d03-cage';
 const CACHE = 'hanky-' + VERSION;
 const ASSETS = [
   './',
