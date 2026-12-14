@@ -1136,6 +1136,29 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
   $('bSoloCoop').onclick = () => { soloMode = 'coop'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
   $('bSoloFree').onclick = () => { soloMode = 'free'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
   drawSoloMode();
+
+  /* TEST VERSIONS: the story's prototypes, for a playtest without typing an
+     address (an installed app has none to type into). Each one is this page
+     with its flag, so picking one reloads the game with STORY set to it;
+     STORY goes back to chapter 01. Open by itself while a test is loaded. */
+  const TEST_NOW = PROTO_SHAFT ? 'proto=shaft'
+                 : PROTO_FINALE ? 'proto=finale' + (PROTO_OPTS.from === 'c06' ? '&from=c06' : PROTO_OPTS.c06 === 'live' ? '&c06=live' : '')
+                 : '';
+  $('bTests').hidden = !STORY_ON;
+  $('tests').hidden = !STORY_ON || !TEST_NOW;
+  $('bTests').onclick = () => { $('tests').hidden = !$('tests').hidden; };
+  for (const b of document.querySelectorAll('#tests button')) {
+    b.classList.toggle('sel', b.dataset.test === TEST_NOW);
+    b.onclick = () => {
+      soloMode = 'story'; Net.store.set('bb.solo', soloMode);
+      if (b.dataset.test === TEST_NOW) { drawSoloMode(); return; }
+      const q = new URLSearchParams(location.search);
+      for (const k of ['proto', 'w', 'c06', 'from']) q.delete(k);
+      for (const [k, v] of new URLSearchParams(b.dataset.test)) q.set(k, v);
+      const s = q.toString();
+      location.href = location.pathname + (s ? '?' + s : '') + location.hash;
+    };
+  }
   $('bBusyBack').onclick = () => { Net.disconnect(); online = false; phase = 'name'; show('scrName'); };
   quitBtn.onclick = () => {
     if (online) { Net.send({ t: 'leave' }); phase = 'lobby'; show('scrLobby'); drawLobby(); }

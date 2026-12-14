@@ -639,6 +639,10 @@ before.
   default "reset" (see below).
 - `&from=c06` starts at chapter 06's own section, next to Gary, so it can
   be played on its own.
+- **TEST VERSIONS** on the front screen sets the same flags without typing
+  an address, which an installed app cannot do. It offers STORY (chapter 01),
+  SHAFT, FINALE, FINALE FROM C06 and FINALE C06 LIVE. Picking one reloads
+  the page with that flag, and keeps the rest of the address.
 
 **The level.** One fixed arena, authored block by block in `Finale.build`:
 
@@ -760,7 +764,8 @@ question that says what is lost.
   picks the session.
 - `game/sim.js` (`untargetable` in `nearestUp`) and `game/render.js` (no
   blink for `protT = Infinity`).
-- `index.html` and `sw.js` (`v22-finale`) are updated.
+- `index.html` and `sw.js` (`v22-finale`, then `v23-tests` for the menu)
+  are updated.
 - `tests/story-finale.test.js` *(new)* has 70 checks and is in `npm test`.
 - `tests/browser-finale.js` *(new)* is run by hand, like the other
   browser tests.

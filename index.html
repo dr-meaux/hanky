@@ -72,6 +72,13 @@
         <button id="bJoin" class="ghost">JOIN LOBBY</button>
       </div>
       <div class="modes settings"><button id="bSound">SOUND: ON</button><button id="bQuality">GRAPHICS: AUTO</button></div>
+      <!-- the story's test versions: each is this page with a flag in the address -->
+      <button id="bTests" class="link" hidden>TEST VERSIONS</button>
+      <div id="tests" hidden>
+        <div class="modes tests"><button data-test="">STORY</button><button data-test="proto=shaft">SHAFT</button><button data-test="proto=finale">FINALE</button></div>
+        <div class="modes tests"><button data-test="proto=finale&amp;from=c06">FINALE FROM C06</button><button data-test="proto=finale&amp;c06=live">FINALE C06 LIVE</button></div>
+        <p class="note left">Test builds of the story's later chapters. Picking one reloads the game and makes it what STORY plays; STORY here goes back to chapter 01.</p>
+      </div>
       <p class="note">Playing alone works offline. Multiplayer needs a HANKY server — open the game from the server itself and the address fills in on its own.</p>
       <p class="keys">WASD move &middot; mouse look &middot; space jump, twice<br>left click shoot / dig &middot; right click slam / build<br>Q fight &harr; build &middot; wheel or 1&ndash;5 pick &middot; Z/X zoom &middot; M sound</p>
       <p class="keys" id="buildTag"></p>

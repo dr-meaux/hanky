@@ -5,7 +5,8 @@
    the brute; a block in the way out; out with real keys; the epilogue with
    Tready; the result and KEEP EXPLORING; then the live variant, a
    knockout and RETRY, RESET SECTION; leaving; chapter 01 untouched without
-   the flag; a phone starting at chapter 06. Screenshots of each beat.
+   the flag; TEST VERSIONS on the front screen, picking each test; a phone
+   starting at chapter 06. Screenshots of each beat.
 
    Not part of `npm test`: it needs a running server and Playwright.
      npm start &                     (or PORT=… node server/index.js)
@@ -241,6 +242,60 @@ const press = (page, id) => page.evaluate(id => HANKY.story.press(id), id);
   ok(await until(plain, () => HANKY.story && HANKY.story.step === 'MEET' && !HANKY.story.proto, null, 4000), 'and PLAY starts it');
   await plain.close();
 
+  /* ---- TEST VERSIONS on the front screen: no address to type ---- */
+  const mctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  const mp = await mctx.newPage();
+  const merr = [];
+  mp.on('pageerror', e => merr.push(String(e)));
+  const menuReady = () => mp.waitForFunction(() => window.HANKY && HANKY.phase === 'name');
+  const sel = () => mp.evaluate(() => ({
+    story: document.getElementById('bSoloStory').textContent, storySel: document.getElementById('bSoloStory').classList.contains('sel'),
+    open: !document.getElementById('tests').hidden, link: !document.getElementById('bTests').hidden,
+    test: [...document.querySelectorAll('#tests button.sel')].map(b => b.textContent).join(), q: location.search
+  }));
+  await mp.goto(URL + '?server=ws%3A%2F%2Flocalhost%3A1');
+  await menuReady();
+  let m = await sel();
+  ok(m.link && !m.open && m.story === 'STORY', 'the front screen: a TEST VERSIONS link, closed; STORY is chapter 01');
+  await mp.click('#bTests');
+  m = await sel();
+  ok(m.open && m.test === 'STORY', 'opened: STORY, SHAFT, FINALE, FINALE FROM C06, FINALE C06 LIVE; STORY is the one loaded');
+  await Promise.all([mp.waitForURL(/proto=finale/), mp.click('#tests button[data-test="proto=finale"]')]);
+  await menuReady();
+  m = await sel();
+  ok(m.story === 'FINALE TEST' && m.storySel && m.open && m.test === 'FINALE', 'FINALE: reloaded as the FINALE TEST, picked, the list still open');
+  ok(/server=/.test(m.q), 'the rest of the address is kept (' + m.q + ')');
+  await mp.click('#bSolo');
+  ok(await until(mp, () => HANKY.story && HANKY.story.proto === 'finale' && HANKY.story.step === 'ROUTE', null, 4000), 'and PLAY starts it');
+  await mp.keyboard.press('Escape');
+  await mp.keyboard.press('Escape');
+  await until(mp, () => HANKY.phase === 'name', null, 2000);
+  await Promise.all([mp.waitForURL(/from=c06/), mp.click('#tests button[data-test="proto=finale&from=c06"]')]);
+  await menuReady();
+  m = await sel();
+  ok(m.story === 'FINALE TEST' && m.test === 'FINALE FROM C06', 'FINALE FROM C06: picked');
+  await mp.click('#bSolo');
+  ok(await until(mp, () => HANKY.story && HANKY.story.step === 'TO_EXIT', null, 4000), 'and PLAY starts at chapter 06');
+  await mp.keyboard.press('Escape');
+  await mp.keyboard.press('Escape');
+  await until(mp, () => HANKY.phase === 'name', null, 2000);
+  await Promise.all([mp.waitForURL(/c06=live/), mp.click('#tests button[data-test="proto=finale&c06=live"]')]);
+  await menuReady();
+  m = await sel();
+  ok(m.test === 'FINALE C06 LIVE' && !/from=/.test(m.q), 'FINALE C06 LIVE: picked, and FROM C06 is gone from the address');
+  await Promise.all([mp.waitForURL(/proto=shaft/), mp.click('#tests button[data-test="proto=shaft"]')]);
+  await menuReady();
+  m = await sel();
+  ok(m.story === 'SHAFT TEST' && m.test === 'SHAFT' && !/c06=/.test(m.q), 'SHAFT: the SHAFT TEST');
+  await Promise.all([mp.waitForURL(u => !/proto=/.test(String(u))), mp.click('#tests button[data-test=""]')]);
+  await menuReady();
+  m = await sel();
+  ok(m.story === 'STORY' && m.storySel && !m.open && /server=/.test(m.q), 'STORY: back to chapter 01, the list closed again');
+  await mp.click('#bSolo');
+  ok(await until(mp, () => HANKY.story && HANKY.story.step === 'MEET' && !HANKY.story.proto, null, 4000), 'and PLAY starts chapter 01');
+  ok(!merr.length, 'menu: no errors' + (merr.length ? ': ' + merr.join(' | ') : ''));
+  await mctx.close();
+
   /* ---- on a phone, from chapter 06 ---- */
   const pctx = await browser.newContext({ ...devices['Pixel 5'] });
   const ph = await pctx.newPage();
@@ -248,6 +303,12 @@ const press = (page, id) => page.evaluate(id => HANKY.story.press(id), id);
   ph.on('pageerror', e => perr.push(String(e)));
   await ph.goto(URL + '?proto=finale&from=c06');
   await ph.waitForFunction(() => window.HANKY);
+  const tb = await ph.evaluate(() => {
+    const p = document.getElementById('tests'), r = p.getBoundingClientRect();
+    return { open: !p.hidden, fits: r.left >= 0 && r.right <= innerWidth, clip: [...p.querySelectorAll('button')].filter(b => b.scrollWidth > b.clientWidth).map(b => b.textContent) };
+  });
+  ok(tb.open && tb.fits && !tb.clip.length, 'phone: the test versions open, on screen, every label fits' + (tb.clip.length ? ' (clipped: ' + tb.clip.join() + ')' : ''));
+  await ph.screenshot({ path: OUT + 'fin-14-menu-phone.png' });
   await ph.tap('#bSoloStory');
   await ph.tap('#bSolo');
   ok(await until(ph, () => HANKY.story && HANKY.story.proto === 'finale' && HANKY.story.step === 'TO_EXIT'), 'phone, &from=c06: chapter 06 from its section');

@@ -40,6 +40,11 @@ WebGL — for one player offline or up to four over a websocket.
   section by default; `&c06=live` plays it on in the same world instead,
   and `&from=c06` starts there. At the end it shows the times, the fights
   and the climb. Like the shaft, it is a test rig, not the chapters.
+- **TEST VERSIONS**, a link on the front screen, starts either prototype
+  without typing an address, which an installed app has no way to do. Its
+  buttons are STORY (chapter 01), SHAFT, FINALE, FINALE FROM C06 and
+  FINALE C06 LIVE. Picking one reloads the game with that flag in the
+  address, and STORY then plays it.
 - **A world of blocks**, 128 × 96 × 128. A floor of earth over layers of
   dirt, stone and deep stone, a few low hills, thirty floating slabs in five
   tiers — each one reachable from the one below — and a few stone pillars.
