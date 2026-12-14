@@ -172,8 +172,8 @@ Every control line used in the trial matches the bindings in
   match "Select FIGHT", "Select BLOCK" and "Choose a build piece".
 
 Nothing needed to change in the CSV. One gap: the sheet has no label for
-*cancelling* a confirmation. The game uses `BACK`, kept as `Story.EXTRA.BACK`
-and listed under open questions below.
+*cancelling* a confirmation. The game uses `BACK`, kept as `Story.EXTRA.BACK`;
+the designer has decided it stays that way (open question 1 below).
 
 ### Test baseline
 
@@ -543,7 +543,8 @@ nothing after T05 starts before its gate.
   spawns, encounters, countdown, stock, and a builder per chapter. No
   general quest DSL.
 - **Dutch localisation.** Add an `nl` column to the sheet. The generator
-  emits it, and `Story.say` picks the language.
+  emits it, and `Story.say` picks the language. `Story.EXTRA` (BACK) gets
+  its Dutch word next to it.
 - **Performance.** Run the A34 protocol on real devices before T08: 10
   retries plus mode cycles, frame-time median/p95 against the phase 5
   numbers.
@@ -555,9 +556,9 @@ nothing after T05 starts before its gate.
 
 Only the ones the code cannot decide:
 
-1. **A cancel label.** The sheet has no label for cancelling a confirmation
-   (skip practice, restart checkpoint). The game uses **BACK**. Add a cue
-   for it, or keep BACK?
+1. ~~**A cancel label.**~~ **Decided:** **BACK** stays, as the game's own
+   label for cancelling a confirmation (skip practice, restart checkpoint).
+   It needs no cue; a Dutch version comes with the localisation.
 2. **The yard.** Is a sunken yard with a two-high ledge the practice
    terrain you want? The "optional low ledge" and the 3×3×1 practice pit
    from §5 are not in it.

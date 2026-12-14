@@ -44,8 +44,9 @@ function say(id, args) {
   if (!c) return '[' + id + ']';
   return args ? c.text.replace(/\{(\w+)\}/g, (m, k) => (k in args ? String(args[k]) : m)) : c.text;
 }
-/* words the cue sheet does not have yet; kept to the bare minimum and
-   listed in docs/story-plan.md for the designers to fill */
+/* the game's own words, outside the cue sheet; kept to the bare minimum.
+   BACK cancels a confirmation, and the designer has kept it as it is
+   (docs/story-plan.md, open question 1). */
 const EXTRA = { BACK: 'BACK' };
 
 /* How long a line stays up: the package's starting value, max(1.6 s,
