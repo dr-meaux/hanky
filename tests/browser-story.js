@@ -192,7 +192,7 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   ok(said.includes('Is that all of them?') && said.includes("That's all of those."), '"Is that all of them?" — "That\'s all of those."');
   const m3 = await modal(page);
   ok(m3.includes('CHAPTER 01 COMPLETE · STILL STANDING') && m3.includes('Continue from wave 2 in this arena. Your fort stays.') && m3.includes('CONTINUE SURVIVING') && m3.includes('MAIN MENU'), 'CHAPTER 01 COMPLETE · STILL STANDING, CONTINUE SURVIVING, MAIN MENU');
-  ok(!m3.includes('CONTINUE STORY'), 'no CONTINUE STORY: chapter 02 is not installed');
+  ok(m3.includes('CONTINUE STORY') && await page.evaluate(() => document.querySelector('#stModal button.pri').dataset.id === 'next'), 'CONTINUE STORY: chapter 02 is installed, and it comes first');
   const prog = await page.evaluate(() => JSON.parse(localStorage.getItem('hanky.story')));
   ok(prog && prog.schemaVersion === 1 && prog.completedChapterIds.join() === 'C01', 'progress saved: C01 complete');
   await page.screenshot({ path: OUT + 's5-result.png' });
@@ -216,7 +216,11 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   await page.click('#quit');
   await until(page, () => HANKY.phase === 'name');
   await page.click('#bSoloStory');
-  ok((await page.textContent('#bSolo')) === 'REPLAY CHAPTER', 'chapter 01 done: REPLAY CHAPTER');
+  const row = await page.evaluate(() => { const c = document.getElementById('chapters'); return c.hidden ? '' : c.innerText; });
+  ok(row.includes('01 · THE FIRST DAY') && row.includes('02 · THE KING OF SOMEWHERE'), 'chapter 01 done: both chapters in a row');
+  ok((await page.textContent('#bSolo')) === 'CONTINUE STORY' && (await page.textContent('#soloNote')).includes('THE KING OF SOMEWHERE'), 'chapter 02 picked: CONTINUE STORY');
+  await page.click('#chapters button[data-ch="C01"]');
+  ok((await page.textContent('#bSolo')) === 'REPLAY CHAPTER', 'chapter 01 picked: REPLAY CHAPTER');
 
   /* ---- skip ---- */
   await page.click('#bSolo');

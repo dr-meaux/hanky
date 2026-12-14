@@ -56,9 +56,14 @@ const PROTO_W = +((location.search.match(/[?&]w=(\d)/) || [])[1] || 3);
 const PROTO_FINALE = STORY_ON && !PROTO_SHAFT && typeof Finale !== 'undefined' && /[?&]proto=finale\b/.test(location.search);
 const PROTO_OPTS = { c06: /[?&]c06=live\b/.test(location.search) ? 'live' : 'reset', from: /[?&]from=c06\b/.test(location.search) ? 'c06' : 'c05' };
 const PROTO_NAME = PROTO_SHAFT ? Shaft.PROTO : PROTO_FINALE ? Finale.PROTO : null;
+/* ?chapter=c02: STORY opens chapter 02 whether chapter 01 is done or not
+   (TEST VERSIONS) */
+const FORCE_CHAPTER = STORY_ON && !PROTO_NAME && typeof C02 !== 'undefined' && /[?&]chapter=c02\b/.test(location.search) ? 'C02' : '';
+let storyChapter = '';      /* the chapter STORY plays: picked in the chapter row, else the next one not done */
+let chapterPick = '';       /* the one picked in the row, if one was */
 /* whichever story session is running, if one is: they answer to the same calls */
-const session = () => StoryPlay.active ? StoryPlay : PROTO_SHAFT && ShaftPlay.active ? ShaftPlay :
-                      PROTO_FINALE && FinalePlay.active ? FinalePlay : null;
+const session = () => StoryPlay.active ? StoryPlay : typeof C02Play !== 'undefined' && C02Play.active ? C02Play :
+                      PROTO_SHAFT && ShaftPlay.active ? ShaftPlay : PROTO_FINALE && FinalePlay.active ? FinalePlay : null;
 const storyNote = (type, data) => { const ss = session(); if (ss) ss.note(type, data); };
 
 /* an arena to slowly circle behind the menus; built once, never played in */
@@ -147,11 +152,12 @@ function startSolo() {
     const sctx = {
       touchy, play, slot: () => slot,
       menu: () => quitBtn.onclick(),
-      waves: w => carryOn(w)
+      waves: w => carryOn(w),
+      chapter: id => startChapter(sctx, id)     /* CONTINUE STORY, REPLAY CHAPTER: straight into one */
     };
     if (PROTO_SHAFT) ShaftPlay.start(sctx, PROTO_W);
     else if (PROTO_FINALE) FinalePlay.start(sctx, PROTO_OPTS);
-    else StoryPlay.start(sctx);
+    else startChapter(sctx, FORCE_CHAPTER || storyChapter || 'C01');
     return;
   }
   const w = S.createWorld({ mode: soloMode === 'coop' ? 'coop' : 'free' });
@@ -162,6 +168,15 @@ function startSolo() {
                      home: { x: me.x + Math.sin(a) * 8, z: me.z + Math.cos(a) * 8 } });
   }
   play(w);
+}
+
+/* One chapter of the story, whichever was running before stopped first;
+   a chapter that is not installed here is chapter 01. */
+function startChapter(sctx, id) {
+  const ss = session();
+  if (ss) ss.stop();
+  if (id === 'C02' && typeof C02Play !== 'undefined') C02Play.start(sctx);
+  else StoryPlay.start(sctx);
 }
 
 /* WAVES on your own, carried on in the world you are standing in: what the
@@ -1118,15 +1133,29 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
     $('bSoloStory').classList.toggle('sel', soloMode === 'story');
     $('bSoloCoop').classList.toggle('sel', soloMode === 'coop');
     $('bSoloFree').classList.toggle('sel', soloMode === 'free');
+    /* The story's chapters: the ones open to play, as a row once there is
+       more than one, the next not done picked unless another is. A chapter
+       already done is one to replay; a later one not done yet is the story
+       going on. */
+    let prog = null;
+    if (soloMode === 'story' && !PROTO_NAME) {
+      try { prog = new Story.Progress(localStorage); } catch (e) { prog = new Story.Progress(null); }
+      const offer = prog.offer();
+      storyChapter = FORCE_CHAPTER || (offer.open.some(c => c.id === chapterPick) ? chapterPick : offer.next.id);
+      const row = FORCE_CHAPTER || offer.open.length < 2 ? [] : offer.open;
+      $('chapters').innerHTML = row.map(c => '<button data-ch="' + c.id + '"' + (c.id === storyChapter ? ' class="sel"' : '') + '>' +
+        c.n + ' \u00b7 ' + c.title() + '</button>').join('');
+      for (const b of $('chapters').querySelectorAll('button')) b.onclick = () => { chapterPick = b.dataset.ch; drawSoloMode(); };
+      $('chapters').hidden = !row.length;
+    } else $('chapters').hidden = true;
+    const ch = prog && Story.CHAPTERS.find(c => c.id === storyChapter);
     $('soloNote').textContent = soloMode === 'story'
-      ? (PROTO_NAME ? PROTO_NAME.note : Story.say('M00_H02') + ' \u00b7 ' + Story.say('M00_H03'))
+      ? (PROTO_NAME ? PROTO_NAME.note : ch && ch.id !== 'C01' ? ch.n + ' \u00b7 ' + ch.title() : Story.say('M00_H02') + ' \u00b7 ' + Story.say('M00_H03'))
       : soloMode === 'coop'
       ? 'Waves of them, and you on your own. Dig for chests; bore to the bedrock and see what comes up.'
       : 'No waves: three dummies to practise on, and the whole world to dig.';
-    /* a chapter already done is one to replay */
-    let done = false;
-    if (soloMode === 'story' && !PROTO_NAME) { try { done = new Story.Progress(localStorage).done('C01'); } catch (e) {} }
-    $('bSolo').textContent = soloMode === 'story' && done ? Story.say('M00_H15') : 'PLAY';
+    $('bSolo').textContent = !prog || !ch ? 'PLAY'
+      : prog.done(ch.id) ? Story.say('M00_H15') : ch.id !== 'C01' ? Story.say('M00_H13') : 'PLAY';
   };
   const saved = Net.store.get('bb.solo');
   soloMode = saved === 'free' ? 'free' : saved === 'story' && STORY_ON ? 'story' : 'coop';
@@ -1140,9 +1169,11 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
   /* TEST VERSIONS: the story's prototypes, for a playtest without typing an
      address (an installed app has none to type into). Each one is this page
      with its flag, so picking one reloads the game with STORY set to it;
-     STORY goes back to chapter 01. Open by itself while a test is loaded. */
+     STORY goes back to the chapters as played; CHAPTER 02 opens chapter 02
+     without chapter 01 done. Open by itself while a test is loaded. */
   const TEST_NOW = PROTO_SHAFT ? 'proto=shaft'
                  : PROTO_FINALE ? 'proto=finale' + (PROTO_OPTS.from === 'c06' ? '&from=c06' : PROTO_OPTS.c06 === 'live' ? '&c06=live' : '')
+                 : FORCE_CHAPTER ? 'chapter=c02'
                  : '';
   $('bTests').hidden = !STORY_ON;
   $('tests').hidden = !STORY_ON || !TEST_NOW;
@@ -1153,7 +1184,7 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
       soloMode = 'story'; Net.store.set('bb.solo', soloMode);
       if (b.dataset.test === TEST_NOW) { drawSoloMode(); return; }
       const q = new URLSearchParams(location.search);
-      for (const k of ['proto', 'w', 'c06', 'from']) q.delete(k);
+      for (const k of ['proto', 'w', 'c06', 'from', 'chapter']) q.delete(k);
       for (const [k, v] of new URLSearchParams(b.dataset.test)) q.set(k, v);
       const s = q.toString();
       location.href = location.pathname + (s ? '?' + s : '') + location.hash;
@@ -1184,7 +1215,7 @@ window.HANKY = {
   get snaps() { return snaps.length; }, get pending() { return pending.length; },
   get slot() { return slot; }, get marks() { return lastMarks; }, get shots() { return myShots.length; },
   get fight() { return fightIn; }, get view() { return lastView; }, get solo() { return soloMode; }, get wave() { return lastWave; },
-  get story() { return StoryPlay.debug || (PROTO_SHAFT && ShaftPlay.debug) || (PROTO_FINALE && FinalePlay.debug) || null; }, Sound, Render
+  get story() { return StoryPlay.debug || (typeof C02Play !== 'undefined' && C02Play.debug) || (PROTO_SHAFT && ShaftPlay.debug) || (PROTO_FINALE && FinalePlay.debug) || null; }, Sound, Render
 };
 
 /* Which build is actually cached, so a stale copy is visible rather than

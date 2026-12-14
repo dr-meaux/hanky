@@ -114,6 +114,8 @@ button:disabled{opacity:.4;cursor:default;}
 #tests{margin-top:8px;}
 .modes.tests button{font-size:11px;padding:8px 4px;}
 .modes.tests+.modes.tests button{border-top:none;}
+.modes.chapters{margin-top:6px;}
+.modes.chapters button{font-size:11px;padding:8px 4px;}
 .modes button:disabled{opacity:1;cursor:default;}
 .modes button:disabled:not(.sel){color:#8a8a90;}
 

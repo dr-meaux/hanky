@@ -47,7 +47,13 @@ function say(id, args) {
 /* the game's own words, outside the cue sheet; kept to the bare minimum.
    BACK cancels a confirmation, and the designer has kept it as it is
    (docs/story-plan.md, question 1 for the designer). */
-const EXTRA = { BACK: 'BACK' };
+const EXTRA = { BACK: 'BACK', C02: 'THE KING OF SOMEWHERE' };
+
+/* The chapters, in order, with what the menu calls them: chapter 01's
+   title is on the cue sheet (M00_H02); the later ones are only in the
+   briefing's chapter list (§6), so their names are kept here, in EXTRA,
+   until the sheet has them (docs/story-plan.md, T09). */
+const CHAPTERS = [{ id: 'C01', n: '01', title: () => say('M00_H02') }, { id: 'C02', n: '02', title: () => EXTRA.C02 }];
 
 /* How long a line stays up: the package's starting value, max(1.6 s,
    words / 2.8), plus a beat for each stop inside it. */
@@ -569,17 +575,20 @@ function talk(run, f, rows) {
 /* Only which chapters are done, under its own key: unlocks are worked out
    from that and from what is installed, so there is no second record to
    disagree with it. A broken or blocked store is never fatal — the session
-   keeps its own copy and the game says it could not save. */
+   keeps its own copy and the game says it could not save. Beside it, the
+   receipts: the few lines the package lets the campaign say only once
+   ("once per campaign; record delivered receipt"), by cue id, written when
+   the line has really been shown. */
 const PROGRESS_KEY = 'hanky.story';
 const SCHEMA = 1;
-const INSTALLED = ['C01'];
+const INSTALLED = ['C01', 'C02'];
 
 function Progress(storage) {
   this.storage = storage || null;
   this.data = this.load();
 }
 Progress.prototype = {
-  blank() { return { schemaVersion: SCHEMA, campaignRevision: Cues.revision, completedChapterIds: [] }; },
+  blank() { return { schemaVersion: SCHEMA, campaignRevision: Cues.revision, completedChapterIds: [], receipts: [] }; },
   load() {
     let raw = null;
     try { raw = this.storage ? this.storage.getItem(PROGRESS_KEY) : null; } catch (e) { raw = null; }
@@ -588,7 +597,8 @@ Progress.prototype = {
       const d = JSON.parse(raw);
       if (!d || d.schemaVersion !== SCHEMA || !Array.isArray(d.completedChapterIds)) return this.blank();
       return { schemaVersion: SCHEMA, campaignRevision: String(d.campaignRevision || ''),
-               completedChapterIds: d.completedChapterIds.filter(id => typeof id === 'string') };
+               completedChapterIds: d.completedChapterIds.filter(id => typeof id === 'string'),
+               receipts: Array.isArray(d.receipts) ? d.receipts.filter(id => typeof id === 'string') : [] };
     } catch (e) { return this.blank(); }
   },
   done(id) { return this.data.completedChapterIds.indexOf(id) >= 0; },
@@ -596,17 +606,37 @@ Progress.prototype = {
   complete(id) {
     if (!this.done(id)) this.data.completedChapterIds.push(id);
     this.data.campaignRevision = Cues.revision;
+    return this.save();
+  },
+  heard(id) { return this.data.receipts.indexOf(id) >= 0; },
+  receipt(id) {
+    if (this.heard(id)) return true;
+    this.data.receipts.push(id);
+    return this.save();
+  },
+  save() {
     try {
       if (!this.storage) return false;
       this.storage.setItem(PROGRESS_KEY, JSON.stringify(this.data));
       return true;
     } catch (e) { return false; }
   },
-  installed(id) { return INSTALLED.indexOf(id) >= 0; }
+  installed(id) { return INSTALLED.indexOf(id) >= 0; },
+  /* a chapter can be played when it is installed and the one before it is done */
+  unlocked(id) {
+    const i = CHAPTERS.findIndex(c => c.id === id);
+    return i >= 0 && this.installed(id) && (i === 0 || this.done(CHAPTERS[i - 1].id));
+  },
+  /* the chapters on offer, and the one to go on with: the first not yet done */
+  offer() {
+    const open = CHAPTERS.filter(c => this.unlocked(c.id));
+    const next = open.find(c => !this.done(c.id)) || open[open.length - 1];
+    return { open, next };
+  }
 };
 
 return {
-  FEATURES, C01, buildC01, groundAt, inBox, onOpenGround, observe, handOff, Runner, Progress, PROGRESS_KEY, INSTALLED,
+  FEATURES, C01, buildC01, groundAt, inBox, onOpenGround, observe, handOff, Runner, Progress, PROGRESS_KEY, INSTALLED, CHAPTERS,
   say, dwell, talk, EXTRA, cue: id => Cues.cues[id] || null
 };
 });

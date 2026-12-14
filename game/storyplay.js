@@ -232,7 +232,8 @@ function frame(dt, me, slot) {
   offensive = false;
   if (gary && h && !(gary.downT > 0) && !(gary.stun > 0)) gary.yaw = Math.atan2(h.x - gary.x, h.z - gary.z);
 
-  pres.tick(dt);
+  for (const e of pres.tick(dt))
+    if (e.type === 'presented' && e.name === 'C01_N13') progress.receipt('C01_N13');   /* once per campaign: chapter 02 will not say it again */
   if (run.step === 'RESULT') {
     resultT += dt;
     if (!resultShown && (!pres.busy || resultT > 8)) showResult();
@@ -306,9 +307,11 @@ function showResult() {
   /* wave 2 is offered as what it is: this arena, the fort still standing */
   $('stmText').textContent = Story.say('C01_H29') + (saveNote ? '  ' + Story.say(saveNote) : '');
   $('stmText').hidden = false;
+  /* the story goes on, when its next chapter is here: that first */
+  const next = progress.installed('C02');
   const btns = [];
-  if (progress.installed('C02')) btns.push({ id: 'next', cue: 'M00_H13' });
-  btns.push({ id: 'waves', cue: 'C01_H28', primary: true }, { id: 'menu', cue: 'M00_H14' });
+  if (next) btns.push({ id: 'next', cue: 'M00_H13', primary: true });
+  btns.push({ id: 'waves', cue: 'C01_H28', primary: !next }, { id: 'menu', cue: 'M00_H14' });
   $('stmBtns').innerHTML = btns.map(btn).join('');
   m.hidden = false;
   Input.unlock();
@@ -336,7 +339,7 @@ function press(id) {
       c.waves(w);
       return;
     }
-    case 'next': return;                    /* not installed: never offered */
+    case 'next': ctx.chapter('C02'); return;   /* CONTINUE STORY: offered only when chapter 02 is installed */
   }
   if (run.step === 'RESULT' && !resultShown) { showResult(); return; }
   apply(run.dispatch({ type: 'ui', cmd: id }));

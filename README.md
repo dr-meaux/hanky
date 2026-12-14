@@ -21,10 +21,18 @@ WebGL — for one player offline or up to four over a websocket.
   practise on him: shoot him, slam him, get up out of the yard, dig. Then prepare,
   press READY, and hold off the first four walkers. CONTINUE SURVIVING
   then carries on as WAVES from wave 2, in the same world, your fort still
-  standing. The narrator and Gary speak in the cue sheet's exchanges,
-  timed by the package's rules. It is text only for now (no voice), and the rest of the
-  campaign is planned, not built. See
+  standing. CONTINUE STORY goes on to chapter 02. The narrator and Gary
+  speak in the cue sheet's exchanges, timed by the package's rules. It is
+  text only for now (no voice). See
   [`docs/story-plan.md`](docs/story-plan.md) for the audit and the plan.
+- **STORY: chapter 02, "THE KING OF SOMEWHERE"**. Tready and Gary keep a
+  camp on a knoll, with an old ditch in front of it and open ground
+  behind. Dig up the marked chest: it always holds the scattergun, 22
+  shells, then back to the pea-shooter. Prepare as you like, press START
+  ATTACK, and see off four walkers from the far side. Tready comes back
+  wearing a crown, and Gary asks how they get out if something gets in.
+  Chapters 03–06 are planned, not built. Once chapter 01 is done, the
+  front screen offers both chapters in a row.
 - **The shaft prototype**, gate P2 of the story plan, behind
   `?proto=shaft`. With it, STORY becomes SHAFT TEST: break into the old
   cap over the entrance (one block and the rest gives way), go down the
@@ -44,8 +52,9 @@ WebGL — for one player offline or up to four over a websocket.
   and the climb. Like the shaft, it is a test rig, not the chapters.
 - **TEST VERSIONS**, a link on the front screen, starts either prototype
   without typing an address, which an installed app has no way to do. Its
-  buttons are STORY (chapter 01), SHAFT, FINALE, FINALE FROM C06 and
-  FINALE C06 LIVE. Picking one reloads the game with that flag in the
+  buttons are STORY (the chapters as played), SHAFT, FINALE, FINALE FROM
+  C06, FINALE C06 LIVE and CHAPTER 02 (`?chapter=c02`: chapter 02 without
+  chapter 01 done). Picking one reloads the game with that flag in the
   address, and STORY then plays it.
 - **A world of blocks**, 128 × 96 × 128. A floor of earth over layers of
   dirt, stone and deep stone, a few low hills, thirty floating slabs in five
@@ -198,7 +207,7 @@ your head, so you can dig straight down.
 | 3 | The brawler comes back: shooting, slamming, health, versus | done |
 | 4 | Waves, chests, the things in holes, moles — co-op | done |
 | 5 | Polish: sound, performance on old phones | done |
-| Story | Chapter 01's trial (T01–T04 of the story plan) with its lines (T07), the shaft prototype (T05) and the finale prototype (T06); the rest in [`docs/story-plan.md`](docs/story-plan.md) | **this** |
+| Story | Chapter 01's trial (T01–T04 of the story plan) with its lines (T07), chapter 02 (T09), the shaft prototype (T05) and the finale prototype (T06); the rest in [`docs/story-plan.md`](docs/story-plan.md) | **this** |
 
 ## How it is put together
 
@@ -383,9 +392,11 @@ game/net.js            websocket client
 game/sound.js          every sound effect, synthesised with WebAudio; placed, capped, muted
 game/main.js           screens, lobby, results, prediction, interpolation, aiming, the frame loop
 game/cues.js           every story line by cue id — generated from docs/story/HANKY-Cues.csv by tools/cues.js
-game/story.js          STORY: chapter 01's arena, its state machine and encounter, progress — browser and Node
+game/story.js          STORY: chapter 01's arena, its state machine and encounter, the chapters, progress — browser and Node
 game/presenter.js      who is talking, and when: the cue sheet's exchanges played by the package's rules — browser and Node
 game/storyplay.js      STORY in the browser: the session, its effects on the world, the story card
+game/c02.js            chapter 02: the camp, the chest, its state machine, its effects on the world — browser and Node
+game/c02play.js        chapter 02 in the browser: the session, its card, the result
 game/shaft.js          the shaft prototype (?proto=shaft): the shaft and its cap, the "is it open" check, its state machine — browser and Node
 game/shaftplay.js      the shaft prototype in the browser: the session, its card, the result
 game/finale.js         the finale prototype (?proto=finale): the route to B, both fights, Gary, the way out, the epilogue — browser and Node
@@ -400,7 +411,7 @@ icons/                 favicon + app icons, drawn from the character
 docs/story/            the story package (design lock 2.0): briefing, cue sheet, manifest, acceptance tests
 docs/story-plan.md     the code audit for the story, and the plan for all of it
 tools/cues.js          cue sheet → game/cues.js, and its checks
-tests/                 `npm test`: the sim, the mesher, the cue sheet, the story runner, the presenter, the trial, the shaft and the finale in the sim; browser-*.js by hand
+tests/                 `npm test`: the sim, the mesher, the cue sheet, the story runner, the presenter, the trial, chapter 02, the shaft and the finale in the sim; browser-*.js by hand
 ```
 
 ## Working on it
@@ -410,9 +421,9 @@ a second. After changing `docs/story/HANKY-Cues.csv`, run `npm run cues`
 and commit the regenerated `game/cues.js`; the tests fail if the two
 disagree.
 
-`tests/browser-story.js`, `tests/browser-shaft.js` and
-`tests/browser-finale.js` play the trial and the two prototypes in a
-headless Chromium. They are not part of `npm test`, because they need a
+`tests/browser-story.js`, `tests/browser-c02.js`, `tests/browser-shaft.js`
+and `tests/browser-finale.js` play the trial, chapter 02 and the two
+prototypes in a headless Chromium. They are not part of `npm test`, because they need a
 running server and Playwright:
 `HANKY_URL=http://localhost:8080/ node tests/browser-shaft.js`.
 

@@ -208,11 +208,11 @@ function createWorld(opt) {
     bdmg: new Map(),                        /* shots a block has taken, by block index */
     started: 0, over: false, result: null,
     enemies: [], nextEnemy: 1,
-    chests: [],                             /* where the buried ones are (the authority's copy) */
+    chests: [],                             /* where the buried ones are (the authority's copy); the story's carry an id and an item */
     vents: [], nextVent: 1, ventT: 0, shafts: [],
     wave: 0, waveT: WAVE_FIRST, score: 0, kills: 0,
     highs: [],                              /* the top slabs, where a portal drops you */
-    log: null                               /* story only: who hit whom with what, jumps, digs, kills — see story.js */
+    log: null                               /* story only: who hit whom with what, jumps, digs, kills, chests, empty guns — see story.js */
   };
   if (opt.vox) w.vox.set(opt.vox);
   else {
@@ -509,7 +509,10 @@ function shoot(w, p) {
      rate and not at whatever the 60 Hz step rounds it to */
   p.fireCd = Math.max(p.fireCd, -TICK) + (g ? g.cd : FIRE_INT);
   face(p, a[0], a[2]);
-  if (g && --p.ammo <= 0) { p.gun = ''; p.ammo = 0; w.fx.push(['empty', p.id]); }
+  if (g && --p.ammo <= 0) {
+    p.gun = ''; p.ammo = 0; w.fx.push(['empty', p.id]);
+    if (w.log) w.log.push(['empty', p.id]);     /* back to the pea-shooter, for real */
+  }
 }
 
 /* where a segment first enters a body's box, or -1 */
@@ -813,23 +816,32 @@ function touchChests(w, p) {
     if (voxAt(w, x, y, z) === CHEST) openChest(w, p, x, y, z);
 }
 
-/* A gun, or something to wear, and you do not get to choose. */
+/* A gun, or something to wear, and you do not get to choose — unless the
+   chest was put there with something in it: the story's own, an `item` on
+   its w.chests entry (a gun or a skin, by name), which is what it gives,
+   every time. The story log says which chest it was and what came out. */
 function openChest(w, p, x, y, z) {
+  const c = w.chests.find(o => o.x === x && o.y === y && o.z === z) || null;
   setVoxel(w, x, y, z, AIR, true);
-  w.chests = w.chests.filter(c => c.x !== x || c.y !== y || c.z !== z);
+  w.chests = w.chests.filter(o => o !== c && (o.x !== x || o.y !== y || o.z !== z));
+  const gi = c && c.item ? GUNS.indexOf(c.item) : -1, si = c && c.item ? SKINS.indexOf(c.item) : -1;
   let item;
-  if (Math.random() < 0.55) {
-    const i = Math.floor(Math.random() * GUNS.length);
+  if (gi >= 0 || (si < 0 && Math.random() < 0.55)) {
+    const i = gi >= 0 ? gi : Math.floor(Math.random() * GUNS.length);
     p.gun = GUNS[i]; p.ammo = GUN[GUNS[i]].ammo; p.fireCd = 0;
     item = i;
   } else {
     /* a skin you are already wearing is no prize; one re-roll fixes that */
-    let i = Math.floor(Math.random() * SKINS.length);
-    if (SKINS[i] === p.skin) i = Math.floor(Math.random() * SKINS.length);
+    let i = si;
+    if (i < 0) {
+      i = Math.floor(Math.random() * SKINS.length);
+      if (SKINS[i] === p.skin) i = Math.floor(Math.random() * SKINS.length);
+    }
     p.skin = SKINS[i];
     item = GUNS.length + i;
   }
   w.fx.push(['chest', x, y, z, p.id, item]);
+  if (w.log) w.log.push(['loot', p.id, c && c.id || 0, item]);
 }
 
 /* ---------------- enemies ---------------- */

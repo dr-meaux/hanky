@@ -10,15 +10,16 @@ It has three parts:
 2. **What is built now.** That is T01–T04: chapter 01's trial, silent,
    behind a switch. T05's shaft prototype and T06's finale prototype are
    described with their plans in Part 3, as built, behind `?proto=shaft`
-   and `?proto=finale`.
+   and `?proto=finale`. So are T07 (the lines) and T09 (chapter 02).
 3. **The plan for T05–T13.** It covers every remaining step and the gates
    P1–P4, each mapped onto the code that exists.
 
 The package's own instruction is: "T00 uitvoeren… daarna alleen P1/kleinste
 noodzakelijke storyhooks in kleine toetsbare commits. Geen volledige campaign
 implementeren voordat P2/P3 de haalbaarheid aantonen." This branch does
-exactly that. Chapters 02–06 are planned here, not built; the two
-prototypes only test whether C05 and C06 can work.
+exactly that. Chapter 02 is built (T09); chapters 03–06 are planned
+here, not built, and the two prototypes only test whether C05 and C06 can
+work.
 
 Line numbers refer to this branch. Locations marked *(new)* were added by
 this work.
@@ -352,9 +353,10 @@ completedChapterIds}` under `hanky.story`.
 
 - A corrupt or blocked store is never fatal. If saving fails, the result
   says M01_H16.
-- When C01 is done, the menu button reads REPLAY CHAPTER (M00_H15).
-- CONTINUE STORY (M00_H13) is only offered when C02 is installed, which
-  it is not yet.
+- When C01 is done, the menu button reads REPLAY CHAPTER (M00_H15) for
+  it. Since T09, the front screen then offers chapter 02 first.
+- CONTINUE STORY (M00_H13) is only offered when C02 is installed. It is,
+  since T09.
 
 **Presentation is text only, which is T04's "silent" trial.** No voice and
 no narrator sequences yet; that is T07. The only lines shown are those the
@@ -933,8 +935,9 @@ of chapter 01 are bound to something above.
 - **Gary's name, when G1 is lost.** If Gary is shot during the intro, G1
   no longer fits and is not said. His name tag already says GARY by then,
   which is the recap the package asks for (A41).
-- **N13 "once per campaign"** is once per chapter run for now. A
-  campaign-wide history comes when chapter 02 exists to share it.
+- **N13 "once per campaign"** was once per chapter run at first. Since
+  T09 it is a receipt in the saved progress, written when the line has
+  really been shown, so chapter 02 does not say it again.
 - **The prototypes** (`?proto=shaft`, `?proto=finale`) keep their own
   simple line queues. They move onto the presenter with T12.
 
@@ -1002,6 +1005,155 @@ The tests break copies on purpose (A45) and see each one rejected.
 - **Facts.** Commit `exitPlanKnown` and `oldOpeningKnown`, then unlock C03.
   `Progress` already derives unlocks from completion plus `INSTALLED`.
 
+#### T09 as built
+
+Chapter 02 is playable from STORY: CONTINUE STORY on chapter 01's result,
+the chapter row on the front screen once chapter 01 is done, or TEST
+VERSIONS · CHAPTER 02 (`?chapter=c02`) without chapter 01.
+
+**The fixed loot** (`sim.js`, `openChest`). A `w.chests` entry may carry
+an `id` and an `item`, a gun or a skin by name. Such a chest gives exactly
+that item, whatever the dice say. Every chest opened in a story world puts
+`['loot', player, chestId, item]` in the story log; an ordinary chest has
+id 0 and still rolls. The last shell of a special gun logs `['empty',
+player]`. Worlds without a story log (WAVES, FREE, online) are untouched.
+
+**The camp** (`game/c02.js`, built block by block):
+
+| Part | Where | What it is for |
+|---|---|---|
+| Open ground | Y40 | The arena; mounds frame the sides and back |
+| The knoll | x 54–74, z 50–66, two up | The camp: Tready (61.5, 56.5) and Gary (67.5, 56.5) stand on it |
+| The step | one up, round its back and sides | A walk up from behind; the front is a jump of two |
+| The ditch | x 46–82, z 72–74, three deep | The defence the level shows before anybody builds: a walker that drops in cannot jump out, and is held until it digs (about 6 s in the sim) |
+| Behind the camp | z below 48 | Open all the way back: a way out, with or without a wall |
+| The chest | (58, 39, 61), two under the knoll | Under a 3×3 patch of loose dirt, with a ▼ over it while it is the goal |
+| Spawns | z 108–110 | Four walkers from the far side |
+
+Hanky starts at (64.5, 47.5), behind the knoll and looking at it, with 30
+blocks and the pea-shooter.
+
+**The chapter** (`C02.Runner`, the same shape as chapter 01's):
+
+| Step | Done when | Shown |
+|---|---|---|
+| CHEST | The designated chest is opened by Hanky, and the scattergun is really in hand (22 shells) | DIG UP THE CHEST (C02_H01) from the first frame, the dig hint for the hands in use, K1 |
+| PREPARE | START ATTACK (C02_H06): Tready and Gary take cover, Hanky is mended, a checkpoint is taken, four walkers spawn | PREPARE YOUR DEFENCE (H04); SPECIAL AMMO IS LIMITED (H02) for a few seconds, then "Leave yourself a way out." (H05); W1 and chest_question |
+| ATTACK | All four of the roster beaten for real, Hanky standing | DEFEAT THE ATTACKERS (H07), "n LEFT", RESTART CHECKPOINT |
+| DONE | (the end) | "Well done." (N04), Tready back with the crown and K2, then K3; the result |
+
+- **Only that chest counts** (A16). Another chest, or a loot event with
+  another id, does nothing; the same chest twice counts once. If the
+  designated chest ever gave something else, the scene says it could not
+  load (M01_H17) rather than pretend.
+- **The special ammo** runs out to the pea-shooter: STANDARD WEAPON READY
+  (H03), and the pea-shooter fires. A knockout takes the gun, as anywhere
+  else; the retry gives back what was in hand at the checkpoint, no more.
+- **The checkpoint** is taken at every START ATTACK: the ground (the fort,
+  the opened chest), and Hanky with his blocks, gun and shells. A retry
+  (after a knockout, or RESTART CHECKPOINT) goes back to preparing, with a
+  new epoch; START ATTACK takes a fresh checkpoint. A knockout in the same
+  step as the last kill is a retry.
+- **The plan's facts** (`exitPlanKnown`, `oldOpeningKnown`,
+  `chapterComplete`) are set in the step the attack is beaten, before a
+  word is said, and the progress is saved then.
+- **Tready and Gary** are players that are never hurt and never targeted
+  (`untargetable`, as in the finale). They leave at START ATTACK, as Gary
+  did at READY in chapter 01, so they are not in the line of fire. After
+  the clear they come back where there is room near their places; Tready
+  comes back wearing the crown (the existing `crown` skin). Whoever cannot
+  be placed is not there, and the lines that need them are not said.
+- **The second attack (2b)** is not built. `second_attack` stays off, and
+  C02_H08–H10 cannot show (A44).
+
+**The lines.** The presenter (T07) plays them by the same rules:
+
+| Exchange | Asked for | Guard |
+|---|---|---|
+| K1 (T01, G01, T02, T08) | At the start | A safe camp, Tready and Gary there |
+| W1 (N01, N02) | The scattergun really in hand | Preparing, no fight yet; optional (P3) |
+| chest_question (G02, N03) | After the chest, when nothing else is being said and Hanky is in the camp | Preparing, Gary there |
+| C01_N13 | The first stairs, while preparing | Only if the campaign has not heard it (a receipt in the progress) |
+| C02_N04 | The clear | Optional (P2); after W1's 8 s pause, so it can be dropped when the attack is very quick |
+| K2 (T03, G03, T04) | Tready back, crowned | The crown on him |
+| K3 (G04 … T07) | Both back | Both there |
+
+SKIP DIALOGUE (M01_H01) is on the card while anybody talks. It takes ENTER
+when nothing else wants it; in PREPARE, ENTER stays START ATTACK.
+
+**The result** waits for the lines, or SKIP DIALOGUE, or ENTER. It shows:
+
+- CHAPTER 02 COMPLETE · FIND A SECOND WAY OUT (C02_H11);
+- the plan in one line, M01_H08, whatever was heard of it;
+- "More chapters are not available yet." (M01_H14), since C03 is not
+  installed;
+- MAIN MENU, and REPLAY CHAPTER (M00_H15).
+
+The title is the result's, not a banner at the clear, so it does not tell
+the way-out plan before Gary asks for it.
+
+**The front screen.**
+
+- With chapter 01 done, STORY shows a row of the chapters that are open:
+  01 · THE FIRST DAY and 02 · THE KING OF SOMEWHERE. The next one not
+  done is picked unless another is.
+- The button reads PLAY for chapter 01 not done, CONTINUE STORY (M00_H13)
+  for a later chapter not done, and REPLAY CHAPTER for one that is done.
+- On chapter 01's result, CONTINUE STORY now comes first (ENTER), then
+  CONTINUE SURVIVING and MAIN MENU.
+
+**Progress.** The key, the schema and the rules are unchanged. Two things
+were added, and progress saved before them still loads:
+
+- `receipts`, the lines said once per campaign;
+- `unlocked(id)` and `offer()`: a chapter is open when it is installed
+  and the one before it is done.
+
+`INSTALLED` is `['C01', 'C02']`.
+
+**Validation.**
+
+- `tests/story-c02.test.js` *(new)*: 86 checks, in the real sim through
+  `C02.Stage`, the same code the browser runs. They cover:
+  - the fixed loot, its log, and that ordinary chests still roll;
+  - the camp as built;
+  - the chest dug up and stepped onto;
+  - A16: wrong chest, the same chest twice, the ammo fallback;
+  - START ATTACK three times making one attack;
+  - the ditch holding them, and them still coming on;
+  - the retry with the loadout and the fort, and the knockout in the
+    same step as the last kill;
+  - the facts at the clear, the crown, and the order of every line;
+  - a wrecked camp: no actors, no lines, the plan still known;
+  - the stairs receipt;
+  - A44, and every C02 cue bound or gated (A35);
+  - progress and unlocks.
+- `tests/browser-c02.js` *(new)*: 54 checks in Chromium. They cover the
+  menu row and labels, the camp, the chest, chest_question, START ATTACK,
+  a knockout and RETRY, the clear and its lines in order, SKIP DIALOGUE,
+  the result, REPLAY CHAPTER, CONTINUE STORY from chapter 01, TEST
+  VERSIONS · CHAPTER 02, and a phone.
+- `tests/browser-story.js` now checks the chapter row and the CONTINUE
+  STORY offer.
+
+**Files:**
+
+- `game/sim.js`: the fixed loot, and the `loot` and `empty` log lines.
+- `game/c02.js` *(new)* and `game/c02play.js` *(new)*.
+- `game/story.js`: `INSTALLED`, `CHAPTERS`, receipts and unlocks.
+- `game/storyplay.js`: CONTINUE STORY, and the N13 receipt.
+- `game/main.js`: the chapter row, `?chapter=c02`, and starting a chapter.
+- `index.html`, `game/style.css`, and `sw.js` (`v25-king`).
+
+**For the playtest:**
+
+- Does the ditch read as a defence, and is a knoll with a ditch enough of
+  a strategy to show, or should the level show a wall as well?
+- Is 22 shells right for four walkers, with the pea-shooter after?
+- Do Tready and Gary leaving at START ATTACK, and coming back after, feel
+  right? Or should they stay at the back of the camp?
+- Does the crown land, appearing on Tready's return?
+
 ### T10: C03, *A Hole New World*
 
 - **Exploration.** An authored descent to a designated old chest, using the
@@ -1049,8 +1201,9 @@ The tests break copies on purpose (A45) and see each one rejected.
 
 ## Questions for the designer
 
-Only the ones the code could not decide. All four are answered, so the
-next open item for chapter 01 is the playtest of gate P1. Gate P2's
+Only the ones the code could not decide. The first four are answered, so
+the next open item for chapter 01 is the playtest of gate P1. The fifth
+came with chapter 02. Gate P2's
 questions (the camera fix, how strict "open" is) are answered under T05,
 "Gate P2: the verdict". Gate P3's four questions (merge or not, Gary's
 return, reset or live, the fights) are under T06, "Gate P3: the evidence
@@ -1067,3 +1220,8 @@ so far", and are for its playtest.
 4. ~~**Gary.**~~ **Decided, for now:** Gary stays the grey dummy block with
    a name tag. A look of his own can come with later model work, and
    nothing in T05–T13 depends on it.
+5. **Chapter titles.** The cue sheet has chapter 01's title (M00_H02,
+   THE FIRST DAY) and no title for the others. The menu's chapter row
+   needs them, so chapter 02's comes from the briefing's chapter list
+   (§6), as THE KING OF SOMEWHERE, kept in `Story.EXTRA` until the sheet
+   has a cue for it. Should M00 get a title cue per chapter?
