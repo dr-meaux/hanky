@@ -452,7 +452,9 @@ before.
 
 - the ground everywhere, with two stone pillars far off to steer by;
 - a W×W shaft in the middle, from y 32 up to the cap at y 39 (the top
-  layer of the ground). The cap is SLAB, breakable by any means;
+  layer of the ground). The cap is SLAB, breakable by any means. It is
+  old and gives way as one: once anything takes a block out of it, the
+  rest falls in;
 - under the shaft, an old chamber 13×13 and four high, with its floor at
   y 28. Gary's anchor is in the chamber, three blocks off the shaft's
   south side;
@@ -466,6 +468,12 @@ before.
 
 - **OPEN.** The card says C05_H01 (OPEN THE OLD ENTRANCE), with C05_H02
   under it. A red ▼ over the cap shows what to take away.
+  - One block out of the cap, by a dig, a slam or a shot, and the runner
+    asks for the rest to fall in. `Shaft.crumble` removes every SLAB block
+    of the cap that is left, with dust and a small shake. It never removes
+    a block someone put there.
+  - Standing on the cap and digging under your feet is the natural way
+    in: Hanky falls in with it.
   - Once the opening is clear but Hanky is not in yet, it says C05_H07
     (ENTER THE OLD PASSAGE).
   - The commit needs Hanky in the shaft and the opening clear in the same
@@ -475,7 +483,7 @@ before.
 - **RETURN.** This starts when he stands on the chamber floor.
   - The blocks in hand are set to 0, because the package says Gary's way
     out has to work with none. The card says C06_H03 with C06_H04.
-  - If anything is in the opening, the card says C06_H08 (CLEAR THE EXIT
+  - If anything is in the passage, the card says C06_H08 (CLEAR THE EXIT
     OPENING) and the ▼ moves to the blocks in the way.
 - **DONE.** He stands up top and the opening is clear, both in the same
   step.
@@ -496,13 +504,27 @@ before.
   `story.js`. It stays with the prototype until T12 decides where B lives.
   - There is no dirty flag. The box is at most 4×4×4, so checking it is a
     few dozen reads a step.
-- **The box.** It is the whole foot of the shaft (W×W), from the layer
-  under the cap to two layers of air above it (y 38–41).
-  - "Open" means all of the opening is clear: every cap block gone, and
-    nothing put back. That is stricter than "a tank-sized gap exists".
-  - At width 3, one hole dug through the cap gets Hanky in, but it does
-    not open B. The ▼ then shows the cap blocks that are left.
-  - This is a question for the gate, below.
+- **The box, decided after the playtest.** It is the plan's 1×2
+  cross-section: the passage the way out uses, and nothing more.
+  - It is in the north-west corner, one block across and two along the
+    west wall, over the end of the fourth ledge and the start of the top
+    one, where the last two jumps go. It runs from the layer under the cap
+    to two layers of air above it (y 38–41).
+  - The sim tests climb out with only this passage open and the rest of
+    the cap still on. They also show that with either half still capped,
+    the climb does not get out. So it is exactly what the way out needs.
+  - A block anywhere else in the hole is in nobody's way and does not
+    count. A block in the passage does count, and the ▼ shows it.
+  - Why not "all of the cap": a stray block in a corner would hold up the
+    way out for nothing. Why not "any clear column": a hole away from the
+    corner lets Hanky in, but the climb out can still be capped over.
+- **The cap gives way as one.** This is not in the plan. With only the
+  passage counting, a player who opened just those two blocks would leave
+  the rest of the cap on. The camera then has much less room: looking down
+  at width 3, the median is 1.7 instead of 2.5. It would also be a chore
+  to dig the right two blocks. So any break into the cap brings the whole
+  slab down: one action opens the entrance, and the shaft is as open as it
+  was when the camera and the climb were judged good.
 
 **Files:**
 
@@ -512,8 +534,10 @@ before.
   interface as `StoryPlay`, so `main.js` picks one and calls it.
 - `game/main.js` reads `?proto=shaft&w=N` and picks the session; the
   STORY button and note read from `Shaft.PROTO`.
-- `index.html` and `sw.js` (`v20-shaft`) are updated.
-- `tests/story-shaft.test.js` *(new)* has 46 checks and is in `npm test`.
+- `index.html` and `sw.js` (`v21-cap`) are updated.
+- `game/render.js` leaves your own block out when the camera is pushed
+  into it, in every mode (see the camera, below).
+- `tests/story-shaft.test.js` *(new)* has 65 checks and is in `npm test`.
 - `tests/browser-shaft.js` *(new)* is run by hand, like
   `browser-story.js`.
 
@@ -522,9 +546,9 @@ before.
 | Package item | Covered by | Result |
 |---|---|---|
 | A21/A36 a side tunnel with B still covered | sim | Hanky is in the shaft, so `shaftReached` is set. But the opening is not done: the objective stays OPEN THE OLD ENTRANCE, with the cap marked. |
-| A37 the cap removed, then a block put back | sim and browser | C06_H08 appears and the ▼ marks the block. Once it is dug out from the lip, the exit commits; not before. No stale success. |
-| A38 either order, any means | sim | The opening is made from above or from below, with exactly one commit and no repeat. A slam takes 3 of the 9 cap blocks; shots break a cap block. No DIG is required. |
-| A39 the zero-stock way back from Gary's anchor | sim, a bot with single jumps only | 0 blocks, no digging, 6 jumps at every width. Width 2 takes 3.5 s, width 3 takes 4.2 s and width 4 takes 5.0 s. In the browser, the jump out over the lip uses the real keys. |
+| A37 the cap removed, then a block put back | sim and browser | A block built back off the way out changes nothing. One built into the passage brings up C06_H08 at once, and the ▼ marks it. Once it is dug out from the lip, the exit commits; not before. No stale success. |
+| A38 either order, any means | sim and browser | The opening is made from above or from below, with exactly one commit and no repeat. One dig breaks into the cap, and so do a slam (3 of the 9 blocks) or shots; the rest gives way each time. No DIG is required. Only SLAB gives way; a brick put there stays. |
+| A39 the zero-stock way back from Gary's anchor | sim, a bot with single jumps only | 0 blocks, no digging, 6 jumps at every width. Width 2 takes 3.5 s, width 3 takes 4.2 s and width 4 takes 5.0 s. The same works with only the passage open, and not with half of it capped. In the browser, the jump out over the lip uses the real keys. |
 | A39 the camera | browser: a sweep plus screenshots | See the next table. |
 | Retry | sim and browser | The checkpoint after the opening restores the blocks, the stock and the step. Before the opening, RESTART CHECKPOINT rebuilds the arena. Events from before are dropped. |
 | Quiet | sim | No chests when the level is built. After 30 s: no wave, no enemies, no vents, no hearts. |
@@ -550,32 +574,37 @@ What the numbers and the screenshots show:
 
 - **Turned well, looking down the shaft, the camera works.** At widths 3
   and 4 it sits above Hanky and sees him and the next ledge.
-- **Turned towards a wall, the camera ends up at 0.6, inside Hanky's own
-  box, and the screen goes red.** This is not special to the shaft: it
-  happens with your back to any wall. But in the shaft most directions
-  are towards a wall.
-  - The fix would be small: don't draw your own tank when the camera is
-    closer than about a block. In a shaft, a higher pitch would also help.
-  - It is not made here, because it changes the camera in every mode.
+- **Turned towards a wall, the camera ends up at 0.6, right against
+  Hanky's own box, and the screen went red.** This is not special to the
+  shaft: it happens with your back to any wall. But in the shaft most
+  directions are towards a wall.
+  - **Fixed, in every mode, at the designer's go-ahead.** `render.js`
+    leaves out the block the camera follows when the camera is within 0.3
+    of it, and draws it again past 0.4, so it does not flicker on the
+    edge. Its shadow stays, to land by.
+  - The browser test checks the fix at every width. Turned well, Hanky is
+    drawn; turned into the wall, he is left out. At the usual camera
+    distance, he is drawn.
 - **Width 2 is cramped.** Looking level, the camera is at its minimum in
   the median direction.
 
 The recommendation is width 3 for the canonical shaft. Use width 4 if the
 playtest finds width 3 cramped.
 
-#### Gate P2: what is still open
+#### Gate P2: the verdict
 
-The gate is technically ready for its human half. It has not been passed.
-Nothing here claims the camera or the climb feels right.
+The designer played the prototype and found the camera and the climb back
+good. They also made two decisions:
 
-- **A play-through at each width.** On a desktop and on a phone, the
-  player judges the camera in the shaft and the climb back with 0 blocks.
-- **The camera fix.** Should your own tank stop being drawn when the
-  camera is inside it, in every mode? A higher pitch in shafts is a second,
-  optional part.
-- **How strict "open" is.** Is it all of the cap (as built), or any one
-  clear tank-sized column? Either way it is a one-line change to the box
-  and the predicate.
+- **The camera fix.** Your own block is left out when the camera is in
+  it, in every mode. This is built.
+- **How strict "open" is.** This was left to the code. It is the 1×2
+  passage, with the cap giving way as one, as described above. This is
+  built.
+
+So gate P2 is passed on camera and climb. The two changes made after that
+playtest are tested headless, but they have not been played yet. The next
+step in the package's order is T06, the P3 prototype.
 
 ### T06: P3 prototype, the finale
 
@@ -693,9 +722,9 @@ Nothing here claims the camera or the climb feels right.
 ## Questions for the designer
 
 Only the ones the code could not decide. All four are answered, so the
-next open item for chapter 01 is the playtest of gate P1. Gate P2 has
-three open items of its own, listed with T05 under "Gate P2: what is still
-open".
+next open item for chapter 01 is the playtest of gate P1. Gate P2's
+questions (the camera fix, how strict "open" is) are answered under T05,
+"Gate P2: the verdict".
 
 1. ~~**A cancel label.**~~ **Decided:** **BACK** stays, as the game's own
    label for cancelling a confirmation (skip practice, restart checkpoint).

@@ -24,9 +24,11 @@ WebGL — for one player offline or up to four over a websocket.
   campaign is planned, not built. See
   [`docs/story-plan.md`](docs/story-plan.md) for the audit and the plan.
 - **The shaft prototype**, gate P2 of the story plan, behind
-  `?proto=shaft`. With it, STORY becomes SHAFT TEST: open the old entrance
-  under its cap, go down the shaft into the old chamber, and climb back up
-  the ledges with no blocks in hand. `&w=2`, `&w=3` (the default) or
+  `?proto=shaft`. With it, STORY becomes SHAFT TEST: break into the old
+  cap over the entrance (one block and the rest gives way), go down the
+  shaft into the old chamber, and climb back up the ledges with no blocks
+  in hand. A block put back in the way out holds you up until it is dug
+  out. `&w=2`, `&w=3` (the default) or
   `&w=4` sets the shaft's width. At the end it shows the times, the climb
   and how close the camera had to come. It is a test rig for the
   underground chapters, not one of them.
@@ -35,7 +37,9 @@ WebGL — for one player offline or up to four over a websocket.
   tiers — each one reachable from the one below — and a few stone pillars.
   Bedrock at the bottom.
 - **A third-person camera** that orbits your block, zooms, and pulls in
-  front of anything that would come between you and it.
+  front of anything that would come between you and it. With your back to
+  a wall, pushed right into your block, it leaves your block out (the
+  shadow stays) rather than filling the screen with it.
 - **Moving like the 2D game did:** the same speed, a double jump, steering
   in the air. One jump clears a wall two blocks high and a double jump four.
   Walking into a ledge one block high steps you up onto it, Minecraft-style,
