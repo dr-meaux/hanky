@@ -1,0 +1,160 @@
+# Disobedience plan: milestone log
+
+The plan is [`docs/story/HANKY-Disobedience-Plan.md`](story/HANKY-Disobedience-Plan.md),
+an amendment to the masterbriefing: a hidden branch in chapter 01 where Hanky
+slams Gary instead of shooting him. The narrator builds a cage, then a wall,
+then takes the ground away, and finally gives up and sends a hard wave. The
+plan is worked through one milestone at a time (D00 to D11). Each one ends
+with a report in the plan's own template, here.
+
+Everything is measured in this repository, in Node and in headless Chromium.
+Nothing here has been tried by a player yet.
+
+---
+
+## D00: the baseline
+
+```text
+Milestone: D00
+Baseline commit / new commit: plan baseline 8dba0f6 (main); measured on 673d903
+  (branch claude/destructible-environment-fk2xo8 = main + T10–T12, PR #12)
+Scope completed: repository state, test status, cue check, browser suites,
+  chapter 01 by real input (desktop and phone emulation), the early slam in
+  the sim and in the browser, frame pacing, world-swap cost, the facts the
+  plan builds on
+Files changed: docs only (this log; the plan, copied into docs/story/)
+Design deviations and rationale: work continues on the existing branch, as
+  this session requires; see "Where the code differs from the plan"
+Automated tests run: see below; all pass
+Hands-on input tests: see below (headless Chromium; no real device)
+Known blockers / unverified assumptions: see "Findings for D01–D06"
+Regression status: none; nothing in the game changed
+Gate: PASS
+Next smallest step: D01, Gary's offer on screen from the start, and an
+  opening camera that puts the crosshair on Gary
+```
+
+### Environment
+
+| | |
+|---|---|
+| Branch | `claude/destructible-environment-fk2xo8`, HEAD `673d903`, clean |
+| Plan baseline | `main` at `8dba0f6`, an ancestor of HEAD |
+| Node / npm | v22.23.5 / 10.9.9 (the package asks for Node ≥ 18) |
+| Dependencies | `ws` only, from `package-lock.json`; nothing to build |
+| Browser | Playwright's Chromium, headless, SwiftShader (software WebGL) |
+| Devices | none real: desktop 1280×800, and Playwright's iPhone 13 profile with touch sent over CDP |
+
+### Automated tests
+
+| Command | At `8dba0f6` (main) | At `673d903` (branch) |
+|---|---|---|
+| `npm test` | 583 passed, 0 failed | 891 passed, 0 failed |
+| `node tools/cues.js --check` | PASS: 213 cues, 20 sequences, `game/cues.js` up to date | the same |
+| `node tests/browser-story.js` | — | 84 PASS, 0 FAIL |
+| `node tests/browser-c02.js` | — | 56 PASS, 0 FAIL |
+
+Browser suites need a running server and Playwright:
+`PORT=8099 node server/index.js`, then
+`HANKY_URL=http://localhost:8099/ node tests/browser-story.js`. They are not
+part of `npm test`. The other six suites (`browser-c03` to `browser-c06`,
+`browser-finale`, `browser-shaft`) all passed at `673d903` when it was
+committed. No test fails at the baseline, so there are no baseline failures
+to carry.
+
+### Where the code differs from the plan
+
+- **The branch is ahead of the plan's baseline.** T10–T12 (chapters 03–06)
+  are built on top of `main` and are waiting in PR #12. They don't touch
+  chapter 01's runner or session. They do change three shared files:
+  - `story.js`: chapter names, `INSTALLED`, `EXTRA`;
+  - `render.js`: `setWorld` also clears the floating words;
+  - `main.js`: the chapter wiring.
+- **This work stays on that branch.** The plan asks for a separate feature
+  branch, but this session may only push to this one. It goes into PR #12.
+  Nothing is pushed to `main` or deployed without the owner's word.
+- **Section 12 of the plan (D11) is partly out of date.** Chapters 03–06
+  exist now. Chapter 06 already checks that the way-out passage is clear
+  *now*, marks whatever blocks it, and has RESET SECTION. The shaft and
+  finale prototypes are still there behind `?proto=`.
+- **Every name and fact in section 1 of the plan checks out:**
+  - the files `story.js`, `storyplay.js`, `presenter.js`, `c02.js`,
+    `tools/cues.js`, `tests/run.js`, `HANKY-Cues.csv` and
+    `HANKY-Cue-Manifest.json`;
+  - in the sim: ROCK `dig 0, hp 0`, SLAM_DMG 30, range 2.6, no line of
+    sight;
+  - FLOOR is 3×3 at the feet; stock 30 (max 999);
+  - chapter 01 spawns from 4 fixed spots of one kind, and wins on
+    `C01.encounter.n`;
+  - `observe` checks Gary against the yard anchor;
+  - `place()` puts actors on top of the column.
+
+### Chapter 01 by real input
+
+The figures come from keys, mouse buttons and touch events in the real page.
+The probes are in the session's scratchpad, not in the repository.
+
+| What | Desktop | Phone (emulated) |
+|---|---|---|
+| First frame Hanky answers a key | 16 ms after the key, while the intro plays | — |
+| Gary's "Try it on me." first on screen, nothing skipped | **19.7 s** | the same presenter |
+| Holding fire with the opening camera | **never reaches Gary**: the crosshair is on the yard floor about 3 blocks ahead, and the shots dig it. KO only after 30 s, through the crater | no KO in 15 s of holding SHOOT |
+| Holding fire with the crosshair raised (pitch ≤ 0.15) | first hit in 2–4 s (my probe didn't turn to aim exactly), KO about 1.8 s later | — |
+| Frame pacing | 60 fps, median 16.7 ms, p95 16.7 ms (chapter 01 and 02) | 60 fps, the same |
+| Chapter 02 from TEST VERSIONS | playing 19 ms after PLAY, at DIG UP THE CHEST | — |
+| A whole-arena swap (`buildC01` + copy + `Render.setWorld`) | about 33 ms: 6 build, 0.2 copy, 26 remesh | — |
+
+Frame times are SwiftShader in a container, held to the display rate. They
+say nothing about a real phone.
+
+The opening camera looks down at 0.42 rad. That frames the yard well, but it
+puts the crosshair on the floor between Hanky and Gary. A player has to look
+up before the first shot can land, and nothing says so: the hint is "Select
+FIGHT · Hold left mouse button or F". Of everything measured, this is the
+most likely to slow down the first shot.
+
+### The early slam, in the sim and in the browser
+
+Measured through the sim's own input (`p.ps`) in Node. It was then repeated
+with W and R in the browser, and gave the same results.
+
+| Case | Result |
+|---|---|
+| One slam from 1.8–2.0 blocks | real 30. Gary is thrown about 5 blocks and survives. `slamHitGary` and `metGary` are set. The step stays SHOOT. "And there we have it. Personal space." (C01_N08) is cued and waits behind the intro if it is playing |
+| Slams until he is down | 4 slams in about 2.9 s (`SLAM_CD` 0.9). The 4th logs `ko` with kind `slam`, by Hanky. `shotKoGary` stays false, the step stays SHOOT, and "Hello again." is not cued: it follows only a *shot* knockout |
+| Back up | 2.5 s later (`DOWN_TIME`), `up` is logged, then 1.5 s of `PROTECT` |
+| Slam while he is protected | logged as a hit with real 0. No fact is set |
+| Range | hits at 2.4 blocks, centre to centre. Doesn't hit at 2.6 or more |
+| Through a wall | **hits through a ROCK wall**, and the rock stays. The plan's warning holds |
+| Holding fire, aimed straight at him | 10 hits, KO in 2.0 s, kind `shot`. The step goes on to SLAM and "Hello again" is cued |
+
+### Findings for D01–D06
+
+- **The slam is also a digging tool.** Each slam carves a sphere of radius
+  1.45, 1.6 blocks ahead, centred just above the feet. It removes every
+  breakable block in it: soil, stone, SLAB, PILLAR and built blocks. ROCK
+  and chests stay.
+  - So slamming at a cage wall breaks it (D03).
+  - Slamming at the soil beside a ROCK wall digs under it (D04).
+  - All of this is allowed. It just has to be expected.
+- **Shots break blocks too.** Hits needed: soil and dirt 2, stone 4, SLAB 4,
+  built 5. ROCK never breaks. A cage of built blocks can be shot open.
+- **Gary comes back near his home.** `respawn` uses `nearHome`: a random
+  column within ±3 of `home`, on top of that column. Inside a roofed cage
+  that is the roof; next to a floating pad it is the floor below.
+  Explicit stage anchors have to handle the respawn as well as the first
+  placement.
+- **Gary's offer waits for two whole exchanges.** The card only shows it
+  when the presenter has nothing to say, so it shows after I1 and G1 (19.7
+  s). D01 should show it next to the narrator, not after him.
+- **"Personal space." (C01_N08) is the current answer to an early slam.**
+  The branch's first warning ("Shoot, Hanky. Not hit.") has to replace it
+  there, or the two contradict each other.
+- **Making the knockback reliable needs room.** One slam throws Gary about
+  5 blocks, and he lands against whatever is behind him. A second slam
+  means walking up to him again, and that is fine.
+- **Releasing input:** `Input.unlock()` releases the pointer lock;
+  `S.makeEnemy` takes a kind and a position; `Render.setWorld` rebuilds
+  every mesh and snaps the camera (`cam.ready = false`).
+- **Offline:** `sw.js` lists every file in `ASSETS`. A new file has to be
+  added there and the `VERSION` bumped.
