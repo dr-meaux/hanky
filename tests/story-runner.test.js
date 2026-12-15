@@ -295,7 +295,7 @@ function toWave(r) {
   ok(used.length > 40 && !missing.length, 'every cue id the code uses is in the sheet (' + used.length + ' used)' + (missing.length ? ': missing ' + missing.join(', ') : ''));
   const gated = used.filter(id => Cues.cues[id] && Cues.cues[id].gate);
   ok(!gated.length, 'no cue behind a switched-off feature is used' + (gated.length ? ': ' + gated.join(', ') : ''));
-  ok(Object.keys(Story.FEATURES).filter(k => k !== 'story').every(k => Story.FEATURES[k] === false), 'every optional feature is off');
+  ok(Object.keys(Story.FEATURES).filter(k => k !== 'story' && k !== 'rebellion').every(k => Story.FEATURES[k] === false), 'every optional feature is off, but the slam branch, on at the owner\'s request');
 }
 
 /* ---- progress ---- */

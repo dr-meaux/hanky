@@ -309,7 +309,7 @@ const until = (t, f, secs) => !t.step(secs || 30, () => !f());
 /* ---- A44: every optional switch off ---- */
 {
   const t = setup(), m = mover(t);
-  ok(Object.keys(Cues.defaults).every(k => !Story.FEATURES[k]), 'the package\'s switches are all off');
+  ok(Object.keys(Cues.defaults).filter(k => k !== 'rebellion').every(k => !Story.FEATURES[k]), 'the package\'s switches are all off (chapter 01\'s slam branch aside)');
   let enemies = 0, obj = new Set();
   const watch = () => { enemies = Math.max(enemies, t.w.enemies.length); obj.add(t.r.view().obj); };
   t.step(2, watch);

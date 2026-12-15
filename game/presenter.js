@@ -200,12 +200,19 @@ Presenter.prototype = {
   },
   /* The scene is over (a retry, a skip of the whole practice, the result):
      nothing that was waiting is said after it. The essential ids that were
-     lost come back, for the session's recap. History is kept. */
-  leave() {
-    const lost = this.stop('cancelled', 'scene').slice();
-    for (const q of this.queue) { this.emit('cancelled', q.name, q.ids, 'scene'); lost.push.apply(lost, q.ids); }
+     lost come back, for the session's recap. History is kept. keep names
+     one exchange that goes on into the new scene (the line said as the
+     scene changes): it is not stopped, nor taken out of the queue. */
+  leave(keep) {
+    const going = this.active && !(keep && this.active.req.name === keep);
+    const lost = going ? this.stop('cancelled', 'scene').slice() : [];
+    const kept = [];
+    for (const q of this.queue) {
+      if (keep && q.name === keep) { kept.push(q); continue; }
+      this.emit('cancelled', q.name, q.ids, 'scene'); lost.push.apply(lost, q.ids);
+    }
     if (this.optional) this.emit('cancelled', this.optional.name, this.optional.ids, 'scene');
-    this.queue = []; this.optional = null;
+    this.queue = kept; this.optional = null;
     return lost.filter(id => !this.silent(id) && rank(this.cues[id].pri) <= 1);
   },
   /* into the background: what is optional goes, what is essential waits */

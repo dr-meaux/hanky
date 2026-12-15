@@ -652,3 +652,35 @@ still needs a person.
 
 RB_H15 ("End of preview. Back to practice.") is in the cue sheet but
 nothing says it: the gap now leads on to the clearing instead.
+
+## Playtest · the scene comes with the slam, and STORY has the branch
+
+The owner played chapter 01 on the live site and expected the second slam
+on Gary to put up a wall with a slit at once. Two things stood in the way,
+and the owner chose to change both:
+
+- **The branch was only in TEST VERSIONS.** It is now on in STORY:
+  `rebellion` defaults to true in the manifest's feature switches.
+  `?rebellion=off` turns it off; `?rebellion=on` (CHAPTER 01 REBELLION)
+  still opens chapter 01 straight away. Shooting Gary first is the
+  ordinary trial as before, since the branch closes at the shot knockout.
+- **The scene waited for the line.** A slam that moves the branch on now
+  brings the next scene SWAP_MIN (0.8 s) after it, measured at 807–821 ms
+  in the browser. The line he goes with ("Right. I can fix this.", the
+  wall's two punchlines, the gap's "Fine." and the rest) is not cut: the
+  presenter keeps that one exchange through the scene change
+  (`leave(keep)`), and the new scene's own line follows it. The runner
+  remembers it as `reb.parting` until it is said, and drops it on a shot,
+  RETURN TO PRACTICE, RESET STAGE, a skip or Hanky going down before the
+  swap. The way back to the yard after the shot still waits for
+  "Finally.".
+
+Unchanged on purpose: the first slam is the warning, and it knocks Gary
+about six blocks back (the sim's slam), so the second needs driving up to
+him again. The cage still comes before the wall.
+
+Verified: npm test 1142 passed; browser-rebellion 61, browser-wall 49,
+browser-story 90 and browser-c02 55 PASS. Two slams in plain STORY, no
+flag: the warning, then the cage 821 ms after the second slam landed,
+with "Right. I can fix this." on the card and "There. I've made it
+simpler." after it. Service worker v40-slam-swaps-now.

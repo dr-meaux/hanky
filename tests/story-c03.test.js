@@ -277,7 +277,7 @@ const lineIds = st => st.lines.slice();
 {
   const t = setup();
   const { w, r, st, pres, step } = t;
-  const off = Object.keys(Cues.defaults).every(k => Cues.defaults[k] === false) && !Story.FEATURES.mole && !Story.FEATURES.hot_spring;
+  const off = Object.keys(Cues.defaults).filter(k => k !== 'rebellion').every(k => Cues.defaults[k] === false) && !Story.FEATURES.mole && !Story.FEATURES.hot_spring;
   ok(off, 'the package\'s switches, mole and hot spring among them, are all off');
   for (const k of ['lower', 'next']) r.dispatch({ type: 'place', id: k, v: true });
   r.dispatch({ type: 'loot', chest: 'C03_CHEST', item: 'drill', held: true });

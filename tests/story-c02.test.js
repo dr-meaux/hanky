@@ -282,7 +282,8 @@ const aimAt = (h, e) => {
 
 /* ---- A44: every optional feature off ---- */
 {
-  const off = Object.keys(Cues.defaults).every(k => Cues.defaults[k] === false && Story.FEATURES[k] === false);
+  /* rebellion (chapter 01's slam branch) is on, at the owner's request; the package's own switches stay off */
+  const off = Object.keys(Cues.defaults).filter(k => k !== 'rebellion').every(k => Cues.defaults[k] === false && Story.FEATURES[k] === false);
   ok(off, 'every optional feature is off by default');
   const pres = new P.Presenter({ cues: Cues, features: Story.FEATURES, dwell: Story.dwell });
   for (const n of ['K1', 'W1', 'chest_question', 'K2', 'K3']) ok(pres.rows(n).length === Cues.sequences[n].length, n + ': nothing in it is behind a switch');

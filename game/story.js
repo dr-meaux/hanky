@@ -285,11 +285,12 @@ const REB = {
   /* said when Hanky gets out of a scene, by how (the session's watch):
      '' any way at all, 'shot' a shot of his broke the scene's own blocks */
   ESCAPE: { cage: { '': 'RB_N04', shot: 'RB_N05' }, gap: { '': 'RB_N10' } },
-  SWAP_MIN: 0.8,                         /* seconds from the slam to the new scene: at least this, */
-  SWAP_MAX: 3,                           /* and the line said, or this long, whichever is first, */
-  /* stretched to the line's own time (every row's delay and dwell, a
-     sequence included) and a beat, so a long punchline is never cut off
-     and a line that never comes still cannot keep the scene waiting */
+  SWAP_MIN: 0.8,                         /* seconds from the slam to the new scene; the line he goes with is said on over it */
+  /* The way back to the yard after the shot waits for "Finally." instead:
+     until it is said, or SWAP_MAX if that is sooner, stretched to the
+     line's own time (every row's delay and dwell, a sequence included)
+     and a beat, so a line that never comes cannot keep the scene waiting */
+  SWAP_MAX: 3,
   wait(line) {
     let t = 0;
     for (const id of (Cues.sequences && Cues.sequences[line]) || [line]) {
@@ -353,6 +354,7 @@ function Runner(opt) {
     pending: null,              /* { to, t, line, said, fired, hush }: a scene asked for, not yet standing */
     slam: false,                /* a real slam on Gary in this batch, judged once the batch is in */
     wallRoute: '',              /* under | other, once across. Changes the line only */
+    parting: '',                /* the line he goes off with; it is said on over the scene he puts up */
     swaps: 0,                   /* scenes built, resets included */
     outcome: null               /* shot | returned | advanced | won | error */
   };
@@ -403,10 +405,10 @@ Runner.prototype = {
       /* the branch: each line while its moment lasts */
       case 'RB_N01': return this.practice && !f.shotKoGary && !this.reb.disabled;
       case 'RB_N02': return this.practice && !f.shotKoGary && !this.reb.disabled;
-      case 'gap_reply': return this.reb.stage === 'gap' && !!this.reb.pending && this.reb.pending.line === name;
+      /* said as he goes, and on over the next scene, until it is done or
+         the branch is called off (shot, return, reset, Hanky down) */
+      case 'gap_reply': case 'RB_N07': case 'RB_N08': return this.reb.parting === name;
       case 'RB_N10': return this.reb.stage === 'gap' && !this.reb.pending;
-      case 'RB_N07': case 'RB_N08':
-        return this.reb.stage === 'wall' && !!this.reb.pending && this.reb.pending.line === name;
       case 'RB_N13': return this.practice;
     }
     if (/^RB_/.test(name)) {
@@ -478,7 +480,10 @@ Runner.prototype = {
         }
         /* Hanky down: a scene asked for and not yet standing is called off
            (the way back to the yard is not) */
-        if (e.who === 'hanky' && this.reb.pending && !this.reb.pending.fired && this.reb.pending.to !== 'normal') this.reb.pending = null;
+        if (e.who === 'hanky' && this.reb.pending && !this.reb.pending.fired && this.reb.pending.to !== 'normal') {
+          this.reb.pending = null;
+          this.reb.parting = '';
+        }
         if (e.who === 'hanky' && (this.step === 'WAVE_1' || this.step === 'COUNTDOWN') && !this.down) {
           this.down = true;
           this.failed = true;
@@ -502,6 +507,7 @@ Runner.prototype = {
       }
       case 'talked':                                 /* the presenter is done with an exchange */
         if (this.reb.pending && this.reb.pending.line === e.name) this.reb.pending.said = true;
+        if (this.reb.parting === e.name) this.reb.parting = '';
         return;
       case 'up':                                     /* Gary is back on his feet, for real */
         this.garyUp = true;
@@ -587,6 +593,7 @@ Runner.prototype = {
           this.facts.skipped = true;
           /* a scene asked for and not yet standing goes too */
           if (this.reb.pending) { this.reb.pending = null; this.reb.disabled = true; this.reb.outcome = 'returned'; }
+          this.reb.parting = '';
           this.idleT = 0;
           this.go('PREPARE');
           /* whatever was being said is stale now; who Gary is, said once,
@@ -678,7 +685,11 @@ Runner.prototype = {
   rebAdvance(out) {
     const R = this.reb, to = REB.NEXT[R.stage];
     const line = R.stage === 'wall' ? (R.wallRoute === 'under' ? 'RB_N07' : 'RB_N08') : REB.LEAVE[R.stage] || '';
-    R.pending = { to, t: 0, line, said: !line, fired: false, hush: true };
+    /* the scene comes SWAP_MIN after the slam, not after the line: the
+       line goes on being said over it (early), and the new scene's own
+       line follows it */
+    R.pending = { to, t: 0, line, said: !line, fired: false, hush: true, early: true };
+    R.parting = line;
     if (line) this.cue(out, line, { front: true, now: true });
   },
 
@@ -689,6 +700,7 @@ Runner.prototype = {
     R.disabled = true;
     R.outcome = how;
     R.pending = null;
+    R.parting = '';
     if (how === 'shot') this.cue(out, 'RB_N13', { front: true, now: true });
     if (!scene) { R.stage = 'done'; return; }
     /* after the shot, what is waiting is about the shot ("Hello again."):
@@ -708,6 +720,9 @@ Runner.prototype = {
     this.idleT = 0;
     this.buildSlotT = 0;
     this.garyAway = false;                         /* he stands where the scene put him */
+    const again = R.stage === stage;               /* RESET STAGE: the same scene, built again */
+    /* only the line that brought a new scene goes on over it */
+    if (!ok || again || stage === 'normal' || stage === 'normalPrep') R.parting = '';
     if ((ok && stage === 'adv') || stage === 'normalPrep') {
       const advanced = stage === 'adv';
       R.stage = advanced ? 'adv' : 'done';
@@ -728,7 +743,6 @@ Runner.prototype = {
       R.stage = 'done';
       return out;
     }
-    const again = R.stage === stage;               /* RESET STAGE: the same scene, built again */
     R.stage = stage;
     R.swaps++;
     if (!again && REB.ENTER[stage]) this.cue(out, REB.ENTER[stage], { front: true });
@@ -780,9 +794,9 @@ Runner.prototype = {
     const P = this.reb.pending;
     if (P && !P.fired) {
       P.t += dt;
-      if (P.t >= REB.SWAP_MIN && (P.said || P.t >= REB.wait(P.line))) {
+      if (P.t >= REB.SWAP_MIN && (P.early || P.said || P.t >= REB.wait(P.line))) {
         P.fired = true;
-        out.push({ do: 'stage', stage: P.to, hush: P.hush });
+        out.push({ do: 'stage', stage: P.to, hush: P.hush, keep: P.early ? P.line : '' });
       }
     }
     return out;

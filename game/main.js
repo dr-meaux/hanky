@@ -56,10 +56,13 @@ const PROTO_W = +((location.search.match(/[?&]w=(\d)/) || [])[1] || 3);
 const PROTO_FINALE = STORY_ON && !PROTO_SHAFT && typeof Finale !== 'undefined' && /[?&]proto=finale\b/.test(location.search);
 const PROTO_OPTS = { c06: /[?&]c06=live\b/.test(location.search) ? 'live' : 'reset', from: /[?&]from=c06\b/.test(location.search) ? 'c06' : 'c05' };
 const PROTO_NAME = PROTO_SHAFT ? Shaft.PROTO : PROTO_FINALE ? Finale.PROTO : null;
-/* ?rebellion=on: chapter 01 with its branch switched on, where Hanky slams
-   Gary instead of shooting him (TEST VERSIONS; docs/story/HANKY-Disobedience-Plan.md) */
+/* Chapter 01's branch, where Hanky slams Gary instead of shooting him
+   (docs/story/HANKY-Disobedience-Plan.md), is on in STORY. ?rebellion=on
+   (TEST VERSIONS) opens chapter 01 straight away, whatever is done;
+   ?rebellion=off switches the branch off, for the trial as it was. */
 const REBELLION_ON = STORY_ON && !PROTO_NAME && typeof Rebellion !== 'undefined' && /[?&]rebellion=on\b/.test(location.search);
 if (REBELLION_ON) Story.FEATURES.rebellion = true;
+if (typeof Story !== 'undefined' && (/[?&]rebellion=off\b/.test(location.search) || typeof Rebellion === 'undefined')) Story.FEATURES.rebellion = false;
 /* ?chapter=c02 to c06: STORY opens that chapter whether the ones before
    it are done or not (TEST VERSIONS) */
 const FORCE_CHAPTER = (() => {

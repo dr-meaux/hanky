@@ -114,23 +114,34 @@ function into(t, stage) {
   t.tick(1);
   t.slam();
   ok(count(t.log.seq, 'RB_N02') === 1 && t.r.reb.pending && t.r.reb.pending.to === 'cage', 'R04 the second slam: "Right. I can fix this.", the cage asked for');
-  ok(!t.log.stage.length, 'R04 not at once: the line first');
-  t.tick(0.5);
-  ok(!t.log.stage.length, 'R04 nothing before ' + REB.SWAP_MIN + ' s, said or not');
-  t.talked('RB_N02');
-  t.tick(0.4);
-  ok(t.log.stage.join() === 'cage', 'R04 the line said and ' + REB.SWAP_MIN + ' s gone: one scene, the cage');
+  ok(!t.log.stage.length, 'R04 not in the same instant: the slam lands first');
+  t.tick(REB.SWAP_MIN - 0.1);
+  ok(!t.log.stage.length, 'R04 nothing before ' + REB.SWAP_MIN + ' s');
+  t.tick(0.2);
+  ok(t.log.stage.join() === 'cage', 'R04 ' + REB.SWAP_MIN + ' s after the slam, the line still being said: one scene, the cage');
   ok(t.r.reb.stage === 'cage' && t.r.detour && t.r.reb.swaps === 1, 'R04 the cage stands');
+  const swap = t.log.fx.find(f => f.do === 'stage');
+  ok(swap.keep === 'RB_N02' && swap.hush && t.r.reb.parting === 'RB_N02' && t.r.cueOk('RB_N02'),
+     'R04 "Right. I can fix this." goes on over the cage; nothing else from before it does');
+  ok(count(t.log.seq, 'RB_N03') === 1 && t.log.fx.find(f => f.name === 'RB_N03').front && !t.log.fx.find(f => f.name === 'RB_N03').now,
+     'R04 and the cage\'s own line waits its turn behind it');
+  t.talked('RB_N02');
+  ok(!t.r.reb.parting, 'R04 once said, it is over');
   const v = t.r.view();
   ok(ids(v).indexOf('returnPractice') >= 0 && ids(v).indexOf('resetStage') >= 0 && ids(v).indexOf('skip') < 0, 'R04 in a scene: RETURN TO PRACTICE and RESET STAGE, no SKIP');
   ok(v.obj === 'RB_H16', 'R04 the narrator explicitly asks for a shot (' + v.obj + ')');
-  /* not said at all: it goes anyway, at the longest wait */
+  /* the line already over by the swap (skipped, or never shown): the same time */
   const u = mk();
-  u.slam(); u.slam();
-  u.tick(REB.SWAP_MAX - 0.1);
-  ok(!u.log.stage.length, 'R04 the line never said: still waiting at ' + (REB.SWAP_MAX - 0.1).toFixed(1) + ' s');
+  u.slam(); u.slam(); u.talked('RB_N02');
+  u.tick(REB.SWAP_MIN - 0.1);
+  ok(!u.log.stage.length, 'R04 a line said quickly does not hurry the scene');
   u.tick(0.2);
-  ok(u.log.stage.join() === 'cage', 'R04 and the scene goes at ' + REB.SWAP_MAX + ' s anyway: nothing waits for ever');
+  ok(u.log.stage.join() === 'cage' && !u.r.reb.parting, 'R04 and nothing waits for it either: the cage at ' + REB.SWAP_MIN + ' s');
+  /* RETURN TO PRACTICE straight after the swap: the line goes with the scene */
+  const v2 = mk();
+  v2.slam(); v2.slam(); v2.tick(1);
+  v2.ui('returnPractice');
+  ok(!v2.r.reb.parting && !v2.r.cueOk('RB_N02'), 'R04 RETURN TO PRACTICE calls the line off');
 }
 
 /* ---------------- R05: one attack, one count ---------------- */
@@ -225,11 +236,12 @@ for (const stage of REB.SCENES) {
   ok(!t.r.reb.pending && !t.log.seq.includes('RB_N07'), 'under the wall alone: no advance or line yet');
   t.slam(); t.slam();
   ok(t.r.reb.pending.to === 'gap' && count(t.log.seq, 'RB_N07') === 1 && t.r.cueOk('RB_N07'), 'slam after tunneling: one line, one advance');
-  t.tick(REB.SWAP_MAX + 0.1);
-  ok(t.r.reb.stage === 'wall' && t.r.cueOk('RB_N07') && REB.wait('RB_N07') > REB.SWAP_MAX + 0.5,
-     'the long punchline keeps its time: no swap at ' + REB.SWAP_MAX + ' s while it can still be on screen');
-  t.tick(REB.wait('RB_N07') - REB.SWAP_MAX);
-  ok(t.r.reb.stage === 'gap' && !t.r.cueOk('RB_N07'), 'a missing line cannot block the next scene or leak into it');
+  t.tick(REB.SWAP_MIN + 0.1);
+  ok(t.r.reb.stage === 'gap' && t.r.cueOk('RB_N07') && t.r.reb.parting === 'RB_N07',
+     'the gap ' + REB.SWAP_MIN + ' s after the slam, and the punchline is said on over it, whole');
+  ok(t.r.cueOk('RB_N09') && t.log.fx.find(f => f.name === 'RB_N09').front, 'the gap\'s own line follows it');
+  t.ui('resetStage');
+  ok(t.r.reb.stage === 'gap' && !t.r.reb.parting && !t.r.cueOk('RB_N07'), 'RESET STAGE in the gap calls the punchline off: the rebuilt scene starts quiet');
   const u = mk();
   into(u, 'wall');
   u.slam();
@@ -242,10 +254,12 @@ for (const stage of REB.SCENES) {
   const t = mk(true);
   into(t, 'gap');
   t.slam();
-  t.tick(REB.SWAP_MAX + 0.1);
-  ok(t.r.reb.stage === 'gap' && t.r.cueOk('gap_reply'), 'the departure gets enough time for both lines');
-  t.tick(REB.wait('gap_reply'));
-  ok(t.r.advanced && t.r.step === 'PREPARE' && !t.r.cueOk('gap_reply'), 'missing dialogue cannot strand the player at the gap');
+  t.tick(REB.SWAP_MIN - 0.1);
+  ok(t.r.reb.stage === 'gap' && t.r.cueOk('gap_reply'), 'the slam at the gap: "Fine." first');
+  t.tick(0.2);
+  ok(t.r.advanced && t.r.step === 'PREPARE' && t.r.cueOk('gap_reply'), 'the clearing ' + REB.SWAP_MIN + ' s after it, both lines said on over it');
+  t.talked('gap_reply');
+  ok(!t.r.cueOk('gap_reply'), 'and over once said: nothing strands the player at the gap');
 }
 
 /* ---------------- R18: the way back, from every scene ---------------- */
@@ -293,7 +307,7 @@ for (const stage of REB.SCENES) {
 
 /* ---------------- R25: switched off ---------------- */
 {
-  ok(Story.FEATURES.rebellion === false, 'R25 the switch is off unless asked for');
+  ok(Story.FEATURES.rebellion === true, 'R25 the switch is on in STORY (?rebellion=off turns it off)');
   const t = mk(false);
   t.slam();
   ok(t.log.seq.indexOf('C01_N08') >= 0, 'R25 off: a slam first is "Personal space.", as it always was');
@@ -309,8 +323,26 @@ for (const stage of REB.SCENES) {
   const used = [...new Set(src.match(/RB_[A-Z]\d+/g))];
   ok(used.every(id => Cues.cues[id]), 'R25 every RB_ cue the runner names is on the sheet: ' + used.join(' '));
   const { Presenter } = require('../game/presenter.js');
-  const p = new Presenter({ cues: Cues, features: Story.FEATURES, dwell: Story.dwell });
+  const p = new Presenter({ cues: Cues, features: Object.assign({}, Story.FEATURES, { rebellion: false }), dwell: Story.dwell });
   ok(!p.play('RB_N01') && p.out.some(e => e.type === 'rejected' && e.why === 'off'), 'R25 off: the presenter will not say them either');
+
+  /* a scene change keeps the line it came with, and only that */
+  const q = new Presenter({ cues: Cues, features: Story.FEATURES, dwell: Story.dwell });
+  q.play('C01_N08', { pri: 'P1' }); q.play('RB_N02', { front: true });
+  q.tick(0.1); q.out.length = 0;
+  q.skip();                                   /* the slam's line skips what was being said ("now") */
+  q.tick(0.5);
+  ok(q.current && q.current.id === 'RB_N02', 'the parting line is on screen');
+  q.out.length = 0;
+  q.leave('RB_N02');
+  ok(q.current && q.current.id === 'RB_N02' && !q.out.some(e => e.name === 'RB_N02'), 'leave(keep): the parting line goes on into the new scene');
+  q.play('RB_N03', { front: true });
+  q.tick(Story.dwell(Cues.cues.RB_N02.text));
+  ok(q.heard.has('RB_N02'), 'and is said whole');
+  q.tick(1);
+  ok(q.current && q.current.id === 'RB_N03', 'then the new scene\'s own line');
+  q.leave();
+  ok(!q.current, 'leave() with nothing kept still clears everything');
 }
 
 /* ---------------- the scene loader, on the real world ---------------- */

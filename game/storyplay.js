@@ -169,7 +169,7 @@ function apply(effects) {
         restore(f.prepare);
         break;
       case 'stage':                           /* the branch: a scene built in place */
-        loadStage(f.stage, f.hush !== false);
+        loadStage(f.stage, f.hush !== false, f.keep);
         break;
       case 'resetGary':
         if (gary) {
@@ -202,8 +202,8 @@ function restoreScores(h, saved) {
   Object.assign(h, saved.player);
 }
 
-function loadStage(stage, hush) {
-  if (hush) pres.leave();                   /* nothing waiting is said over the new scene */
+function loadStage(stage, hush, keep) {
+  if (hush) pres.leave(keep);               /* nothing waiting is said over the new scene, but the line it came with */
   const { st, ok } = Rebellion.load(S, world, stage, { hanky: hanky(), gary }, run.detour);
   if (st) {
     ctx.clearActions();

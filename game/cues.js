@@ -7,7 +7,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
 'use strict';
 const revision = "2.1-disobedience";
-const defaults = {"extra_reactions":false,"palm":false,"second_attack":false,"flyers":false,"mole":false,"hot_spring":false,"wall_breach":false,"rumble":false,"rebellion":false};
+const defaults = {"extra_reactions":false,"palm":false,"second_attack":false,"flyers":false,"mole":false,"hot_spring":false,"wall_breach":false,"rumble":false,"rebellion":true};
 const cues = {
   M00_H01: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"STORY"},
   M00_H02: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"THE FIRST DAY"},

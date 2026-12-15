@@ -133,9 +133,11 @@ async function replay(page) {
 
   /* ---- slam two: the cage ---- */
   ok(await slam(page), 'R again, past the cooldown');
-  ok(await until(page, () => document.getElementById('story').innerText.includes('Right. I can fix this.'), null, 2500), 'NARRATOR "Right. I can fix this."');
   const t0 = Date.now();
-  ok(await until(page, () => HANKY.story.reb.stage === 'cage', null, 4500), 'then the cage, ' + (Date.now() - t0) + ' ms after the line appeared');
+  ok(await until(page, () => document.getElementById('story').innerText.includes('Right. I can fix this.'), null, 2500), 'NARRATOR "Right. I can fix this."');
+  ok(await until(page, () => HANKY.story.reb.stage === 'cage', null, 2000) && Date.now() - t0 < 1600, 'then the cage, ' + (Date.now() - t0) + ' ms after the slam landed');
+  ok(await page.evaluate(() => document.getElementById('story').innerText.includes('Right. I can fix this.') && HANKY.story.reb.parting === 'RB_N02'),
+     'the line goes on over the cage');
   clearInterval(watch);
   ok(![...seen].some(t => t.includes('Personal space.')), 'never "Personal space." over the warning');
   ok(await until(page, () => document.getElementById('story').innerText.includes("There. I've made it simpler."), null, 2500), 'NARRATOR "There. I\'ve made it simpler."');
@@ -237,9 +239,11 @@ async function replay(page) {
   ok(await page.evaluate(() => HANKY.story.reb.stage === 'done' && HANKY.story.talk.log.filter(e => e.name === 'RB_N02' && e.type === 'start').length === 1),
      'two more slams: no way back into it this run');
 
-  /* ---- without the switch: none of it ---- */
+  /* ---- switched off (?rebellion=off): none of it ---- */
   await startStory(page, URL);
-  ok(await page.evaluate(() => Story.FEATURES.rebellion === false && !HANKY.story.reb.on), 'no ?rebellion: the switch off');
+  ok(await page.evaluate(() => Story.FEATURES.rebellion === true && HANKY.story.reb.on && HANKY.story.reb.stage === 'none'), 'plain STORY: the branch on as well');
+  await startStory(page, URL + '?rebellion=off');
+  ok(await page.evaluate(() => Story.FEATURES.rebellion === false && !HANKY.story.reb.on), '?rebellion=off: the switch off');
   /* "Personal space." is optional (P3): over who Gary is, it gives way, as it always has */
   await until(page, () => !HANKY.story.talk.playing, null, 15000);
   await slam(page);

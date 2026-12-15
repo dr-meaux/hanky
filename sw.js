@@ -1,5 +1,5 @@
 /* HANKY service worker — bump VERSION to ship a new build. */
-const VERSION = 'v39-wall-gap-clearing';
+const VERSION = 'v40-slam-swaps-now';
 const CACHE = 'hanky-' + VERSION;
 const ASSETS = [
   './',
