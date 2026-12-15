@@ -153,11 +153,11 @@ Acceptance: normal shooting solution works without damaging cage; cage is actual
 - Narrator: “I've used something a little more permanent.”
 - Swap cage for a tall ROCK barrier with a firing slit and side geometry that makes the shortest path under it. A bedrock enclosure or sufficiently broad wall is fine; use at least 6 blocks height initially and avoid an easy walk around unless that is an intentional accepted shortcut. ROCK must stop above diggable soil; do not extend it to bottom bedrock. Leave enough accessible surface on both sides to descend and emerge. Make underground clearance at least two blocks tall and comfortably wide for camera and tank. Prefer a small wall/foundation cross-section rather than a long excavation.
 - Gary starts far enough behind the barrier to avoid trivial through-wall slam. Same aiming lane as previous stage. Shoot wall -> no damage (use existing behavior); DIG soil below -> material and route. No new material named metal is needed. A creative stairs/bridge/overhead escape remains valid.
-- On escape and real slam: “I really must start making the ground out of that.” This is appropriate only after a confirmed under-wall route if cheap to distinguish (e.g. Hanky entered an authored below-wall region during this stage). For any other route, use “I hadn't allowed for that.” Do not block progress based on this classification. If digging hint needed, show `DIG UNDER THE WALL` only as optional contextual help after experimentation, not as the main objective.
+- On escape and real slam: “I really must start making the ground out of that.” This is appropriate only after a confirmed under-wall route if cheap to distinguish (e.g. Hanky entered an authored below-wall region during this stage). For any other route, use “I hadn't allowed for that.” Do not block progress based on this classification. Keep the shooting order on screen while the player experiments.
 
 Acceptance: ROCK survives shot/slam/dig; ordinary soil is removable; shooting Gary remains possible; tunnel is achievable using existing DIG and jump; no camera/respawn softlock; alternative route accepted.
 
-### D05: Floating platforms — teach construction
+### D05: Floating platforms — a clear shot
 
 - Narrator: “No walls. No ground. Nothing to interfere with the shooting.”
 - Put Hanky and Gary on two visually simple floating pads, aligned for a shot. Make pad surfaces wide enough to stand and build; use existing slab/stone voxels. Put a meaningful gap between them, above a lower recovery floor. Clear intervening terrain and nearby accidental shortcut structures, but do not prevent creativity. If “No ground” is misleading because the recovery floor is visible, use “No ground between you.”
@@ -236,9 +236,8 @@ IDs below are proposed stable IDs following the existing generator's regex; chec
 | RB_H06 | HUD | NORMAL TUTORIAL | challenge exit; P0 |
 | RB_H07 | HUD | FAILED SUCCESSFULLY | advanced victory only; P0 |
 | RB_H08 | HUD | ADVANCED TUTORIAL COMPLETE | advanced victory only; P0 |
-| RB_H09 | HUD | DIG UNDER THE WALL | delayed optional hint; P0 |
-| RB_H10 | HUD | FLOOR builds a bridge from your feet. | delayed optional hint; P0 |
-| RB_H11 | HUD | Reset this stage to get your blocks back. | insufficient inventory / failed build; P0 |
+| RB_H16 | HUD | SHOOT GARY | shooting order throughout the detour; P0 |
+| RB_H11 | HUD | RESET STAGE returns you to the starting platform. | insufficient inventory / failed build; P0 |
 | RB_H12 | HUD | SURVIVE | active challenge; P0 |
 | RB_H13 | HUD | CONTINUE SURVIVING · WAVE 2 | only validated advanced handoff; P0 |
 

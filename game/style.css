@@ -159,4 +159,15 @@ button:disabled{opacity:.4;cursor:default;}
 #stModal .row{justify-content:center;flex-wrap:wrap;}
 #stModal button{font-size:12px;padding:11px 12px;flex:1;}
 @media (pointer: coarse) { #story{top:calc(112px + env(safe-area-inset-top));} }
+/* The branch has three buttons. Keep the slit and the crosshair clear on
+   short phones, including landscape, without moving the hotbar. */
+@media (pointer: coarse) and (max-height: 700px) {
+  #story:has([data-id="resetStage"],[data-id="normalTutorial"]){top:calc(96px + env(safe-area-inset-top));padding:5px 7px;background:rgba(255,255,255,.82);}
+  #story:has([data-id="resetStage"],[data-id="normalTutorial"]) .say{font-size:12px;line-height:1.3;margin-top:3px;}
+  #story:has([data-id="resetStage"],[data-id="normalTutorial"]) .btns{gap:4px;margin-top:5px;}
+  #story:has([data-id="resetStage"],[data-id="normalTutorial"]) button{padding:6px;letter-spacing:.3px;}
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+  #story:has([data-id="resetStage"],[data-id="normalTutorial"]){left:calc(8px + env(safe-area-inset-left));width:min(310px,42vw);transform:none;}
+}
 .modes button[hidden]+button{border-left:3px solid #141416;}

@@ -17,6 +17,7 @@ const HANKY_ID = 1, GARY_ID = 2;
 let ctx = null;             /* what main.js lends: play, menu, waves (carry on in this world), slot */
 let world = null, run = null, progress = null;
 let gary = null;            /* the practice partner, while he is in the arena */
+let beforeChallenge = null;  /* scores before the optional wave, for NORMAL TUTORIAL */
 let snap = null;            /* the pre-wave checkpoint */
 let pres = null;            /* who is talking, and when: presenter.js */
 let resultShown = false, resultT = 0, saveNote = '';
@@ -41,7 +42,7 @@ function start(c) {
   /* new for every run of the chapter: its history goes with it, so a whole
      replay hears everything again and a retry does not */
   pres = new Presenter.Presenter({ cues: Cues, features: Story.FEATURES, dwell: Story.dwell });
-  snap = null; resultShown = false; resultT = 0; saveNote = '';
+  beforeChallenge = null; snap = null; resultShown = false; resultT = 0; saveNote = '';
   wasAway = false; moved = false; offensive = false; showKeys = false; drawn = ''; anchor = null; scene = ''; seen = {};
   ctx.play(world);
   /* looking down +z, with the crosshair on Gary: holding fire from the
@@ -147,7 +148,9 @@ function apply(effects) {
         try {
           snap = {
             vox: world.vox.slice(), items: world.items.map(i => Object.assign({}, i)),
-            h: { x: h.x, y: h.y, z: h.z, yaw: h.yaw, inv: h.inv }
+            scores: scores(h),
+            camera: { yaw: Render.cam.yaw, pitch: Render.cam.pitch, dist: Render.cam.dist },
+            h: { x: h.x, y: h.y, z: h.z, yaw: h.yaw, inv: h.inv, gun: h.gun, ammo: h.ammo }
           };
           ok = snap.vox.length === world.vox.length;
         } catch (e) { snap = null; }
@@ -155,14 +158,7 @@ function apply(effects) {
         break;
       }
       case 'spawn': {
-        const ids = [];
-        for (let i = 0; i < f.n && i < L.spawns.length; i++) {
-          const [x, z] = L.spawns[i];
-          const e = S.makeEnemy(world, f.kind, x, Story.groundAt(S, world, x, z), z);
-          world.enemies.push(e);
-          world.fx.push(['spawn', x, e.y, z]);
-          ids.push(e.id);
-        }
+        const ids = Story.spawnRoster(S, world, f.roster);
         apply(run.dispatch({ type: 'spawned', ids }));
         break;
       }
@@ -170,7 +166,7 @@ function apply(effects) {
         world.enemies = world.enemies.filter(e => f.ids.indexOf(e.id) < 0);
         break;
       case 'restore':
-        restore();
+        restore(f.prepare);
         break;
       case 'stage':                           /* the branch: a scene built in place */
         loadStage(f.stage, f.hush !== false);
@@ -197,18 +193,35 @@ function apply(effects) {
    everybody where the scene says, whole and still, and the camera on Gary.
    If it cannot be built, the yard is put back (or kept, if nothing was
    touched) and the runner is told, so the practice goes on. */
+function scores(h) {
+  return { world: { kills: world.kills, score: world.score }, player: { kills: h.kills, score: h.score, deaths: h.deaths } };
+}
+
+function restoreScores(h, saved) {
+  Object.assign(world, saved.world);
+  Object.assign(h, saved.player);
+}
+
 function loadStage(stage, hush) {
   if (hush) pres.leave();                   /* nothing waiting is said over the new scene */
   const { st, ok } = Rebellion.load(S, world, stage, { hanky: hanky(), gary }, run.detour);
   if (st) {
+    ctx.clearActions();
     Render.setWorld(world);                 /* one remesh, the camera snapped, not swept */
     const h = hanky();
     Render.cam.yaw = (st.hanky.yaw || 0) + Math.PI;
-    if (gary) Render.pointAt(h, st.gary.x, st.gary.y + 0.8, st.gary.z);
+    const preparation = st.stage === 'adv' || stage === 'normalPrep';
+    if (preparation) {
+      snap = null;
+      if (st.stage === 'adv') beforeChallenge = scores(h);
+      else if (beforeChallenge) restoreScores(h, beforeChallenge);
+      h.gun = ''; h.ammo = 0;
+      Render.pointAt(h, h.x, h.y + 1, h.z + 32);
+    } else if (gary) Render.pointAt(h, st.gary.x, st.gary.y + 0.8, st.gary.z);
     lookYaw = Render.cam.yaw;
     Render.burst(h.x, h.y + 0.8, h.z, [0.85, 0.85, 0.9], 16, 5, 0.16, 0.6, 2);
-    anchor = st.stage === 'normal' ? null : st.anchor;
-    scene = st.stage === 'normal' ? '' : st.stage; seen = {};
+    anchor = preparation || st.stage === 'normal' ? null : st.anchor;
+    scene = anchor ? st.stage : ''; seen = {};
     wasAway = false;
   }
   apply(run.staged(stage, ok));
@@ -226,7 +239,7 @@ function shortenIntro() {
 /* The checkpoint, put back as one piece: the ground as it was (your fort
    included), Hanky where he stood with what he had, nobody else about. A
    new epoch, so nothing from the attempt before can count in this one. */
-function restore() {
+function restore(prepare) {
   if (!snap) return;
   world.vox.set(snap.vox);
   world.bdmg.clear();
@@ -234,12 +247,14 @@ function restore() {
   world.enemies = []; world.bullets = []; world.fx.length = 0; world.log.length = 0;
   world.items = snap.items.map(i => Object.assign({}, i));
   const h = hanky();
-  h.x = snap.h.x; h.y = snap.h.y; h.z = snap.h.z; h.yaw = snap.h.yaw; h.inv = snap.h.inv;
-  h.vx = h.vy = h.vz = 0; h.hp = S.HP_MAX; h.downT = 0; h.protT = S.PROTECT; h.stun = 0; h.grab = 0;
-  h.fireCd = h.slamCd = 0; h.pf = h.ps = false; h.gun = ''; h.ammo = 0;
-  h.teleport = (h.teleport || 0) + 1;
+  Rebellion.put(S, world, h, snap.h);
+  Object.assign(h, snap.h);
+  restoreScores(h, snap.scores);
+  h.hp = S.HP_MAX; h.downT = 0; h.protT = S.PROTECT;
+  ctx.clearActions();
   Render.setWorld(world);
-  run.restored();
+  Object.assign(Render.cam, snap.camera);
+  run.restored(prepare);
   pres.leave();                             /* a new attempt: nothing from the last one is said in it */
 }
 
@@ -260,14 +275,15 @@ function result() {
     gary = addGary(spot[0], spot[1], 'GARY');
     gary.protT = Infinity;                /* not a target any more */
   }
-  Render.banner(Story.say('C01_H27'), 3.5);
+  Render.banner(Story.say(run.advanced ? 'RB_H07' : 'C01_H27'), 3.5);
   /* a second of quiet, Gary's question, the answer; without Gary there is
      no question, and so no answer either */
   pres.leave();
-  const o = Story.talk(run, { name: 'trial_result' }, pres.rows('trial_result'));
-  o.wait.C01_G07 = () => !!gary;
+  const name = run.advanced ? 'advanced_result' : 'trial_result';
+  const o = Story.talk(run, { name }, pres.rows(name));
+  o.wait[run.advanced ? 'RB_G01' : 'C01_G07'] = () => !!gary;
   o.maxWait = 0;
-  pres.play('trial_result', o);
+  pres.play(name, o);
   resultT = 0;
 }
 
@@ -291,7 +307,7 @@ function frame(dt, me, slot) {
   }
   if (run.step === 'RESULT') {
     resultT += dt;
-    if (!resultShown && (!pres.busy || resultT > 8)) showResult();
+    if (!resultShown && (!pres.busy || resultT > (run.advanced ? 16 : 8))) showResult();
   }
   draw();
   return null;              /* the story card says how many are left; the wave card would sit under it */
@@ -360,7 +376,7 @@ function showResult() {
   resultShown = true;
   const m = $('stModal');
   m.dataset.k = 'result';
-  $('stmTitle').textContent = Story.say('C01_H27'); $('stmTitle').hidden = false;
+  $('stmTitle').textContent = Story.say(run.advanced ? 'RB_H07' : 'C01_H27'); $('stmTitle').hidden = false;
   /* wave 2 is offered as what it is: this arena, the fort still standing */
   $('stmText').textContent = Story.say('C01_H29') + (saveNote ? '  ' + Story.say(saveNote) : '');
   $('stmText').hidden = false;
@@ -368,7 +384,7 @@ function showResult() {
   const next = progress.installed('C02');
   const btns = [];
   if (next) btns.push({ id: 'next', cue: 'M00_H13', primary: true });
-  btns.push({ id: 'waves', cue: 'C01_H28', primary: !next }, { id: 'menu', cue: 'M00_H14' });
+  btns.push({ id: 'waves', cue: run.advanced ? 'RB_H13' : 'C01_H28', primary: !next }, { id: 'menu', cue: 'M00_H14' });
   $('stmBtns').innerHTML = btns.map(btn).join('');
   m.hidden = false;
   Input.unlock();

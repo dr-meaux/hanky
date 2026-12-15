@@ -483,3 +483,172 @@ z53   sss
    Back to the practice."
 6. RESET STAGE rebuilds the cage with you in it. RETURN TO PRACTICE takes
    you back to the yard.
+
+---
+
+## D04 · The wall
+
+This patch starts at `de7ccad8f533d025f274fedb56820991506a69f6` on PR #13.
+It keeps `rebellion` off by default. To try it, select **TEST VERSIONS →
+CHAPTER 01 REBELLION**, then **STORY → PLAY**, or open `?rebellion=on`.
+
+### What changed
+
+Slamming Gary after leaving the cage brings up the wall. Shooting Gary
+through either slit still ends the detour. Crossing the wall alone gives
+no credit. The next real slam on Gary triggers the narrator's reaction.
+A crossing below the rock earns the line about the ground. Any other
+route, including stairs and a double jump, earns the other line.
+
+The browser session declares the wall as the last playable stage. After
+the reaction the yard returns with “End of preview. Back to practice.”
+The player keeps skills they demonstrated. No chapter unlock or shot
+knockout is awarded. A real build failure still gets the original recovery
+message. When the gap is playable, move `Rebellion.LAST_STAGE` to it.
+
+| Part | Geometry in blocks, inclusive |
+| --- | --- |
+| Rock enclosure | x 55–73, z 35–45, y 37–42. One block thick, open top, 331 rock blocks |
+| Slit | x 62–66, z 45, y 38. Same camera and Gary's slab as the cage |
+| Trench | x 62–66, z 43–48. Feet at y 35, two blocks below the yard |
+| Dirt ridge | z 45, y 35. DIG one column for a two-high passage, more for extra width |
+| Exit | Jump from the far cut onto the yard at z 49. Gary stands at (64.5, 38, 52.5) |
+
+The two shallow cuts expose the dirt, keeping the excavation short on
+touchscreens. The objective stays KNOCK OUT GARY. A selected build piece
+shows how to dig. After 15 seconds without progress on the near side,
+the card suggests digging under the wall. The wall uses existing ROCK.
+Shared collision, digging, construction and combat rules are unchanged.
+
+The stage resets release held and queued actions. The cage reaction now
+checks the actual shell coordinates, excluding the slit and interior.
+Short touchscreens get a compact story panel clear of the crosshair.
+The new lines use the same P1 timing as D03 to avoid the presenter's
+optional cooldown. The game still advances if the dialogue is skipped.
+
+### Play it
+
+1. Walk close to Gary and slam him. Follow him and slam again.
+2. Walk to the slit, slam the bottom of the cage, go through and slam Gary.
+3. At the wall, hold fire from the starting view to take the ordinary exit.
+   Alternatively, walk into the trench, pick BLOCK and look down at the
+   dirt ahead. Hold DIG, then move through and jump up the far side.
+4. Switch to FIGHT and slam Gary. Look for the ground line and the return
+   to practice. Try RESET STAGE partway through and verify the dirt and
+   stock come back. RETURN TO PRACTICE remains available throughout.
+
+### Verification
+
+The source changes are in `game/rebellion.js`, `game/story.js`,
+`game/storyplay.js`, `game/main.js`, `game/style.css`, the cue CSV and
+manifest, generated `game/cues.js` and the cache version in `sw.js`.
+Tests cover the runner, simulation, shooting route, complete input-only
+tunnel route and the ordinary story.
+
+- Node 24.24.0, `npm ci`, `node tools/cues.js --check` and `npm test`.
+  The draft passed 1,062 checks. The patch passes 1,099, including 227
+  cues validated together.
+- With `npm start` and Playwright, run `node tests/browser-wall.js`
+  and `node tests/browser-rebellion.js`. The wall suite drives from the
+  menu by keys, mouse or emulated touches without repositioning actors.
+  It also reloads the desktop game offline. The older rebellion suite
+  positions actors for some checks.
+- In `tests/browser-story.js`, the skip assertion now waits up to one
+  second for the exact recap text. On both the draft and the patch
+  PREPARE is committed on Enter and the recap appears on the next frame.
+- Headless Chromium 158 with SwiftShader passed 345 checks across six
+  browser suites. The counts were 59 for rebellion, 23 for wall, 87 for
+  story, 55 for chapter 02, 45 for shaft and 76 for finale. The touch
+  tests used an emulated iPhone 13 and checked the panel at 320×568 and
+  844×390. The simulation also cleared the wall with stairs and a double
+  jump. A physical phone and first-time players remain untested.
+
+D04 passes the automated checks. Before D05, watch new players try the
+wall without directions. If they keep digging the rock or miss the exit
+jump, adjust the trench and the hint first. Keep the branch opt-in
+through the remaining playtests.
+
+## D05 · The gap
+
+The next slam after the wall takes Hanky and Gary to level platforms. Gary
+is in the crosshair at entry. Shooting him ends the detour. Crossing the
+gap lets the player hear the narrator give up by landing a real slam.
+The preview then returns to practice with the player's earned progress.
+D06, the advanced encounter, is still ahead.
+
+Both pads span x = 60–68. Their walking surfaces are at y = 54. The home
+pad covers z = 36–43, Gary's covers z = 59–66, and rows 44–58 are open.
+At full speed, sweeping the second jump one simulation tick at a time
+gave a maximum reach of 11.1 blocks beyond the home edge, including the
+tank's body. A continuous three-wide bridge spends 45 of 63 blocks.
+A player who falls can explore the lower yard or reset the stage and stock.
+
+The runner and sim tests exercise both exits, the fall and reset, and
+the real FLOOR placements. The browser-wall suite drives through the
+cage, wall and gap using desktop controls and emulated phone touches.
+The standalone review file also supports starting directly at the gap.
+
+In the revised playtest, the card says SHOOT GARY throughout the detour.
+Waiting and selecting a tool leave that order in place. The wall and gap
+reactions follow what the player actually did. Recovery text describes
+where RESET STAGE takes Hanky.
+
+## D06 · The clearing
+
+The gap now leads to the C01 clearing. Hanky starts with full health,
+45 blocks and the default gun. READY checkpoints the preparation. Five
+Walkers, two Hoppers, one Flyer and one Brute approach from the far side.
+The card counts enemies from the registered roster. NORMAL TUTORIAL
+returns to ordinary preparation with 30 blocks and records skipped
+practice. A retry restores the checkpoint, including the player's fort,
+loadout and pre-attempt scores.
+
+The advanced result uses the existing chapter completion and unlock path.
+CONTINUE SURVIVING carries the arena into wave 2. A keyboard/mouse browser
+test reached a natural knockout, retried, defeated all nine enemies and
+verified the single 250-point clear bonus. The input-only wall test also
+enters the challenge from the gap on desktop and emulated phone controls.
+These checks establish reachability. Difficulty for first-time human
+players still needs a playtest.
+
+## Checkpoint playtest · Rework defences
+
+Both chapter 01 encounters now offer REWORK DEFENCES after a knockout.
+It restores the fort, inventory and score from the most recent READY and
+leaves the player in untimed preparation. READY saves the revised setup.
+RETRY still goes straight to the countdown. Both paths restore the camera
+direction and zoom from the checkpoint.
+
+## Integration · the handoff patch on top of D03
+
+The D04–D06, rework and terrain-meshing work above arrived as one patch
+made against main at D02 (57d0e02), with the D03 cage already inside it.
+It applied there without conflicts and its tree holds every line of the
+D03 commit, so its difference from D03 went onto this branch whole.
+
+One change on top: the wall's punchline was cut off. A scene swap waits
+for the narrator's line, or for SWAP_MAX (3 s) if the line never comes.
+"I really must start making the ground out of that." needs 3.8 s with its
+delay, so the gap arrived over its last words. The patch had raised the
+cap for the gap's two-line reply only (GAP_REPLY_MAX, 8 s). REB.wait(line)
+now gives every swap the line's own time (each row's delay and dwell, a
+sequence included) plus half a second, and never less than SWAP_MAX: 3 s
+for the short lines, 4.3 s for RB_N07, 6.2 s for the gap reply. A line
+that is dropped still cannot hold the scene. The service worker is
+v39-wall-gap-clearing.
+
+Verified here: npm test 1131 passed; the cue check (245 cues, 22
+sequences); the mesh comparison against the D02 mesher, byte-identical
+for the patch's 1,152 chunk builds and for 1,920 more over five random
+worlds from 2% to 98% full (median sweep 134.6 ms before, 62.6 ms after on
+this machine); browser-wall 49, browser-rebellion 59, browser-story 91 and
+browser-c02 56 PASS. A browser run through the wall and the gap into the
+clearing then took a knockout in the advanced wave (RETRY ADVANCED
+TUTORIAL, REWORK DEFENCES, NORMAL TUTORIAL, MAIN MENU), reworked, cleared
+all nine, heard the whole closing exchange under FAILED SUCCESSFULLY and
+carried on into wave 2. That knockout and the nine kills were dealt by
+the test, not won by play; how hard the clearing is for a new player
+still needs a person.
+
+RB_H15 ("End of preview. Back to practice.") is in the cue sheet but
+nothing says it: the gap now leads on to the clearing instead.

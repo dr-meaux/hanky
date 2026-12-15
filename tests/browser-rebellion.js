@@ -1,11 +1,11 @@
-/* D02–D03 in a real browser: chapter 01's branch with ?rebellion=on,
+/* D02–D04 in a real browser: chapter 01's branch with ?rebellion=on,
    played with real keys and, on a phone, real touches. The warning on the
    first slam; the cage on the second, built in place with the camera on
    Gary through its slit. Holding fire from there knocks him out
    ("Finally.", back to the yard). Out of the cage by a slam ("That wasn't
    the idea.") or by shooting it ("That was not the part you were supposed
-   to shoot."); a slam on Gary from outside asks for the wall, which is not
-   built yet (D04), so the yard comes back and the card says so. RESET
+   to shoot."); a slam on Gary from outside brings up the wall.
+   Fire through it here. browser-wall.js plays the tunnel route. RESET
    STAGE, RETURN TO PRACTICE, the phone. Last, without the switch: none of
    it. The test moves Hanky next to Gary for the slams on him; everything
    else is keys and touches.
@@ -153,7 +153,7 @@ async function replay(page) {
      'and the camera sees him: from where it is, the slit is open to his head');
   let b = await btns(page);
   ok(b.includes('returnPractice') && b.includes('resetStage') && !b.includes('skip'), 'RETURN TO PRACTICE and RESET STAGE on the card; no SKIP');
-  ok((await card(page)).includes('KNOCK OUT GARY'), 'the goal is still KNOCK OUT GARY');
+  ok((await card(page)).includes('SHOOT GARY'), 'the detour explicitly asks for the shot');
   await page.screenshot({ path: OUT + 'rb-cage.png' });
 
   /* ---- the easy way: hold F, the mouse untouched ---- */
@@ -182,10 +182,33 @@ async function replay(page) {
   ok(await until(page, () => document.getElementById('story').innerText.includes("That wasn't the idea."), null, 3000), 'NARRATOR "That wasn\'t the idea."');
   ok(await page.evaluate(() => HANKY.story.reb.stage === 'cage'), 'getting out moves nothing on');
   ok(await slam(page), 'R on Gary, on his slab');
-  ok(await until(page, () => document.getElementById('story').innerText.includes('That scene could not be built. Back to the practice.'), null, 4500),
-     'the wall is asked for; not built yet (D04): "That scene could not be built. Back to the practice."');
-  at = await page.evaluate(() => ({ r: HANKY.story.reb, step: HANKY.story.step, h: HANKY.world.players[0], g: HANKY.world.players[1] }));
-  ok(at.r.outcome === 'error' && !at.r.detour && at.step === 'SHOOT' && at.h.x === 64.5 && at.h.z === 41.5 && at.g.y === 37, 'the yard, everybody on their marks: never left in a broken cage');
+  ok(await until(page, () => HANKY.story.reb.stage === 'wall' && document.getElementById('story').innerText.includes("I've used something a little more permanent."), null, 5000),
+     'D04 the narrator puts up the wall');
+  const cost = await page.evaluate(() => window.__swaps[window.__swaps.length - 1]);
+  ok(cost && cost.load + cost.mesh < 150, 'wall swap: ' + cost.load.toFixed(1) + ' ms to build, ' + cost.mesh.toFixed(1) + ' ms to mesh');
+  ok(await page.evaluate(() => {
+    const w = HANKY.world, h = w.players[0], g = w.players[1], a = HANKY.Render.aim();
+    const t = Sim.segBox(a.ox, a.oy, a.oz, a.dx, a.dy, a.dz, 40, g, 0);
+    return h.z === 41.5 && g.y === 38 && Sim.voxAt(w, 64, 37, 45) === 5 && t > 0 &&
+      !Sim.raycast(w, a.ox, a.oy, a.oz, a.dx, a.dy, a.dz, t);
+  }), 'the new view still lines up with Gary through the rock');
+  await page.screenshot({ path: OUT + 'rb-wall.png' });
+  /* Reset while a hand is still down. The next frame must not deliver
+     another shot from the previous scene. */
+  await page.keyboard.down('f');
+  ok(await until(page, () => HANKY.world.players[1].hp < 100, null, 2500), 'D04 holding F has hit Gary');
+  await page.click('#story button[data-id="resetStage"]');
+  await until(page, () => HANKY.story.epoch === 4, null, 2000);
+  await sleep(650);
+  ok(await page.evaluate(() => HANKY.story.epoch === 4 && HANKY.world.players[1].hp === 100 &&
+    !HANKY.world.players[0].in.fire && !HANKY.world.bullets.length), 'RESET STAGE clears held and queued actions');
+  await page.keyboard.up('f');
+  await page.keyboard.down('f');
+  ok(await until(page, () => HANKY.story.facts.shotKoGary, null, 7000), 'D04 hold F without aiming: Gary knocked out');
+  await page.keyboard.up('f');
+  ok(await until(page, () => HANKY.story.reb.stage === 'done' && HANKY.story.reb.outcome === 'shot', null, 5500), 'D04 shot route ends in practice');
+  ok(await page.evaluate(() => HANKY.story.step === 'TERRAIN' && !HANKY.story.facts.digCollected &&
+    !Sim.voxAt(HANKY.world, 64, 37, 45) && Sim.voxAt(HANKY.world, 64, 36, 44) === 1), 'the wall and trench are gone, no free dig');
   ok(await page.evaluate(CAGE) === 0 && (await btns(page)).includes('skip'), 'no cage, SKIP PRACTICE back');
 
   /* ---- out by shooting it, RESET STAGE, RETURN TO PRACTICE ---- */

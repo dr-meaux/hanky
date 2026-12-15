@@ -230,7 +230,30 @@ const cues = {
   RB_H14: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"That scene could not be built. Back to the practice.","gate":"rebellion"},
   RB_N03: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":350,"text":"There. I've made it simpler.","gate":"rebellion"},
   RB_N04: {"who":"NARRATOR","kind":"VOICE","pri":"P3","delay":300,"text":"That wasn't the idea.","gate":"rebellion"},
-  RB_N05: {"who":"NARRATOR","kind":"VOICE","pri":"P3","delay":300,"text":"That was not the part you were supposed to shoot.","gate":"rebellion"}
+  RB_N05: {"who":"NARRATOR","kind":"VOICE","pri":"P3","delay":300,"text":"That was not the part you were supposed to shoot.","gate":"rebellion"},
+  RB_N06: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":350,"text":"I've used something a little more permanent.","gate":"rebellion"},
+  RB_N07: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":250,"text":"I really must start making the ground out of that.","gate":"rebellion"},
+  RB_N08: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":250,"text":"I hadn't allowed for that.","gate":"rebellion"},
+  RB_H15: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"End of preview. Back to practice.","gate":"rebellion"},
+  RB_N09: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":250,"text":"No walls. No ground between you. Nothing to interfere with the shooting.","gate":"rebellion"},
+  RB_N10: {"who":"NARRATOR","kind":"VOICE","pri":"P3","delay":0,"text":"No.","gate":"rebellion"},
+  RB_N11: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":0,"text":"Fine.","gate":"rebellion"},
+  RB_N12: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":850,"text":"You can do the rest of the tutorial yourself.","gate":"rebellion"},
+  RB_H11: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"RESET STAGE returns you to the starting platform.","gate":"rebellion"},
+  RB_H16: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"SHOOT GARY","gate":"rebellion"},
+  RB_H01: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"ADVANCED TUTORIAL","gate":"rebellion"},
+  RB_H02: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"Apparently, you know what you're doing.","gate":"rebellion"},
+  RB_H05: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"RETRY ADVANCED TUTORIAL","gate":"rebellion"},
+  RB_H06: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"NORMAL TUTORIAL","gate":"rebellion"},
+  RB_H07: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"FAILED SUCCESSFULLY","gate":"rebellion"},
+  RB_H12: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"SURVIVE","gate":"rebellion"},
+  RB_H13: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"CONTINUE SURVIVING · WAVE 2","gate":"rebellion"},
+  RB_N14: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":0,"text":"I'm sure you'll work it out.","gate":"rebellion"},
+  RB_N21: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":0,"text":"Right.","gate":"rebellion"},
+  RB_N22: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":0,"text":"Today, Hanky learned absolutely nothing that he was supposed to.","gate":"rebellion"},
+  RB_N23: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":0,"text":"He appears to have learned everything else.","gate":"rebellion"},
+  RB_G01: {"who":"GARY","kind":"TEXT_VO_OPTIONAL","pri":"P1","delay":0,"text":"Can I have a go?","gate":"rebellion"},
+  M01_H19: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"REWORK DEFENCES"}
 };
 const sequences = {
   "I1": ["C01_N01","C01_N02","C01_N03","C01_N04","C01_N05"],
@@ -252,7 +275,9 @@ const sequences = {
   "reunion": ["C05_S01","C05_G01","C05_S02","C05_G02","C05_G03","C05_D03","C05_G04"],
   "E1": ["C06_T01","C06_G02","C06_G03","C06_D02","C06_S03"],
   "E2": ["C06_D03","C06_G04","C06_D04","C06_D05"],
-  "palm": ["C06_G05","C06_D06","C06_G06","C06_D07","C06_S04"]
+  "palm": ["C06_G05","C06_D06","C06_G06","C06_D07","C06_S04"],
+  "gap_reply": ["RB_N11","RB_N12"],
+  "advanced_result": ["RB_N21","RB_N22","RB_N23","RB_G01"]
 };
 return { revision, defaults, cues, sequences };
 });

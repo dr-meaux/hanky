@@ -120,12 +120,7 @@ const aimAt = (h, t) => {
   r.dispatch({ type: 'checkpoint', ok: true });
   r.dispatch({ type: 'ui', cmd: 'now' });
   const sp = r.tick(0.016).find(f => f.do === 'spawn');
-  const ids = [];
-  for (let i = 0; i < sp.n; i++) {
-    const [x, z] = L.spawns[i];
-    const e = S.makeEnemy(w, sp.kind, x, Story.groundAt(S, w, x, z), z);
-    w.enemies.push(e); ids.push(e.id);
-  }
+  const ids = Story.spawnRoster(S, w, sp.roster);
   r.dispatch({ type: 'spawned', ids });
   ok(r.step === 'WAVE_1' && r.enc.roster.length === 4, 'four walkers, registered');
   const d0 = Math.min(...w.enemies.map(e => Math.hypot(e.x - h.x, e.z - h.z)));
@@ -146,13 +141,8 @@ const aimAt = (h, t) => {
   ok(S.voxAt(w, 63, 40, 68) === fort && fort === S.BRICK, 'the fort built before READY is still there');
   ok(r.step === 'COUNTDOWN' && r.epoch === 2, 'countdown again, new epoch');
   r.dispatch({ type: 'ui', cmd: 'now' });
-  r.tick(0.016);
-  const ids2 = [];
-  for (let i = 0; i < 4; i++) {
-    const [x, z] = L.spawns[i];
-    const e = S.makeEnemy(w, 'walker', x, 40, z);
-    w.enemies.push(e); ids2.push(e.id);
-  }
+  const again = r.tick(0.016).find(f => f.do === 'spawn');
+  const ids2 = Story.spawnRoster(S, w, again.roster);
   r.dispatch({ type: 'spawned', ids: ids2 });
   /* Hanky beats them for real: the sim's own kill */
   step(1 / 60, () => { for (const e of w.enemies) S.hurtEnemy(w, e, 999, H, e.x, e.y, e.z); });

@@ -130,7 +130,7 @@ function toWave(r) {
   ok(r.view().objArgs.seconds === 7, 'and it counts down');
   r.dispatch({ type: 'ui', cmd: 'now' });
   fx = r.tick(0.016);
-  ok(count(fx, 'spawn') === 1 && fx[0].n === 4 && fx[0].kind === 'walker', 'START NOW: exactly four walkers asked for');
+  ok(count(fx, 'spawn') === 1 && fx[0].roster.length === 4 && fx[0].roster.every(e => e.kind === 'walker'), 'START NOW: exactly four walkers asked for');
   r.dispatch({ type: 'ui', cmd: 'now' });
   ok(count(r.tick(0.016), 'spawn') === 0, 'START NOW again, and more time: no second spawn');
 }
@@ -196,6 +196,26 @@ function toWave(r) {
   const stale = r.stale;
   r.batch([{ type: 'resolved', id: 14, epoch: ep }, { type: 'ko', who: 'hanky', epoch: ep }]);
   ok(r.stale === stale + 2 && !r.failed, 'events from the old attempt are dropped');
+}
+
+/* Rework restores the pre-fight checkpoint and lets READY replace it. */
+{
+  const r = new Story.Runner();
+  toWave(r);
+  ok(!has(r.dispatch({ type: 'ui', cmd: 'rework' }), 'restore'), 'no rework during a live wave');
+  r.dispatch({ type: 'ko', who: 'hanky' });
+  const action = r.dispatch({ type: 'ui', cmd: 'rework' });
+  ok(action.some(f => f.do === 'restore' && f.prepare), 'rework asks for the pre-fight fort');
+  r.restored(true);
+  r.tick(30);
+  ok(r.step === 'PREPARE' && !r.facts.readyPressed && !r.facts.checkpoint && !r.facts.chapterComplete &&
+    r.enc.state === 'IDLE', 'preparation is untimed and clears the failed attempt');
+  r.dispatch({ type: 'build', ok: true });
+  const built = r.facts.built;
+  ok(has(r.dispatch({ type: 'ui', cmd: 'ready' }), 'checkpoint'), 'READY saves the revised fort');
+  r.dispatch({ type: 'checkpoint', ok: true });
+  r.restored();
+  ok(r.step === 'COUNTDOWN' && r.facts.built === built, 'quick retry uses the new checkpoint');
 }
 
 /* ---- restart checkpoint on purpose ---- */

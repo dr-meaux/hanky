@@ -49,7 +49,9 @@ function into(t, stage) {
   t.slam(); t.slam(); t.talked('RB_N02'); t.tick(1);
   for (const s of REB.SCENES) {
     if (t.r.reb.stage === stage) break;
-    t.slam(); t.tick(1);
+    t.slam();
+    if (t.r.reb.pending.line) t.talked(t.r.reb.pending.line);
+    t.tick(1);
   }
   return t.r.reb.stage === stage;
 }
@@ -121,7 +123,7 @@ function into(t, stage) {
   ok(t.r.reb.stage === 'cage' && t.r.detour && t.r.reb.swaps === 1, 'R04 the cage stands');
   const v = t.r.view();
   ok(ids(v).indexOf('returnPractice') >= 0 && ids(v).indexOf('resetStage') >= 0 && ids(v).indexOf('skip') < 0, 'R04 in a scene: RETURN TO PRACTICE and RESET STAGE, no SKIP');
-  ok(v.obj === 'C01_H04' || v.obj === 'C01_H01', 'R04 the goal is still the ordinary one (' + v.obj + ')');
+  ok(v.obj === 'RB_H16', 'R04 the narrator explicitly asks for a shot (' + v.obj + ')');
   /* not said at all: it goes anyway, at the longest wait */
   const u = mk();
   u.slam(); u.slam();
@@ -215,6 +217,37 @@ for (const stage of REB.SCENES) {
   ok(t.log.stage[t.log.stage.length - 1] === 'normal' && !t.r.detour, 'R08 ' + stage + ': slams after it: nothing');
 }
 
+/* R09: the route changes the punchline. Any real slam asks for the gap. */
+{
+  const t = mk();
+  into(t, 'wall');
+  t.ev('escaped', { how: 'under' });
+  ok(!t.r.reb.pending && !t.log.seq.includes('RB_N07'), 'under the wall alone: no advance or line yet');
+  t.slam(); t.slam();
+  ok(t.r.reb.pending.to === 'gap' && count(t.log.seq, 'RB_N07') === 1 && t.r.cueOk('RB_N07'), 'slam after tunneling: one line, one advance');
+  t.tick(REB.SWAP_MAX + 0.1);
+  ok(t.r.reb.stage === 'wall' && t.r.cueOk('RB_N07') && REB.wait('RB_N07') > REB.SWAP_MAX + 0.5,
+     'the long punchline keeps its time: no swap at ' + REB.SWAP_MAX + ' s while it can still be on screen');
+  t.tick(REB.wait('RB_N07') - REB.SWAP_MAX);
+  ok(t.r.reb.stage === 'gap' && !t.r.cueOk('RB_N07'), 'a missing line cannot block the next scene or leak into it');
+  const u = mk();
+  into(u, 'wall');
+  u.slam();
+  ok(u.log.seq.includes('RB_N08') && !u.log.seq.includes('RB_N07') && u.r.reb.pending.to === 'gap', 'R09 even without crossing evidence the slam moves on');
+  u.shotKo(); u.talked('RB_N13'); u.tick(1);
+  ok(u.r.reb.outcome === 'shot' && !u.r.cueOk('RB_N08') && u.log.stage.join() === 'cage,wall,normal', 'R06 a shot KO before the swap takes priority over the escape');
+}
+
+{
+  const t = mk(true);
+  into(t, 'gap');
+  t.slam();
+  t.tick(REB.SWAP_MAX + 0.1);
+  ok(t.r.reb.stage === 'gap' && t.r.cueOk('gap_reply'), 'the departure gets enough time for both lines');
+  t.tick(REB.wait('gap_reply'));
+  ok(t.r.advanced && t.r.step === 'PREPARE' && !t.r.cueOk('gap_reply'), 'missing dialogue cannot strand the player at the gap');
+}
+
 /* ---------------- R18: the way back, from every scene ---------------- */
 for (const stage of REB.SCENES) {
   const t = mk();
@@ -298,6 +331,7 @@ function world() {
   S.damageBlock(w, 60, 36, 45, 1);
   w.bullets.push({ id: 99 }); w.fx.push(['x']); w.log.push(['hit', G, H, 'slam', 30]);
   h.x += 5; h.vx = 3; h.inv = 2; h.hp = 40; h.stun = 0.5; h.ps = true; h.slamCd = 0.5;
+  h.pj = h.prevJump = h.in.jump = h.in.fire = true; h.in.mz = 1;
   g.x -= 6; g.hp = 10;
   const r = Rebellion.load(S, w, 'normal', { hanky: h, gary: g }, true);
   ok(r.ok && r.st.stage === 'normal', 'the yard, put back');
@@ -305,6 +339,7 @@ function world() {
   ok(w.bdmg.size === 0 && !w.bullets.length && !w.fx.length && !w.log.length && !w.enemies.length && !w.items.length, 'nothing loose left: no shots, no bits, no damage, no story log');
   ok(h.x === L.hanky.x && h.z === L.hanky.z && h.y === 37 && h.vx === 0 && h.inv === L.stock && h.hp === S.HP_MAX, 'Hanky where he started, still, whole, ' + L.stock + ' blocks');
   ok(!h.stun && !h.ps && !h.slamCd, 'nothing carried over: no stun, no slam held, no wait');
+  ok(!h.pj && !h.prevJump && !h.in.jump && !h.in.fire && !h.in.mz, 'no held movement, queued jump or fire on the new stage');
   ok(g.x === L.gary.x && g.z === L.gary.z && g.hp === S.HP_MAX && g.protT === 0, 'Gary where he started, whole, ready to be shot');
   ok(w.dirty.every(d => d === 1), 'every chunk to be meshed again');
   /* a scene that is not known: nothing touched */
@@ -378,6 +413,11 @@ function play() {
     T.slamGary(); T.step(1.4);
     return r.reb.stage === 'cage';
   };
+  T.wall = () => {
+    T.cage();
+    T.slamGary(); T.step(1.2);
+    return r.reb.stage === 'wall';
+  };
   return T;
 }
 const C = Rebellion.CAGE;
@@ -395,7 +435,7 @@ const inCage = (x, z) => x > C.inside.x0 && x < C.inside.x1 && z > C.inside.z0 &
   T.step(1.2);
   ok(T.stages.join() === 'cage' && r.reb.stage === 'cage' && r.detour, 'the swap, once: the cage stands');
   ok(T.said.indexOf('RB_N03') >= 0, 'NARRATOR "There. I\'ve made it simpler."');
-  ok(r.view().obj === 'C01_H04' && r.step === 'SHOOT', 'the goal is still KNOCK OUT GARY');
+  ok(r.view().obj === 'RB_H16' && r.step === 'SHOOT', 'the cage asks for a shot');
   /* R14: where everybody is, in clear air */
   ok(h.x === L.hanky.x && h.y === 37 && h.z === L.hanky.z && inCage(h.x, h.z) && !S.bodySolid(w, h), 'R14 Hanky on his mark, inside the cage, in clear air');
   ok(g.x === L.gary.x && g.y === 38 && g.z === L.gary.z && !S.bodySolid(w, g) && S.solidAt(w, 64, 37, 52), 'R14 Gary on his slab, one up, in clear air, standing on it');
@@ -481,9 +521,8 @@ const inCage = (x, z) => x > C.inside.x0 && x < C.inside.x1 && z > C.inside.z0 &
   T.slamGary(); T.step(0.2);
   ok(r.reb.pending && r.reb.pending.to === 'wall', 'out, he slams Gary on his slab: the wall is asked for');
   T.step(1.5);
-  /* there is no wall yet (D04): back to the yard, and the card says so */
-  ok(T.stages.join() === 'cage,wall' && r.reb.stage === 'done' && r.reb.outcome === 'error' && r.view().hint === 'RB_H14', 'no wall yet (D04): "That scene could not be built." and the branch is over');
-  ok(Buffer.compare(Buffer.from(w.vox), Buffer.from(Story.c01Vox(S))) === 0 && h.x === L.hanky.x && g.x === L.gary.x && g.y === 37, 'the yard, whole, everybody on their marks: never left in a broken cage');
+  ok(T.stages.join() === 'cage,wall' && r.reb.stage === 'wall' && count(T.said, 'RB_N06') === 1, 'the wall takes the place of the cage, one line on entry');
+  ok(!S.voxAt(w, 60, 38, 41) && h.x === L.hanky.x && h.z === L.hanky.z && g.x === L.gary.x && g.y === 38, 'no cage left, both tanks back on their marks');
   ok(!r.facts.shotKoGary && r.step === 'SHOOT', 'KNOCK OUT GARY, still to do');
 }
 
@@ -539,4 +578,195 @@ const inCage = (x, z) => x > C.inside.x0 && x < C.inside.x1 && z > C.inside.z0 &
   ok(g.downT > 0, '(Gary knocked out, not by Hanky)');
   T.step(S.DOWN_TIME + 0.3);
   ok(!(g.downT > 0) && g.x === L.gary.x && g.y === 38 && g.z === L.gary.z && r.reb.stage === 'cage', 'R14 back on his feet exactly on his slab');
+}
+
+/* A block Hanky put in the cage, or in its slit, isn't the cage. */
+{
+  const { w, h } = world(), mem = {};
+  w.fx.push(['break', 64, 37, 43, 8], ['break', 64, 38, 45, 8]);
+  Rebellion.watch('cage', w, h, mem);
+  h.z = 46;
+  ok(Rebellion.watch('cage', w, h, mem).how === '', 'breaking a build inside the cage or in the slit does not earn the shot reaction');
+}
+
+/* ---- D04: the wall, the way through and the way over ---- */
+{
+  const { w, h } = world(), mem = {};
+  const at = (z, y) => { h.z = z; h.y = y; return Rebellion.watch('wall', w, h, mem); };
+  ok(!at(45.5, 35) && !at(44, 35) && !at(45.5, 43) && at(46.5, 43).how === '',
+     'backing out of a tunnel and going over the top earns the alternate line');
+  ok(!at(45.5, 35) && !at(46.5, 35), 'returning through the wall cannot change the first crossing');
+}
+
+{
+  const T = play(), { w, h, g, r } = T;
+  ok(T.wall(), 'D04 slam Gary after the cage: the wall stands');
+  const W = Rebellion.WALL, B = W.shell;
+  let rock = 0, gaps = 0;
+  for (let z = B.z0; z < B.z1; z++) for (let x = B.x0; x < B.x1; x++) {
+    if (x > B.x0 && x < B.x1 - 1 && z > B.z0 && z < B.z1 - 1) continue;
+    for (let y = B.y0; y < B.y1; y++) {
+      if (S.voxAt(w, x, y, z) === 5) rock++;
+      else if (z === 45 && y === 38 && x >= 62 && x <= 66 && !S.voxAt(w, x, y, z)) gaps++;
+    }
+  }
+  ok(rock === (2 * 18 + 2 * 10) * 6 - 5 && gaps === 5, 'R11 six-high rock all the way around with the same five-wide slit');
+  ok(!S.bodySolid(w, h) && !S.bodySolid(w, g) && h.y === 37 && g.y === 38 && T.anchor.y === 38 && h.inv === 30, 'R14 clear starts, the slab and full stock');
+  ok(r.view().obj === 'RB_H16' && r.view().hint === 'C01_H05', 'D04 shooting is still the opening instruction');
+  r.tick(7, { buildSlot: true });
+  ok(r.view().hint === 'C01_H05', 'selecting a tool at the wall keeps the shooting instruction');
+  r.tick(9, {});
+  ok(r.view().hint === 'C01_H05' && r.view().obj === 'RB_H16', 'waiting at the wall leaves the way out undisclosed');
+  T.step(1.6, () => { T.aim(64.5, 37.5, 45.5); h.in.fire = true; });
+  h.in.fire = false;
+  ok(h.fireCd > 0 && S.voxAt(w, 64, 37, 45) === 5 && !w.bdmg.size && g.hp === S.HP_MAX, 'R13 repeated shots leave the rock untouched');
+  ok(!S.dig(w, h, 64, 37, 45) && h.inv === L.stock, 'R13 DIG cannot collect rock within reach');
+  T.step(0.35, () => { h.in.mz = 1; });
+  h.in.mz = 0; h.ps = true; T.step(0.3);
+  ok(h.slamCd > 0 && S.voxAt(w, 64, 37, 45) === 5 && g.hp === S.HP_MAX && !r.reb.pending, 'R12/R13 slamming the rock cannot break it or reach Gary');
+  T.ui('resetStage');
+  T.step(4, () => { T.aim(g.x, g.y + 0.8, g.z); h.in.fire = !(g.downT > 0); });
+  h.in.fire = false;
+  ok(r.reb.outcome === 'shot' && r.step === 'TERRAIN' && !r.facts.digCollected && T.said.includes('RB_N13'), 'R08 fire through the wall slit: Finally, back to ordinary practice');
+  ok(!T.said.includes('RB_N07') && !T.said.includes('RB_N08') && !T.anchor && !S.voxAt(w, 64, 37, 45), 'no escape line or wall left behind');
+}
+
+/* From the wall spawn, only movement, DIG, jump and SLAM. */
+{
+  const T = play(), { w, h, g, r } = T;
+  T.wall();
+  const fresh = w.vox.slice();
+  const drive = secs => { h.in.mz = 1; T.step(secs); h.in.mz = 0; T.step(0.2); };
+  drive(1);
+  ok(h.y === 35 && h.z > 44 && h.z < 45 && h.onGround, 'R15 the trench catches Hanky at the dirt ridge');
+  ok(S.canDig(w, 64, 35, 45) && S.dig(w, h, 64, 35, 45), 'R15 a reachable dirt block under the rock');
+  drive(1);
+  ok(h.z > 48 && h.y === 35 && !S.bodySolid(w, h) && r.reb.wallRoute === 'under', 'R15 drove under and out the other side');
+  ok(h.inv === L.stock + 1 && r.facts.digCollected && !r.facts.reachedClearing, 'one more block, only the real dig counts');
+  T.step(16);
+  ok(!r.reb.pending && !T.said.includes('RB_N07') && r.view().hint === 'C01_H05', 'on the far side: no more hint and no escape line until the slam');
+  const epoch = r.epoch;
+  T.ui('resetStage');
+  ok(r.epoch === epoch + 1 && !r.reb.wallRoute && !T.seen.out && count(T.said, 'RB_N06') === 1, 'reset clears the crossing and does not repeat the wall line');
+  ok(!Buffer.compare(fresh, w.vox) && h.inv === L.stock && h.y === 37 && g.y === 38 && r.facts.digCollected, 'reset restores terrain and stock while keeping real practice facts');
+  drive(1); S.dig(w, h, 64, 35, 45); drive(1);
+  h.pj = true; drive(0.6); T.step(0.3);
+  ok(h.onGround && h.y >= 37 && h.z >= g.z - S.SLAM_RANGE && h.z < g.z && !S.bodySolid(w, h), 'R15 one jump out of the trench, beside Gary');
+  T.aim(g.x, g.y + 0.8, g.z); h.ps = true; T.step(0.15);
+  ok(g.hp < S.HP_MAX && count(T.said, 'RB_N07') === 1 && !T.said.includes('RB_N08'), 'tunnel then real slam: the ground line, just once');
+  T.step(1);
+  ok(T.stages.join() === 'cage,wall,wall,gap' && T.said.includes('RB_N09') && r.reb.stage === 'gap', 'tunnel then slam brings up the gap');
+  ok(r.step === 'SHOOT' && r.facts.digCollected && !r.facts.shotKoGary, 'real practice facts survive the wall-to-gap transition');
+  const pad = Rebellion.GAP;
+  const freshGap = w.vox.slice();
+  drive(1.9);
+  ok(h.onGround && h.y < pad.top - 2 && r.view().hint === 'RB_H11' && !T.said.includes('RB_N10'), 'a fall lands on playable ground and explains reset');
+  T.ui('resetStage'); T.step(0.1);
+  ok(h.inv === 63 && h.y === pad.top && g.y === pad.top && !Buffer.compare(freshGap, w.vox) && r.view().hint !== 'RB_H11', 'reset restores the pads and removes the recovery hint');
+  r.tick(16, {});
+  ok(r.view().obj === 'RB_H16' && r.view().hint === 'C01_H05', 'waiting on the pad reveals only the shooting order');
+  r.tick(7, { buildSlot: true });
+  ok(r.view().hint === 'C01_H05' && !T.said.includes('RB_N10'), 'a selected tool earns no advice or reaction');
+  T.take(r.dispatch({ type: 'build', ok: false, reason: 'material' }));
+  ok(r.view().hint === 'RB_H11', 'insufficient stock: show how to recover');
+  for (let z = pad.near[1]; z < pad.far[0]; z += 3) {
+    h.in.mz = 1;
+    T.step(1, () => { if (h.z >= z - 1.1) h.in.mz = 0; });
+    const a = S.anchorOf(h, 1);
+    const claim = S.plan(w, 2, ...a, 1, w.players);
+    ok(h.onGround && h.y === pad.top && a[2] === z && claim.length === 9, 'a legal three-wide FLOOR from the preceding surface at ' + z);
+    S.build(w, h, 2, ...a, 1, claim, w.players, {});
+  }
+  drive(0.80);
+  ok(h.inv === 18 && h.onGround && h.z >= pad.far[0] && count(T.said, 'RB_N10') === 1 && !r.reb.pending, 'five FLOORs cross the gap with two spare pieces; arrival alone does not advance');
+  r.tick(16, {});
+  ok(r.view().hint === 'C01_H05', 'on the far pad the narrator still wants the shot');
+  T.aim(g.x, g.y + 0.8, g.z); h.ps = true; T.step(1.2);
+  ok(r.advanced && T.said.includes('gap_reply') && r.view().obj === 'RB_H01', 'a real slam earns the advanced encounter');
+  ok(!Buffer.compare(w.vox, Story.c01Vox(S)) && h.inv === 45 && r.step === 'PREPARE' && !r.facts.shotKoGary && !r.facts.chapterComplete, 'clearing ready without awarding the shot or chapter');
+}
+
+{
+  const T = play(), { w, h, g, r } = T;
+  T.wall();
+  const a = S.anchorOf(h, 1);
+  const rej = S.build(w, h, 3, ...a, 1, S.plan(w, 3, ...a, 1, w.players), w.players, {});
+  ok(!rej.length && h.inv === L.stock - 9, 'R09 the stairs fit between Hanky and the wall');
+  let top = h.y;
+  T.step(3, i => {
+    h.in.mz = h.z < 49.6 ? 1 : 0;
+    if (h.onGround && h.y >= 40 && h.z < 45) h.pj = true;
+    if (!h.onGround && Math.abs(h.vy) < 0.5 && h.y > 41 && h.z < 45) h.pj = true;
+    top = Math.max(top, h.y);
+  });
+  ok(top > 43 && h.z > 46 && r.reb.wallRoute === 'other' && !r.facts.digCollected, 'R09 stairs and double jump clear the rock without digging');
+  ok(!r.facts.reachedClearing, 'standing on top of the wall is not reaching the clearing');
+  T.aim(g.x, g.y + 0.8, g.z); h.ps = true; T.step(0.2);
+  ok(g.hp < S.HP_MAX && count(T.said, 'RB_N08') === 1 && !T.said.includes('RB_N07'), 'over and slam: the alternate line only');
+  T.step(1);
+  ok(r.reb.stage === 'gap' && !r.facts.shotKoGary, 'either wall route reaches the gap');
+  T.step(4, () => { T.aim(g.x, g.y + 0.8, g.z); h.in.fire = !(g.downT > 0); });
+  ok(r.reb.outcome === 'shot' && r.step === 'TERRAIN' && !T.said.includes('gap_reply'), 'shoot across the gap from spawn to continue ordinary practice');
+}
+
+/* Launch at full speed from the last supported position. Sweep the timing
+   of the second jump, including late jumps made below the deck. */
+{
+  const { w, h } = world(), pad = Rebellion.GAP;
+  const st = Rebellion.build(S, w, 'gap');
+  let farthest = 0;
+  for (let second = 1; second < 90; second++) {
+    Rebellion.put(S, w, h, st.hanky);
+    const start = pad.near[1] + h.hw - 0.001;
+    h.z = start; h.in.mz = 1; h.vz = S.SPD; h.onGround = true; h.jumps = 1;
+    for (let frame = 0; frame < 150; frame++) {
+      S.movePlayer(w, h, S.TICK, { jump: frame === 0 || frame === second });
+      if (h.onGround) break;
+      if (h.y >= pad.top) farthest = Math.max(farthest, h.z + h.hw - pad.near[1]);
+    }
+  }
+  ok(farthest > 9 && farthest < pad.far[0] - pad.near[1], 'full-speed double jump reaches at most ' + farthest.toFixed(1) + ' blocks beyond the near pad including body overlap; the gap is 15');
+}
+
+/* Advanced attempts use the ordinary scheduler with their own roster.
+   A failed attempt can never satisfy the next one's victory condition. */
+{
+  const t = mk(true), r = t.r;
+  into(t, 'gap');
+  t.slam(); t.talked('gap_reply'); t.tick(1);
+  const start = () => {
+    t.ui('now'); t.tick(0.1);
+    const spawn = t.log.fx.filter(f => f.do === 'spawn').pop();
+    return spawn.roster;
+  };
+  t.ui('ready'); t.ui('ready');
+  ok(count(t.log.fx.map(f => f.do), 'checkpoint') === 1, 'one checkpoint for repeated advanced READY');
+  t.ev('checkpoint', { ok: true });
+  const roster = start();
+  ok(roster.map(e => e.kind).sort().join() === 'brute,flyer,hopper,hopper,walker,walker,walker,walker,walker', 'the complete authored mix');
+  t.ev('spawned', { ids: [8, 8, 9] });
+  ok(t.log.fx.some(f => f.do === 'despawn') && r.enc.state === 'SPAWNING', 'an incomplete advanced roster is removed before retry');
+  const ids = roster.map((_, i) => 100 + i);
+  t.ev('spawned', { ids });
+  t.ev('resolved', { id: 8 });
+  t.ev('lost', { id: ids[8] });
+  ids.slice(0, 8).forEach(id => t.ev('resolved', { id }));
+  ok(!r.facts.chapterComplete && r.view().left === 1 && r.enc.lost, 'a lost enemy and an unrelated kill never clear the wave');
+  t.batch([{ type: 'resolved', id: ids[8] }, { type: 'ko', who: 'hanky' }]);
+  ok(r.failed && !r.facts.chapterComplete && r.view().modal.buttons.map(b => b.id).join() === 'retry,rework,normalTutorial,menu', 'knockout wins over simultaneous last kill');
+  const old = r.epoch;
+  r.restored();
+  t.take(r.batch([{ type: 'resolved', id: ids[8], epoch: old }]));
+  ok(r.advanced && r.epoch > old && r.enc.resolved.length === 0 && !r.facts.shotKoGary, 'retry keeps the challenge and rejects old events');
+  start(); t.ev('spawned', { ids });
+  ids.forEach(id => t.ev('resolved', { id }));
+  t.ev('resolved', { id: ids[8] });
+  ok(r.facts.chapterComplete && r.reb.outcome === 'won' && count(t.log.fx.map(f => f.do), 'result') === 1, 'all nine resolved alive commit one result');
+
+  const { w, h } = world();
+  h.x = roster[0].x; h.z = roster[0].z;
+  const spawned = Story.spawnRoster(S, w, roster);
+  ok(spawned.length === 9 && new Set(spawned).size === 9 && w.enemies.every(e => !S.bodySolid(w, e) && Math.hypot(e.x - h.x, e.z - h.z) >= 3), 'all arrivals fit, even with Hanky on an authored spawn');
+  const flyer = w.enemies.find(e => e.kind === 'flyer');
+  ok(flyer.y === Story.groundAt(S, w, flyer.x, flyer.z) + 5, 'the flyer starts airborne');
 }

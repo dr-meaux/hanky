@@ -106,15 +106,22 @@ function show(which) {
   quitBtn.hidden = true; $('mute').hidden = true;
   if (which !== 'scrBusy') backdrop();
 }
+/* A held button and the action queued for the next sim step must both be
+   released when the story rebuilds a scene under the same player. */
+function clearActions() {
+  Input.clear();
+  digCell = ''; digT = 0; buildT = 0;
+  fightIn.fire = fightIn.fireE = fightIn.slamE = false;
+  fightIn.aim = null;
+}
 function showGame() {
   overlay.classList.add('hide');
   document.body.classList.remove('hideControls');
   quitBtn.hidden = false; $('mute').hidden = false;
   quitBtn.textContent = online ? 'LOBBY' : 'MENU';
-  Input.clear();
+  clearActions();
   Render.cam.dist = 9; Render.cam.pitch = 0.42;
-  digCell = ''; digT = 0; buildT = 0; ghostT = 3;
-  fightIn.fire = fightIn.fireE = fightIn.slamE = false;
+  ghostT = 3;
   fireCd = slamCd = 0; myShots = []; fxQueue = []; flash.clear(); spectate = 0; overShown = false; overT = -1;
   heard.clear();
   slot = 0;
@@ -168,7 +175,7 @@ function startSolo() {
   acc = 0;
   if (soloMode === 'story' && STORY_ON) {
     const sctx = {
-      touchy, play, slot: () => slot,
+      touchy, play, clearActions, slot: () => slot,
       menu: () => quitBtn.onclick(),
       waves: w => carryOn(w),
       chapter: id => startChapter(sctx, id),    /* CONTINUE STORY, REPLAY CHAPTER: straight into one */

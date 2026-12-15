@@ -191,6 +191,26 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   await page.click('#stModal button[data-id="yes"]');
   ok(await until(page, () => HANKY.story.epoch === 3 && HANKY.story.step === 'COUNTDOWN', null, 2000), 'and restarts');
 
+  /* Reworking a fort restores the checkpoint view and allows a new READY. */
+  const camera = () => page.evaluate(() => {
+    const { yaw, pitch, dist } = HANKY.Render.cam;
+    return [yaw, pitch, dist].join();
+  });
+  const savedView = await camera();
+  await page.keyboard.press('Enter');
+  await until(page, () => HANKY.story.step === 'WAVE_1', null, 2000);
+  await page.evaluate(() => {
+    HANKY.Render.look(0.9, 0.1, 1);
+    const h = HANKY.world.players[0];
+    h.protT = 0; Sim.hurt(HANKY.world, h, 999, 0, h.x, h.y, h.z);
+  });
+  await page.click('#stModal button[data-id="rework"]');
+  ok(await until(page, () => HANKY.story.step === 'PREPARE' && !HANKY.story.failed &&
+    HANKY.world.players[0].hp === 100 && !HANKY.world.enemies.length, null, 2000), 'rework returns to quiet preparation');
+  ok(await bricks() === built && await camera() === savedView, 'rework restores both fort and checkpoint view');
+  await page.keyboard.press('Enter');
+  ok(await until(page, () => HANKY.story.step === 'COUNTDOWN', null, 2000), 'ready with the revised preparation');
+
   /* ---- the wave, won ---- */
   await page.keyboard.press('Enter');
   await until(page, () => HANKY.story.step === 'WAVE_1', null, 2000);
@@ -245,7 +265,8 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   ok(await until(page, () => HANKY.story.step === 'PREPARE', null, 2000), 'ENTER confirms: PREPARE');
   s = await st(page);
   ok(s.facts.skipped && !s.facts.shotKoGary && !s.facts.metGary, 'skipped, and no practice made up');
-  ok((await card(page)).includes('Hanky was the first tank to stand up. Gary was the second.'), 'who Gary is, said anyway');
+  /* ENTER commits PREPARE immediately. The presenter draws the recap on its next frame. */
+  ok(await until(page, () => document.getElementById('story').innerText.includes('Hanky was the first tank to stand up. Gary was the second.'), null, 1000), 'who Gary is, said anyway');
   await page.click('#story button[data-id="controls"]');
   c = await card(page);
   ok(c.includes('Select FIGHT · Hold left mouse button or F') && c.includes('1–5 or scroll to select · Q switches fight/build'), 'CONTROLS shows the controls');

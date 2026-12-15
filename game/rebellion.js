@@ -31,7 +31,7 @@ const L = Story.C01;
    chapter starts it. A scene Hanky can get out of says where "in" is
    (inside: x and z from-to, and the height that is over the top), and
    which blocks are its own (shell), for watch() below. */
-const BUILT = 8, SLAB = 6;              /* the sim's 'built' (5 shots) and 'slab' (4) */
+const ROCK = 5, BUILT = 8, SLAB = 6;
 const Y = L.yard.top;                   /* the yard floor: everybody stands at 37 */
 
 /* The cage (D03): Hanky where the chapter put him, in a box of built
@@ -52,7 +52,39 @@ const CAGE = {
   pad: { x0: CX - 1, x1: CX + 2, z0: Math.floor(L.gary.z) - 1, z1: Math.floor(L.gary.z) + 2 }
 };
 
+/* D04 keeps the sight line but opens the cage out to the sides of the
+   yard. The rock ends at ground level. Two shallow cuts expose a low
+   ridge of dirt under it. A tank fits through once it digs the ridge. */
+const WALL = {
+  shell: { x0: L.yard.x0 + 1, x1: L.yard.x1, y0: Y, y1: Y + 6, z0: L.yard.z0 + 1, z1: CAGE.slit.z + 1 },
+  slit: CAGE.slit,
+  trench: { x0: CX - 2, x1: CX + 3, z0: CZ + 2, z1: CZ + 8, floor: Y - 2 }
+};
+
+/* The same test lays out the blocks and identifies an actual cage block
+   in a break event. A player's construction inside the box doesn't count. */
+function onShell(layout, x, y, z) {
+  const B = layout.shell, T = layout.slit;
+  if (x < B.x0 || x >= B.x1 || y < B.y0 || y >= B.y1 || z < B.z0 || z >= B.z1) return false;
+  if (z === T.z && y === T.y && x >= T.x0 && x < T.x1) return false;
+  return x === B.x0 || x === B.x1 - 1 || z === B.z0 || z === B.z1 - 1;
+}
+
+function enclosure(S, vox, layout, material) {
+  const B = layout.shell, P = CAGE.pad;
+  for (let y = B.y0; y < B.y1; y++) for (let z = B.z0; z < B.z1; z++) for (let x = B.x0; x < B.x1; x++)
+    if (onShell(layout, x, y, z)) vox[S.idx(x, y, z)] = material;
+  for (let z = P.z0; z < P.z1; z++) for (let x = P.x0; x < P.x1; x++) vox[S.idx(x, Y, z)] = SLAB;
+}
+
+const GAP = { top: 54, x0: 60, x1: 69, near: [36, 44], far: [59, 67] };
+
+const clearingStart = { x: 64.5, y: L.clearing.top, z: 67.5, yaw: 0 };
+const preparation = { hanky: clearingStart, gary: { ...L.garyAfter, y: L.clearing.top }, stock: L.stock, blocks() {} };
+
 const STAGES = {
+  adv: { ...preparation, stock: 45 },
+  normalPrep: preparation,
   normal: {
     hanky: { x: L.hanky.x, y: Y, z: L.hanky.z, yaw: 0 },
     gary: { x: L.gary.x, y: Y, z: L.gary.z },
@@ -63,16 +95,27 @@ const STAGES = {
     hanky: { x: L.hanky.x, y: Y, z: L.hanky.z, yaw: 0 },
     gary: { x: L.gary.x, y: Y + 1, z: L.gary.z },
     stock: L.stock,
-    inside: CAGE.inside,
-    shell: CAGE.shell,
+    blocks(S, vox) { enclosure(S, vox, CAGE, BUILT); }
+  },
+  wall: {
+    hanky: { x: L.hanky.x, y: Y, z: L.hanky.z, yaw: 0 },
+    gary: { x: L.gary.x, y: Y + 1, z: L.gary.z },
+    stock: L.stock,
     blocks(S, vox) {
-      const B = CAGE.shell, T = CAGE.slit, P = CAGE.pad;
-      for (let y = B.y0; y < B.y1; y++) for (let z = B.z0; z < B.z1; z++) for (let x = B.x0; x < B.x1; x++) {
-        const wall = x === B.x0 || x === B.x1 - 1 || z === B.z0 || z === B.z1 - 1;
-        const slit = z === T.z && y === T.y && x >= T.x0 && x < T.x1;
-        if (wall && !slit) vox[S.idx(x, y, z)] = BUILT;
-      }
-      for (let z = P.z0; z < P.z1; z++) for (let x = P.x0; x < P.x1; x++) vox[S.idx(x, Y, z)] = SLAB;
+      enclosure(S, vox, WALL, ROCK);
+      const T = WALL.trench;
+      for (let z = T.z0; z < T.z1; z++) for (let x = T.x0; x < T.x1; x++)
+        for (let y = T.floor + (z === WALL.slit.z ? 1 : 0); y < Y; y++) vox[S.idx(x, y, z)] = 0;
+    }
+  },
+  gap: {
+    hanky: { x: 64.5, y: GAP.top, z: 40.5, yaw: 0 },
+    gary: { x: 64.5, y: GAP.top, z: 62.5 },
+    stock: 63,
+    blocks(S, vox) {
+      for (const [start, end] of [GAP.near, GAP.far])
+        for (let z = start; z < end; z++) for (let x = GAP.x0; x < GAP.x1; x++)
+          vox[S.idx(x, GAP.top - 1, z)] = SLAB;
     }
   }
 };
@@ -99,6 +142,8 @@ function put(S, w, p, spot) {
   p.vx = p.vy = p.vz = 0;
   p.stun = 0; p.grab = 0; p.grabCd = 0; p.hitCd = 0;
   p.fireCd = 0; p.slamCd = 0; p.pf = false; p.ps = false;
+  p.faceT = 0; p.pj = p.prevJump = false;
+  p.in.mx = p.in.mz = 0; p.in.fire = p.in.jump = false;
   if (spot.yaw !== undefined) p.yaw = spot.yaw;
   p.onGround = false;
   p.teleport = (p.teleport || 0) + 1;
@@ -136,22 +181,38 @@ function people(S, w, st, who) {
   return ok;
 }
 
-/* What a scene notices as it is played, every step: for the cage, the
-   moment Hanky is out of it, and whether one of his shots broke a piece of
-   it first (the sim says 'break' only for a block a shot finishes). mem is
-   the session's, new with every build. An event for the runner, or null. */
+/* One crossing per build. Only the route taken to the far side counts:
+   dipping under the rock and backing out before going over isn't a tunnel. */
 function watch(stage, w, h, mem) {
-  const st = STAGES[stage];
-  if (!st || !st.inside) return null;
-  const B = st.shell;
-  if (B) for (const e of w.fx)
-    if (e[0] === 'break' && e[1] >= B.x0 && e[1] < B.x1 && e[2] >= B.y0 && e[2] < B.y1 && e[3] >= B.z0 && e[3] < B.z1) mem.shot = true;
-  if (mem.out || !h || h.downT > 0) return null;
-  const I = st.inside;
+  if (!h || h.downT > 0) return null;
+  if (stage === 'gap') {
+    if (!h.onGround) return null;
+    if (h.y < GAP.top - 2 && !mem.fell) {
+      mem.fell = true;
+      return { type: 'gapFall' };
+    }
+    if (mem.out || h.y !== GAP.top || h.z < GAP.far[0] || h.z >= GAP.far[1] || h.x < GAP.x0 || h.x >= GAP.x1) return null;
+    mem.out = true;
+    return { type: 'escaped', how: '' };
+  }
+  if (mem.out) return null;
+  if (stage === 'wall') {
+    const B = WALL.shell;
+    if (h.z < B.z1) {
+      mem.under = h.z >= B.z1 - 1 && h.x >= B.x0 && h.x < B.x1 && h.y + h.h <= B.y0;
+      return null;
+    }
+    mem.out = true;
+    return { type: 'escaped', how: mem.under ? 'under' : '' };
+  }
+  if (stage !== 'cage') return null;
+  for (const e of w.fx)
+    if (e[0] === 'break' && e[4] === BUILT && onShell(CAGE, e[1], e[2], e[3])) mem.shot = true;
+  const I = CAGE.inside;
   if (h.x > I.x0 && h.x < I.x1 && h.z > I.z0 && h.z < I.z1 && h.y < I.top) return null;
   mem.out = true;
   return { type: 'escaped', how: mem.shot ? 'shot' : '' };
 }
 
-return { STAGES, CAGE, build, put, load, watch };
+return { STAGES, CAGE, WALL, GAP, build, put, load, watch };
 });

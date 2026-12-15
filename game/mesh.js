@@ -45,9 +45,10 @@ function build(S, vox, cx, cy, cz) {
   /* a chunk of nothing but air has no faces; nor does one that is solid all
      the way through with solid on every side of it — most of the earth */
   let any = false, all = true;
-  for (let y = Y0; y < Y0 + C; y++) for (let z = Z0; z < Z0 + C; z++) {
+  scan: for (let y = Y0; y < Y0 + C; y++) for (let z = Z0; z < Z0 + C; z++) {
     const o = z * SX + y * PLANE;
     for (let x = X0; x < X0 + C; x++) { if (vox[o + x]) any = true; else all = false; }
+    if (any && !all) break scan;
   }
   if (!any) return null;
   if (all) {
@@ -74,25 +75,31 @@ function build(S, vox, cx, cy, cz) {
   };
 
   const mask = new Int16Array(C * C);
-  const base = [X0, Y0, Z0], p = [0, 0, 0], q = [0, 0, 0];
+  const base = [X0, Y0, Z0], p = [0, 0, 0];
+  const origin = X0 + Z0 * SX + Y0 * PLANE;
+  const stride = [1, PLANE, SX], size = [SX, SY, SZ];
   const du = [0, 0, 0], dv = [0, 0, 0];
 
   for (let d = 0; d < 3; d++) {
     /* u, v, d is always a right-handed turn of x, y, z, so du × dv points
        along +d — which fixes the winding without a table */
     const u = (d + 1) % 3, v = (d + 2) % 3;
-    q[0] = q[1] = q[2] = 0; q[d] = 1;
+    const along = stride[d], across = stride[u], down = stride[v];
 
     for (let s = 0; s <= C; s++) {
       /* the plane between block s-1 and block s along d: which faces sit on it */
       let k = 0;
-      for (let j = 0; j < C; j++) for (let i = 0; i < C; i++, k++) {
-        p[d] = s; p[u] = i; p[v] = j;
-        const bx = base[0] + p[0], by = base[1] + p[1], bz = base[2] + p[2];
-        const a = get(bx - q[0], by - q[1], bz - q[2]);
-        const b = get(bx, by, bz);
-        /* only faces of blocks inside this chunk belong to this chunk */
-        mask[k] = (a && !b && s > 0) ? a : (b && !a && s < C) ? -b : 0;
+      const plane = origin + s * along;
+      const atMin = base[d] + s === 0, atMax = base[d] + s === size[d];
+      /* Only the two outside planes need a synthetic neighbour. Walking the
+         voxel strides also keeps a row at x=0 from wrapping to the previous z. */
+      for (let j = 0; j < C; j++) {
+        let pos = plane + j * down;
+        for (let i = 0; i < C; i++, k++, pos += across) {
+          const a = atMin ? (d === 1 ? 255 : 0) : vox[pos - along];
+          const b = atMax ? 0 : vox[pos];
+          mask[k] = (a && !b && s > 0) ? a : (b && !a && s < C) ? -b : 0;
+        }
       }
 
       k = 0;

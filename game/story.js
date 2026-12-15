@@ -99,6 +99,36 @@ const C01 = {
   countdown: 10,
   stock: 30
 };
+const normalRoster = C01.spawns.map(([x, z]) => ({ kind: 'walker', x, z }));
+const advancedRoster = [
+  ...normalRoster,
+  { kind: 'walker', x: 74.5, z: 94.5 },
+  { kind: 'hopper', x: 48.5, z: 91.5 },
+  { kind: 'hopper', x: 80.5, z: 94.5 },
+  { kind: 'flyer', x: 55.5, z: 101.5 },
+  { kind: 'brute', x: 69.5, z: 105.5 }
+];
+
+/* Terrain can change during preparation. Try adjacent positions if a fort
+   or the player's current position makes an authored arrival unsafe. */
+function spawnRoster(S, w, roster) {
+  const ids = [];
+  for (const { kind, x, z } of roster) {
+    for (const offset of [0, -3, 3, -6, 6]) {
+      const px = x + offset, y = groundAt(S, w, px, z) + (kind === 'flyer' ? 5 : 0);
+      if (w.players.some(p => Math.hypot(p.x - px, p.z - z) < 3)) continue;
+      const e = S.makeEnemy(w, kind, px, y, z);
+      if (e.y + e.h >= S.SY || S.bodySolid(w, e) ||
+          w.enemies.some(other => Math.hypot(other.x - px, other.z - z) < other.hw + e.hw)) continue;
+      w.enemies.push(e);
+      w.fx.push(['spawn', px, y, z]);
+      ids.push(e.id);
+      break;
+    }
+  }
+  return ids;
+}
+
 const MOUNDS = [
   { x: 24, z: 60, r: 16, h: 7 }, { x: 104, z: 66, r: 16, h: 6 }, { x: 28, z: 108, r: 18, h: 8 },
   { x: 100, z: 110, r: 16, h: 7 }, { x: 64, z: 124, r: 16, h: 6 }, { x: 22, z: 20, r: 16, h: 5 },
@@ -250,13 +280,24 @@ const ORDER = ['MEET', 'SHOOT', 'SLAM', 'TERRAIN', 'PREPARE', 'COUNTDOWN', 'WAVE
 const REB = {
   SCENES: ['cage', 'wall', 'gap'],
   NEXT: { warned: 'cage', cage: 'wall', wall: 'gap', gap: 'adv' },
-  LEAVE: { warned: 'RB_N02' },           /* said as he goes off to change it; the swap follows it */
-  ENTER: { cage: 'RB_N03' },             /* said when the new scene stands */
+  LEAVE: { warned: 'RB_N02', gap: 'gap_reply' },           /* said as he goes off to change it; the swap follows it */
+  ENTER: { cage: 'RB_N03', wall: 'RB_N06', gap: 'RB_N09' },
   /* said when Hanky gets out of a scene, by how (the session's watch):
      '' any way at all, 'shot' a shot of his broke the scene's own blocks */
-  ESCAPE: { cage: { '': 'RB_N04', shot: 'RB_N05' } },
+  ESCAPE: { cage: { '': 'RB_N04', shot: 'RB_N05' }, gap: { '': 'RB_N10' } },
   SWAP_MIN: 0.8,                         /* seconds from the slam to the new scene: at least this, */
-  SWAP_MAX: 3                            /* and the line said, or this long, whichever is first */
+  SWAP_MAX: 3,                           /* and the line said, or this long, whichever is first, */
+  /* stretched to the line's own time (every row's delay and dwell, a
+     sequence included) and a beat, so a long punchline is never cut off
+     and a line that never comes still cannot keep the scene waiting */
+  wait(line) {
+    let t = 0;
+    for (const id of (Cues.sequences && Cues.sequences[line]) || [line]) {
+      const c = Cues.cues[id];
+      if (c) t += c.delay / 1000 + dwell(c.text);
+    }
+    return Math.max(this.SWAP_MAX, t ? t + 0.5 : 0);
+  }
 };
 
 const STALL_HELP = 15;        /* seconds of practice without progress before "Need help?" */
@@ -272,6 +313,10 @@ function freshFacts() {
   };
 }
 
+function freshEncounter() {
+  return { state: 'IDLE', roster: [], resolved: [], early: [], tries: 0, lost: false, quietT: 0 };
+}
+
 function Runner(opt) {
   opt = opt || {};
   this.chapterId = 'C01';
@@ -283,7 +328,7 @@ function Runner(opt) {
   this.step = 'MEET';
   this.confirm = null;          /* 'skip' | 'restart': a question on screen */
   this.countdown = 0;
-  this.enc = { state: 'IDLE', roster: [], resolved: [], early: [], tries: 0, lost: false, quietT: 0 };
+  this.enc = freshEncounter();
   this.down = false;            /* Hanky knocked out in this attempt */
   this.failed = false;
   this.error = '';              /* a cue id, when the scene cannot go on */
@@ -307,13 +352,16 @@ function Runner(opt) {
     disabled: false,            /* closed for this run: a shot knockout, RETURN TO PRACTICE, a failed build */
     pending: null,              /* { to, t, line, said, fired, hush }: a scene asked for, not yet standing */
     slam: false,                /* a real slam on Gary in this batch, judged once the batch is in */
+    wallRoute: '',              /* under | other, once across. Changes the line only */
     swaps: 0,                   /* scenes built, resets included */
-    outcome: null               /* shot | returned | error, once it is over */
+    outcome: null               /* shot | returned | advanced | won | error */
   };
 }
 
 Runner.prototype = {
   get practice() { return PRACTICE.indexOf(this.step) >= 0; },
+  get advanced() { return this.reb.stage === 'adv'; },
+  get roster() { return this.advanced ? advancedRoster : normalRoster; },
   /* one of the narrator's scenes is up, in place of the yard */
   get detour() { return REB.SCENES.indexOf(this.reb.stage) >= 0; },
   /* the branch can still go on: switched on, not closed, the shot not yet done */
@@ -349,10 +397,16 @@ Runner.prototype = {
       case 'G_respawn': return this.practice && !!r && this.garyKos === r.ko;   /* cancelled by a newer knockout */
       case 'C01_N08': case 'C01_N11': case 'C01_N13': return calm;  /* safe practice, before the preparation ends */
       case 'DJ': return this.practice;
+      case 'RB_N14': return this.advanced && this.step === 'WAVE_1' && !this.failed;
+      case 'advanced_result': return this.advanced && this.step === 'RESULT';
       case 'trial_result': return this.step === 'RESULT';
       /* the branch: each line while its moment lasts */
       case 'RB_N01': return this.practice && !f.shotKoGary && !this.reb.disabled;
       case 'RB_N02': return this.practice && !f.shotKoGary && !this.reb.disabled;
+      case 'gap_reply': return this.reb.stage === 'gap' && !!this.reb.pending && this.reb.pending.line === name;
+      case 'RB_N10': return this.reb.stage === 'gap' && !this.reb.pending;
+      case 'RB_N07': case 'RB_N08':
+        return this.reb.stage === 'wall' && !!this.reb.pending && this.reb.pending.line === name;
       case 'RB_N13': return this.practice;
     }
     if (/^RB_/.test(name)) {
@@ -436,7 +490,12 @@ Runner.prototype = {
         /* a stage of the branch is not the yard: its heights mean nothing here */
         if (e.id === 'clearing' && this.practice && !this.detour) this.fact('reachedClearing');
         return;
+      case 'gapFall':
+        if (this.reb.stage === 'gap' && !this.reb.pending) { this.note = 'RB_H11'; this.noteT = 5; }
+        return;
       case 'escaped': {                              /* out of the scene: the narrator noticed (optional) */
+        if (this.reb.stage === 'wall' && !this.reb.pending && !this.reb.wallRoute)
+          this.reb.wallRoute = e.how === 'under' ? 'under' : 'other';
         const E = this.detour && !this.reb.pending && REB.ESCAPE[this.reb.stage];
         if (E) this.cue(out, E[e.how] || E['']);
         return;
@@ -458,7 +517,7 @@ Runner.prototype = {
       case 'build':
         if (e.ok && e.piece === 'stairs' && (this.practice || this.step === 'PREPARE')) this.cue(out, 'C01_N13');
         if (e.ok) { f.built++; this.idleT = 0; }
-        else if (e.reason === 'material') { this.note = 'M01_H05'; this.noteT = 2.5; }
+        else if (e.reason === 'material') { this.note = this.reb.stage === 'gap' ? 'RB_H11' : 'M01_H05'; this.noteT = 2.5; }
         else if (e.reason === 'obstructed') { this.note = 'M01_H06'; this.noteT = 2.5; }
         return;
       case 'garyAway':
@@ -500,6 +559,9 @@ Runner.prototype = {
     switch (cmd) {
       case 'skip':
         if (this.practice && !this.confirm && !this.detour) this.confirm = 'skip';
+        return;
+      case 'normalTutorial':
+        if (this.advanced && this.step !== 'RESULT') out.push({ do: 'stage', stage: 'normalPrep', hush: true });
         return;
       case 'returnPractice':
         /* back to the yard, as it was; what was learned stays learned, and
@@ -549,6 +611,9 @@ Runner.prototype = {
       case 'now':
         if (this.step === 'COUNTDOWN' && this.countdown > 0) this.countdown = 0;
         return;
+      case 'rework':
+        if (this.failed && this.facts.checkpoint) out.push({ do: 'restore', prepare: true });
+        return;
       case 'retry':
         if (this.failed) out.push({ do: 'restore' });
         return;
@@ -557,24 +622,28 @@ Runner.prototype = {
 
   /* The session put the checkpoint back: a new attempt, a new epoch, the
      facts as they were when it was taken, and the countdown again. */
-  restored() {
+  restored(prepare = false) {
     this.attemptId++;
     this.epoch++;
     this.facts = JSON.parse(JSON.stringify(this.saved));
-    this.enc = { state: 'IDLE', roster: [], resolved: [], early: [], tries: 0, lost: false, quietT: 0 };
+    this.enc = freshEncounter();
     this.down = false; this.failed = false; this.confirm = null; this.error = '';
-    this.step = 'COUNTDOWN';
-    this.countdown = C01.countdown;
-    this.stepT = 0; this.idleT = 0;
+    this.step = prepare ? 'PREPARE' : 'COUNTDOWN';
+    this.countdown = prepare ? 0 : C01.countdown;
+    if (prepare) {
+      this.facts.readyPressed = false;
+      this.facts.checkpoint = false;
+    }
+    this.noteT = this.buildSlotT = this.stepT = this.idleT = 0;
   },
 
   spawned(ids, out) {
-    const E = this.enc, want = C01.encounter.n;
+    const E = this.enc, want = this.roster.length;
     if (E.state !== 'SPAWNING') { if (ids.length) out.push({ do: 'despawn', ids }); return; }
     if (ids.length !== want || new Set(ids).size !== want) {
       /* a partial spawn is cleared away and tried again, never half-counted */
       if (ids.length) out.push({ do: 'despawn', ids });
-      if (++E.tries < SPAWN_TRIES) out.push({ do: 'spawn', kind: C01.encounter.kind, n: want });
+      if (++E.tries < SPAWN_TRIES) out.push({ do: 'spawn', roster: this.roster });
       else { E.state = 'FAILED'; this.error = 'M01_H17'; }
       return;
     }
@@ -584,6 +653,7 @@ Runner.prototype = {
     for (const id of E.early) if (E.roster.indexOf(id) >= 0 && E.resolved.indexOf(id) < 0) E.resolved.push(id);
     E.early = [];
     this.go('WAVE_1');
+    if (this.advanced) this.cue(out, 'RB_N14');
   },
 
   /* ---- the branch ---- */
@@ -606,14 +676,14 @@ Runner.prototype = {
 
   /* on to the next scene: what he says as he goes, then the swap */
   rebAdvance(out) {
-    const R = this.reb, to = REB.NEXT[R.stage], line = REB.LEAVE[R.stage] || '';
+    const R = this.reb, to = REB.NEXT[R.stage];
+    const line = R.stage === 'wall' ? (R.wallRoute === 'under' ? 'RB_N07' : 'RB_N08') : REB.LEAVE[R.stage] || '';
     R.pending = { to, t: 0, line, said: !line, fired: false, hush: true };
     if (line) this.cue(out, line, { front: true, now: true });
   },
 
-  /* It is over: the shot came ('shot'), or Hanky asked to go back
-     ('returned'). Back to the yard if a scene is up; either way the branch
-     is closed for this run, so nothing loops back into it. */
+  /* The shot, a voluntary return or the end of the preview closes the
+     branch for this run. None of these grant unearned practice facts. */
   rebEnd(how, out) {
     const R = this.reb, scene = this.detour;
     R.disabled = true;
@@ -633,8 +703,26 @@ Runner.prototype = {
     const R = this.reb, out = [];
     this.epoch++;
     R.pending = null;
+    R.wallRoute = '';
+    if (this.note === 'RB_H11') this.noteT = 0;
     this.idleT = 0;
+    this.buildSlotT = 0;
     this.garyAway = false;                         /* he stands where the scene put him */
+    if ((ok && stage === 'adv') || stage === 'normalPrep') {
+      const advanced = stage === 'adv';
+      R.stage = advanced ? 'adv' : 'done';
+      R.disabled = true;
+      R.outcome = advanced ? 'advanced' : 'returned';
+      this.enc = freshEncounter();
+      this.saved = null;
+      this.failed = this.down = false;
+      this.confirm = null; this.error = ''; this.noteT = 0;
+      this.facts.checkpoint = this.facts.readyPressed = false;
+      if (!advanced) this.facts.skipped = true;
+      this.go('PREPARE');
+      out.push({ do: 'removeGary' });
+      return out;
+    }
     if (!ok || stage === 'normal') {
       if (!ok) { R.disabled = true; R.outcome = R.outcome || 'error'; this.note = 'RB_H14'; this.noteT = 4; }
       R.stage = 'done';
@@ -661,9 +749,10 @@ Runner.prototype = {
     while (STEPS[this.step] && STEPS[this.step].done(this.facts) && this.step !== 'PREPARE') this.go(ORDER[ORDER.indexOf(this.step) + 1]);
     const E = this.enc;
     if (this.step === 'WAVE_1' && E.state === 'ACTIVE' && !this.down &&
-        E.roster.length === C01.encounter.n && E.roster.every(id => E.resolved.indexOf(id) >= 0)) {
+        E.roster.length === this.roster.length && E.roster.every(id => E.resolved.indexOf(id) >= 0)) {
       E.state = 'CLEARED';
       this.facts.chapterComplete = true;
+      if (this.advanced) this.reb.outcome = 'won';
       this.go('RESULT');
       out.push({ do: 'result' });
     }
@@ -682,7 +771,7 @@ Runner.prototype = {
       this.countdown = Math.max(0, this.countdown - dt);
       if (this.countdown <= 0 && this.enc.state === 'IDLE') {
         this.enc.state = 'SPAWNING';
-        out.push({ do: 'spawn', kind: C01.encounter.kind, n: C01.encounter.n });
+        out.push({ do: 'spawn', roster: this.roster });
       }
     }
     if (this.step === 'WAVE_1' && this.enc.state === 'ACTIVE') this.enc.quietT += dt;
@@ -691,7 +780,10 @@ Runner.prototype = {
     const P = this.reb.pending;
     if (P && !P.fired) {
       P.t += dt;
-      if (P.t >= REB.SWAP_MIN && (P.said || P.t >= REB.SWAP_MAX)) { P.fired = true; out.push({ do: 'stage', stage: P.to, hush: P.hush }); }
+      if (P.t >= REB.SWAP_MIN && (P.said || P.t >= REB.wait(P.line))) {
+        P.fired = true;
+        out.push({ do: 'stage', stage: P.to, hush: P.hush });
+      }
     }
     return out;
   },
@@ -718,9 +810,14 @@ Runner.prototype = {
       v.left = this.enc.roster.length - this.enc.resolved.length;
       if (this.enc.lost || this.enc.quietT > ENC_STALL) v.hint = 'M01_H13';
     }
-    /* the step wants a fight and a build piece is in hand */
-    if (this.buildSlotT >= FIGHT_HELP) v.hint = this.step === 'WAVE_1' ? 'C01_H26' : (t ? 'M01_H04' : 'M01_H03');
-    else if (this.practice && this.idleT >= STALL_HELP && !this.detour) v.hint = 'M01_H02';
+    if (this.advanced && this.step === 'PREPARE') { v.obj = 'RB_H01'; v.hint = 'RB_H02'; }
+    if (this.advanced && this.step === 'WAVE_1') v.obj = 'RB_H12';
+    /* The narrator still wants the shot. Leave other uses of the tools to Hanky. */
+    if (this.detour) {
+      v.obj = f.shotKoGary ? '' : 'RB_H16';
+      v.hint = f.shotKoGary ? '' : (t ? 'C01_H06' : 'C01_H05');
+    } else if (this.buildSlotT >= FIGHT_HELP) v.hint = this.step === 'WAVE_1' ? 'C01_H26' : (t ? 'M01_H04' : 'M01_H03');
+    else if (this.practice && this.idleT >= STALL_HELP) v.hint = 'M01_H02';
     if (this.noteT > 0 && (this.practice || this.step === 'PREPARE')) v.hint = this.note;
     if (this.error) v.hint = this.error;
 
@@ -734,11 +831,18 @@ Runner.prototype = {
     if (this.step === 'PREPARE') v.buttons.push({ id: 'ready', cue: 'C01_H21', primary: true });
     if (this.step === 'COUNTDOWN') v.buttons.push({ id: 'now', cue: 'C01_H24', primary: true });
     if ((this.step === 'COUNTDOWN' || this.step === 'WAVE_1') && f.checkpoint && !this.failed) v.buttons.push({ id: 'restart', cue: 'M00_H09' });
+    if (this.advanced && this.step !== 'RESULT' && !this.failed) v.buttons.push({ id: 'normalTutorial', cue: 'RB_H06' });
     if (this.step !== 'RESULT') v.buttons.push({ id: 'controls', cue: 'M00_H06' });
 
     if (this.confirm === 'skip') v.modal = { text: 'M01_H12', buttons: [{ id: 'yes', cue: 'M00_H05', primary: true }, { id: 'back', label: EXTRA.BACK }] };
     else if (this.confirm === 'restart') v.modal = { text: 'M00_H10', buttons: [{ id: 'yes', cue: 'M00_H09', primary: true }, { id: 'back', label: EXTRA.BACK }] };
-    else if (this.failed) v.modal = { title: 'M00_H11', buttons: [{ id: 'retry', cue: 'M00_H12', primary: true }, { id: 'menu', cue: 'M00_H14' }] };
+    else if (this.failed) {
+      const buttons = [{ id: 'retry', cue: this.advanced ? 'RB_H05' : 'M00_H12', primary: true },
+                       { id: 'rework', cue: 'M01_H19' }];
+      if (this.advanced) buttons.push({ id: 'normalTutorial', cue: 'RB_H06' });
+      buttons.push({ id: 'menu', cue: 'M00_H14' });
+      v.modal = { title: 'M00_H11', buttons };
+    }
     if (this.step === 'RESULT') { v.obj = ''; v.hint = ''; v.buttons = []; }
     return v;
   }
@@ -824,7 +928,7 @@ Progress.prototype = {
 };
 
 return {
-  FEATURES, C01, buildC01, c01Vox, groundAt, inBox, onOpenGround, observe, handOff, Runner, REB, Progress, PROGRESS_KEY, INSTALLED, CHAPTERS,
+  FEATURES, C01, spawnRoster, buildC01, c01Vox, groundAt, inBox, onOpenGround, observe, handOff, Runner, REB, Progress, PROGRESS_KEY, INSTALLED, CHAPTERS,
   say, dwell, talk, EXTRA, cue: id => Cues.cues[id] || null
 };
 });
