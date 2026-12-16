@@ -108,6 +108,7 @@ function show(which) {
   document.body.classList.add('hideControls');
   quitBtn.hidden = true; $('mute').hidden = true;
   if (which !== 'scrBusy') backdrop();
+  if (typeof Music !== 'undefined') Music.menus(true);   /* the theme song, on every menu */
 }
 /* A held button and the action queued for the next sim step must both be
    released when the story rebuilds a scene under the same player. */
@@ -118,6 +119,7 @@ function clearActions() {
   fightIn.aim = null;
 }
 function showGame() {
+  if (typeof Music !== 'undefined') Music.menus(false);  /* and never over a game */
   overlay.classList.add('hide');
   document.body.classList.remove('hideControls');
   quitBtn.hidden = false; $('mute').hidden = false;
@@ -1142,11 +1144,17 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
     $('bSound').textContent = 'SOUND: ' + (Sound.on ? 'ON' : 'OFF');
     $('mute').classList.toggle('off', !Sound.on);
   };
-  const toggleSound = () => { Sound.toggle(); drawSound(); if (Sound.on) Sound.play('click'); };
+  const toggleSound = () => { Sound.toggle(); drawSound(); if (Sound.on) Sound.play('click'); if (typeof Music !== 'undefined') Music.update(); };
   $('bSound').onclick = toggleSound;
   $('mute').onclick = toggleSound;
   addEventListener('keydown', e => { if (e.target.tagName !== 'INPUT' && !e.repeat && e.key.toLowerCase() === 'm') toggleSound(); });
   drawSound();
+
+  /* the theme song on the menus, on or off by itself (SOUND off silences it too) */
+  const drawMusic = () => { $('bMusic').textContent = 'MUSIC: ' + (typeof Music !== 'undefined' && Music.on ? 'ON' : 'OFF'); };
+  $('bMusic').onclick = () => { if (typeof Music !== 'undefined') Music.toggle(); drawMusic(); };
+  $('bMusic').hidden = typeof Music === 'undefined';
+  drawMusic();
 
   /* how hard to push the graphics: AUTO finds its own level */
   const QMODES = ['auto', 'high', 'low'];

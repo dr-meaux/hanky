@@ -1,5 +1,5 @@
 /* HANKY service worker — bump VERSION to ship a new build. */
-const VERSION = 'v42-first-voices';
+const VERSION = 'v43-theme-song';
 const CACHE = 'hanky-' + VERSION;
 const ASSETS = [
   './',
@@ -12,6 +12,7 @@ const ASSETS = [
   './game/input.js',
   './game/net.js',
   './game/sound.js',
+  './game/music.js',
   './game/cues.js',
   './game/story.js',
   './game/presenter.js',
@@ -67,9 +68,15 @@ self.addEventListener('activate', e => {
    name, stay cache-first. */
 const SHELL = /\.(?:html|js|css|webmanifest)$/i;
 
+/* The theme song (audio/music/) is left to the browser: it streams it in
+   pieces (range requests) as it plays, and at 4.4 MB it is not worth
+   keeping offline. */
+const STREAMED = /\/audio\/music\//;
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (STREAMED.test(new URL(req.url).pathname)) return;
   const shell = req.mode === 'navigate' || SHELL.test(new URL(req.url).pathname);
 
   if (shell) {

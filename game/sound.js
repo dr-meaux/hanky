@@ -2,7 +2,8 @@
    No sound files: a few oscillators and a second of noise, shaped by
    envelopes and filters, are enough for blocks that go pew, thud and pop —
    and it costs nothing to download and works offline like the rest. (The
-   story's recorded voice lines, voice.js, are the one set of files.)
+   story's recorded voice lines, voice.js, and the theme song, music.js,
+   are the files.)
    Sounds out in the world are quieter with distance and pan to the side
    they are on, as heard from your block looking the way the camera does. */
 (function (root, factory) {
@@ -267,6 +268,21 @@ function clip(buffer, v) {
   };
 }
 
+/* A long piece of music (music.js): streamed by a media element, not
+   decoded whole, and fed through the same volume and limiter, so SOUND
+   silences it too. Its own gain comes back, for fading; null if this
+   browser cannot (music.js then uses the element's own volume). */
+function media(el) {
+  const c = ensure();
+  if (!c || !c.createMediaElementSource) return null;
+  try {
+    const src = c.createMediaElementSource(el), g = c.createGain();
+    g.gain.value = 0;
+    src.connect(g); g.connect(master);
+    return { gain: g.gain, get now() { return c.currentTime; } };
+  } catch (e) { return null; }
+}
+
 function setOn(v) {
   on = !!v;
   store('bb.sound', on ? 'on' : 'off');
@@ -275,7 +291,7 @@ function setOn(v) {
 }
 
 return {
-  play, listen, unlock, buzz, decode, clip,
+  play, listen, unlock, buzz, decode, clip, media,
   get on() { return on; }, set on(v) { setOn(v); },
   toggle() { setOn(!on); return on; },
   get state() { return ctx ? ctx.state : 'none'; },

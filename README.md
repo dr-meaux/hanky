@@ -211,7 +211,12 @@ WebGL — for one player offline or up to four over a websocket.
   in (next to the team, in a run), and gets the world as it is now —
   holes, walls and all; a versus round is closed once it starts, and
   whoever is ready is in the next one.
-- **Sound**, all of it made while you play — no sound files. Every gun
+- **A theme song**, "I Think, Therefore I Tank", on the menus. It starts
+  with your first tap or key, loops, fades out when a game starts, and
+  carries on when you are back on a menu. **MUSIC** beside **SOUND**
+  turns just the song off; SOUND off silences it too.
+- **Sound**, all of it made while you play (the theme song and a few of
+  the narrator's lines are the only recordings). Every gun
   has its own, digging scrapes higher in soft earth and lower in deep
   stone, a block comes loose with a crunch and goes down with a clack,
   and the jump in the air is higher than the one off the ground. Things
@@ -348,6 +353,11 @@ fan of pellets, a stream of dig chips) plays once per short gap, and no
 more than 28 play at once; the ones you must not miss — a hit on you, a
 heartbeat, a wave horn — always get through. Browsers only allow sound
 after a tap or a key, so the first one wakes it; a hidden tab goes quiet.
+The theme song (`game/music.js`, `audio/music/`) is the one long
+recording: an `<audio>` element streams it (the server answers range
+requests, which Safari needs for that) through the same volume and
+compressor, and it is left out of the offline cache. The story's recorded
+lines (`game/voice.js`, `audio/voice/`) are small and decoded whole.
 Online, your own shots sound the moment you fire, and everyone else's the
 first time a snapshot shows them.
 
@@ -439,6 +449,8 @@ game/render.js         WebGL: chunks, every moving box in one batch, orbit camer
 game/input.js          stick, look drag, the jump and hand buttons, mouse, keyboard
 game/net.js            websocket client
 game/sound.js          every sound effect, synthesised with WebAudio; placed, capped, muted
+game/music.js          the theme song on the menus: streamed, faded, MUSIC on or off
+game/voice.js          the story's recorded lines, played with their captions
 game/main.js           screens, lobby, results, prediction, interpolation, aiming, the frame loop
 game/cues.js           every story line by cue id — generated from docs/story/HANKY-Cues.csv by tools/cues.js
 game/story.js          STORY: chapter 01's arena, its state machine and encounter, the chapters, progress — browser and Node
@@ -465,6 +477,8 @@ render.yaml            Render blueprint
 manifest.webmanifest   PWA metadata (name, colors, icons)
 sw.js                  service worker — caches the shell for offline play
 icons/                 favicon + app icons, drawn from the character
+audio/music/           the theme song, "I Think, Therefore I Tank" (streamed, not cached offline)
+audio/voice/           the story's recorded lines, one MP3 per cue id
 docs/story/            the story package (design lock 2.0): briefing, cue sheet, manifest, acceptance tests
 docs/story-plan.md     the code audit for the story, and the plan for all of it
 tools/cues.js          cue sheet → game/cues.js, and its checks

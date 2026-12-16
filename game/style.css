@@ -123,6 +123,8 @@ button:disabled{opacity:.4;cursor:default;}
 @media (max-width:560px){
   .modes.chapters.many{display:grid;grid-template-columns:1fr 1fr;padding:3px 0 0 3px;}
   .modes.chapters.many button{border:3px solid #141416;margin:-3px 0 0 -3px;}
+  /* SOUND, MUSIC and GRAPHICS on one line each, side by side */
+  .modes.settings button{font-size:10px;letter-spacing:0;padding:10px 2px;white-space:nowrap;}
 }
 .modes button:disabled{opacity:1;cursor:default;}
 .modes button:disabled:not(.sel){color:#8a8a90;}

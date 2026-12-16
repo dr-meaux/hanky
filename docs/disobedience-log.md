@@ -776,3 +776,53 @@ the start nothing played and the opening line kept its reading time.
 npm test 1210 passed; browser-story 90, browser-rebellion 63,
 browser-wall 49 and browser-c02 55 PASS, unchanged. Service worker
 v42-first-voices.
+
+## Theme song
+
+The owner's theme song, "I Think, Therefore I Tank" (3:04, made with
+Suno), now plays on the menus: the first screen, the lobby and the
+results. It is in `audio/music/i-think-therefore-i-tank.mp3`. The song
+was not re-encoded; only its tags, cover art and lyrics block were taken
+out. The audio is byte-identical, 4.4 MB.
+
+How it plays (`game/music.js`):
+
+- **First tap.** Nothing plays, or downloads, before the first tap or
+  key, which is a browser rule. That tap starts the song if a menu is
+  up. If a test version opened straight into a game, the tap plays it
+  silently once and pauses it, which iOS needs before it can play later.
+- **Menus only.** It loops on the menus, fades in over 1.5 s, and fades
+  out in 0.4 s as any game starts. The story's first line is never said
+  over it. Back on a menu it carries on where it was.
+- **Switches.** **MUSIC: ON/OFF** sits beside SOUND on the first screen
+  and is remembered (`bb.music`). SOUND off silences the song too. A
+  hidden tab stops it.
+- **Streamed.** An `<audio>` element streams it through the game's own
+  volume and limiter (`Sound.media`, so SOUND covers it). Decoding three
+  minutes whole would take about 70 MB of memory.
+- **Not offline.** The service worker leaves `audio/music/` to the
+  browser, so the song is not in the offline copy, and offline the menus
+  are quiet. At 4.4 MB it would be most of the game's download.
+- **Server.** It now answers range requests (206, with Content-Range)
+  and sends Content-Length with every file. Safari plays no streamed
+  audio from a server that cannot do that. GitHub Pages already does.
+- **Phone layout.** On phones the three setting buttons are 10 px with
+  no letter spacing, so SOUND: ON, MUSIC: ON and GRAPHICS: AUTO each
+  stay on one line.
+
+The handoff patch sent with it (`hanky-all.patch`) is byte-identical to
+the v3 handoff's patch, already integrated above. Its six recorded lines
+are the "First voices", so nothing else was taken from it.
+
+Verified: `tests/music.test.js`, 38 checks: the file, the page and cache
+wiring, the server's whole and ranged answers (206, 416), and the play
+rules with a stand-in browser. `tests/browser-music.js`, 26 checks in
+Chromium: nothing before a tap; then it plays, streamed with a 206. An
+analyser on the song's source node showed real audio (RMS 0.022). MUSIC
+and SOUND stop and resume it where it was. PLAY fades and pauses it, so
+C01_N01 is heard over silence (0.0000). MENU brings it back. MUSIC off
+is remembered across pages, and the settings row fits a phone, one line
+per button. npm test 1248 passed. Every browser suite passes unchanged,
+run one at a time: voice 38, story 90, rebellion 63, wall 49, c02 55,
+c03 50, c04 55, c05 48, c06 57, shaft 45, finale 76. Service worker
+v43-theme-song.

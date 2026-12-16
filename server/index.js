@@ -44,10 +44,29 @@ const server = http.createServer((req, res) => {
 
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('not found'); }
-    res.writeHead(200, {
+    const head = {
       'content-type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
-      'cache-control': 'no-cache'
-    });
+      'cache-control': 'no-cache',
+      'accept-ranges': 'bytes'
+    };
+    /* a piece of the file (the theme song is streamed so, and Safari plays
+       no audio from a server that cannot): bytes=a-b, a-, or -n */
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (m && (m[1] || m[2])) {
+      const size = data.length;
+      const a = m[1] ? +m[1] : Math.max(0, size - +m[2]);
+      const b = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+      if (a > b || a >= size) {
+        res.writeHead(416, { 'content-range': 'bytes */' + size });
+        return res.end();
+      }
+      head['content-range'] = 'bytes ' + a + '-' + b + '/' + size;
+      head['content-length'] = b - a + 1;
+      res.writeHead(206, head);
+      return res.end(data.subarray(a, b + 1));
+    }
+    head['content-length'] = data.length;
+    res.writeHead(200, head);
     res.end(data);
   });
 });
