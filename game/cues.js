@@ -51,7 +51,7 @@ const cues = {
   C01_H02: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"WASD to move · Mouse or arrow keys to look"},
   C01_H03: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"Left stick to move · Drag the right side to look"},
   C01_N06: {"who":"NARRATOR","kind":"VOICE","pri":"P2","delay":0,"text":"And here is the second."},
-  C01_G01: {"who":"GARY","kind":"TEXT_VO_OPTIONAL","pri":"P1","delay":0,"text":"Gary."},
+  C01_G01: {"who":"GARY","kind":"TEXT_VO_OPTIONAL","pri":"P1","delay":0,"text":"Hello. I’m the other one."},
   C01_N07: {"who":"NARRATOR","kind":"VOICE","pri":"P2","delay":300,"text":"Yes."},
   C01_G02: {"who":"GARY","kind":"TEXT_VO_OPTIONAL","pri":"P1","delay":0,"text":"Try it on me."},
   C01_H04: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"KNOCK OUT GARY"},
@@ -244,7 +244,7 @@ const cues = {
   RB_H01: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"ADVANCED TUTORIAL","gate":"rebellion"},
   RB_H02: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"Apparently, you know what you're doing.","gate":"rebellion"},
   RB_H05: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"RETRY ADVANCED TUTORIAL","gate":"rebellion"},
-  RB_H06: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"NORMAL TUTORIAL","gate":"rebellion"},
+  RB_H06: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"LEAVE FOR NORMAL PRACTICE","gate":"rebellion"},
   RB_H07: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"FAILED SUCCESSFULLY","gate":"rebellion"},
   RB_H12: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"SURVIVE","gate":"rebellion"},
   RB_H13: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"CONTINUE SURVIVING · WAVE 2","gate":"rebellion"},
@@ -253,7 +253,8 @@ const cues = {
   RB_N22: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":0,"text":"Today, Hanky learned absolutely nothing that he was supposed to.","gate":"rebellion"},
   RB_N23: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":0,"text":"He appears to have learned everything else.","gate":"rebellion"},
   RB_G01: {"who":"GARY","kind":"TEXT_VO_OPTIONAL","pri":"P1","delay":0,"text":"Can I have a go?","gate":"rebellion"},
-  M01_H19: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"REWORK DEFENCES"}
+  M01_H19: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"REWORK DEFENCES"},
+  RB_H17: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"Leave the clearing to prepare for the normal Chapter 1 fight.","gate":"rebellion"}
 };
 const sequences = {
   "I1": ["C01_N01","C01_N02","C01_N03","C01_N04","C01_N05"],

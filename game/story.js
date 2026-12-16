@@ -395,7 +395,7 @@ Runner.prototype = {
     const f = this.facts, calm = this.practice || this.step === 'PREPARE';
     switch (name) {
       case 'I1': return this.practice;                              /* not over a skipped practice */
-      case 'G1': return this.practice && !f.shotKoGary;             /* "before first KO" */
+      case 'G1': return this.practice && this.garyKos === 0;             /* "before first KO" */
       case 'G_respawn': return this.practice && !!r && this.garyKos === r.ko;   /* cancelled by a newer knockout */
       case 'C01_N08': case 'C01_N11': case 'C01_N13': return calm;  /* safe practice, before the preparation ends */
       case 'DJ': return this.practice;
@@ -855,7 +855,7 @@ Runner.prototype = {
                        { id: 'rework', cue: 'M01_H19' }];
       if (this.advanced) buttons.push({ id: 'normalTutorial', cue: 'RB_H06' });
       buttons.push({ id: 'menu', cue: 'M00_H14' });
-      v.modal = { title: 'M00_H11', buttons };
+      v.modal = { title: 'M00_H11', text: this.advanced ? 'RB_H17' : '', buttons };
     }
     if (this.step === 'RESULT') { v.obj = ''; v.hint = ''; v.buttons = []; }
     return v;

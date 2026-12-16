@@ -109,6 +109,16 @@ async function replay(page) {
   const errors = [];
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    window.__spoken = [];
+    window.__speechCancels = 0;
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: function (text) { this.text = text; } });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => [{ lang: 'en-GB', localService: true }],
+      speak: line => window.__spoken.push(line.text),
+      cancel: () => { window.__speechCancels++; }
+    } });
+  });
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
@@ -141,6 +151,13 @@ async function replay(page) {
   clearInterval(watch);
   ok(![...seen].some(t => t.includes('Personal space.')), 'never "Personal space." over the warning');
   ok(await until(page, () => document.getElementById('story').innerText.includes("There. I've made it simpler."), null, 2500), 'NARRATOR "There. I\'ve made it simpler."');
+  ok(await page.evaluate(() => __spoken.includes("There. I've made it simpler.") &&
+    document.getElementById('story').innerText.includes("There. I've made it simpler.")),
+    'the cage line is spoken with its caption');
+  const cancelsBeforeMute = await page.evaluate(() => __speechCancels);
+  await page.keyboard.press('m');
+  ok(await until(page, cancels => __speechCancels > cancels, cancelsBeforeMute, 1000), 'muting cancels the voice audition');
+  await page.keyboard.press('m');
   const sw = await page.evaluate(() => window.__swaps[0]);
   ok(sw && sw.load + sw.mesh < 150, 'the swap: ' + sw.load.toFixed(1) + ' ms to build, ' + sw.mesh.toFixed(1) + ' ms to mesh');
   let at = await page.evaluate(() => {

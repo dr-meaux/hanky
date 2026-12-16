@@ -26,11 +26,37 @@ let anchor = null;          /* where Gary was put in a scene of the branch; null
 let scene = '', seen = {};  /* that scene, and what it has noticed since it was built (Rebellion.watch) */
 let showKeys = false;
 let drawn = '';             /* what the card shows, so it is only rebuilt when it changes */
+let cageLineVisible = false, cageVoice = null;
+
+/* A single voice audition in the slam branch. Use a voice installed on
+   this device so the line can play offline. The caption owns the timing. */
+function silenceCageVoice() {
+  if (!cageVoice) return;
+  cageVoice = null;
+  window.speechSynthesis.cancel();
+}
+
+function updateCageVoice(line) {
+  const visible = !!line && line.id === 'RB_N03';
+  const entering = visible && !cageLineVisible;
+  cageLineVisible = visible;
+  if (!visible || !Sound.on || document.hidden) { silenceCageVoice(); return; }
+  if (!entering || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  const voice = window.speechSynthesis.getVoices().find(v => v.localService && /^en[-_]GB$/i.test(v.lang));
+  if (!voice) return;
+  const speech = new SpeechSynthesisUtterance(line.text);
+  speech.voice = voice;
+  speech.lang = voice.lang;
+  speech.onend = speech.onerror = () => { if (cageVoice === speech) cageVoice = null; };
+  cageVoice = speech;
+  window.speechSynthesis.speak(speech);
+}
 
 /* ---------------- start and stop ---------------- */
 
 function start(c) {
   ctx = c;
+  if (Story.FEATURES.rebellion && window.speechSynthesis) window.speechSynthesis.getVoices();
   world = Story.buildC01(S);
   const h = S.addPlayer(world, { id: HANKY_ID, name: 'HANKY', color: 'red', home: { x: L.hanky.x, z: L.hanky.z } });
   place(h, L.hanky.x, L.hanky.z);
@@ -59,6 +85,8 @@ function start(c) {
 
 function stop() {
   if (!run) return;
+  cageLineVisible = false;
+  silenceCageVoice();
   if (world) world.log = null;
   run = null; world = null; gary = null; snap = null; pres = null;
   $('story').hidden = true;
@@ -106,7 +134,7 @@ function afterStep(w) {
 /* things main.js knows and the log does not: what building came to */
 function note(type, data) {
   if (!run) return;
-  if (type === 'build') apply(run.dispatch({ type: 'build', ok: !!data.ok, reason: data.reason || '' }));
+  if (type === 'build') apply(run.dispatch({ type: 'build', ok: !!data.ok, piece: data.piece, reason: data.reason || '' }));
 }
 
 /* ---------------- what the runner asks for ---------------- */
@@ -334,6 +362,7 @@ function draw() {
   /* the line being said, if one is */
   let who = '', text = '';
   const cur = pres.current;
+  updateCageVoice(cur);
   if (cur) { who = cur.who === 'HUD' ? '' : cur.who; text = cur.text; }
   if (saveNote && run.step === 'RESULT' && !text) text = Story.say(saveNote);
   /* and Gary's offer in a line of its own, beside the narrator, not after
@@ -433,7 +462,9 @@ function onButton(e) {
 }
 $('story').addEventListener('pointerdown', onButton);
 /* into the background: the jokes go, nothing is said late on the way back */
-document.addEventListener('visibilitychange', () => { if (document.hidden && pres) pres.pause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && pres) { silenceCageVoice(); pres.pause(); }
+});
 $('stModal').addEventListener('pointerdown', onButton);
 addEventListener('keydown', e => {
   if (!run || e.repeat || e.target.tagName === 'INPUT') return;

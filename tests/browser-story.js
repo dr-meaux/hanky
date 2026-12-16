@@ -71,7 +71,7 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   c = await card(page);
   ok(!c.includes('SKIP INTRO') && await page.evaluate(() => HANKY.story.talk.log.some(e => e.type === 'skipped' && e.name === 'I1')), 'the intro is gone, SKIP INTRO with it');
   ok(await until(page, () => document.getElementById('story').innerText.includes('And here is the second.'), null, 5000), 'then: "And here is the second."');
-  ok(await until(page, () => /GARY\s+Gary\./.test(document.getElementById('story').innerText), null, 4000), 'GARY: "Gary."');
+  ok(await until(page, () => /GARY\s+Hello\. I’m the other one\./.test(document.getElementById('story').innerText), null, 4000), 'Gary introduces himself in his own words');
   ok(await page.evaluate(() => !/Try it on me/.test(document.getElementById('story').innerText)), 'D01: while Gary says his own line, his offer steps aside');
   ok(await until(page, () => /GARY\s+Try it on me\./.test(document.getElementById('story').innerText), null, 4000),
      'and then his offer is back, with his name: nobody has hit him yet');

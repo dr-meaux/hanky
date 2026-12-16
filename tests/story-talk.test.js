@@ -38,7 +38,7 @@ const length = ids => ids.reduce((t, id) => t + Cues.cues[id].delay / 1000 + (Cu
   run(t1 + 0.1);
   ok(said().join() === Cues.sequences.I1.join() && p.playing === 'G1', 'the intro in order, by its delays and reading times (' + t1.toFixed(1) + ' s); then G1');
   run(length(Cues.sequences.G1) + 0.1);
-  ok(said().slice(5).join() === 'C01_N06,C01_G01,C01_N07' && !p.busy, '"And here is the second." "Gary." "Yes."');
+  ok(said().slice(5).join() === 'C01_N06,C01_G01,C01_N07' && !p.busy, 'the narrator introduces Gary, who answers for himself');
   ok(!p.play('I1') && of('rejected', 'I1')[0].why === 'once', 'played once in this run: asked again, it is not');
 }
 {
@@ -224,6 +224,13 @@ function trial(opt) {
   T.send({ type: 'ko', who: 'gary', by: 'hanky', kind: 'shot' });
   T.go(0.1);
   ok(T.of('cancelled', 'G_respawn').length === 1, 'down again before he was back: that greeting goes too ("cancel on newer KO")');
+}
+{
+  const T = trial();
+  T.send({ type: 'ko', who: 'gary', by: 'hanky', kind: 'slam' });
+  T.send({ type: 'up', who: 'gary' });
+  T.go(length(Cues.sequences.I1) + length(Cues.sequences.G1) + 1);
+  ok(!T.said().includes('C01_G01') && !T.said().includes('C01_G03'), 'an early slam knockout retires the introduction and does not earn the shooting greeting');
 }
 {
   const T = trial();

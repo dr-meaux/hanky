@@ -684,3 +684,34 @@ browser-story 90 and browser-c02 55 PASS. Two slams in plain STORY, no
 flag: the warning, then the cage 821 ms after the second slam landed,
 with "Right. I can fix this." on the card and "There. I've made it
 simpler." after it. Service worker v40-slam-swaps-now.
+
+## First-day story pass
+
+Gary now introduces himself as “Hello. I’m the other one.” A KO before
+the player has completed that meeting cancels its queued introduction.
+His shooting-respawn “Hello again” remains tied to Gary actually standing
+back up, the same words he uses at the Chapter 5 reunion.
+
+The advanced-fight knockout explains that leaving returns Hanky to normal
+Chapter 1 preparation. The button names that destination.
+
+The cage's existing narrator caption has a
+single browser voice audition using a locally installed en-GB voice when
+available. Mute and captions still work, and leaving the line cancels
+speech. This tests the timing and broad delivery with human listeners. It
+does not select a final performance or commit a recorded voice.
+
+Added HANKY-Story-Bible.md with the stable character and knowledge rules.
+HANKY-Playtest.md gives a six-player first-day observation plan. A six-person
+round is for finding specific friction, not estimating a population
+discovery rate.
+
+Integrated on top of the playtest change above, which this handoff did
+not have: the branch stays on in STORY (the handoff still called it
+opt-in), scene swaps stay 0.8 s after the slam, and REB.wait stays. The
+handoff's ten voice takes for six intro cues (C01_N01, N03, N05, N06, G01,
+N07) are not in the repository: the handoff marks them as samples for
+listening and selection, not wired into the game, and C01_N02 and C01_N04
+have no take yet. The story bible's row on Tready was reworded without a
+pronoun, as the story package gives Tready none. Service worker
+v41-first-day.
