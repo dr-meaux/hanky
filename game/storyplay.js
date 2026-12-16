@@ -67,7 +67,8 @@ function start(c) {
   progress = new Story.Progress(storage());
   /* new for every run of the chapter: its history goes with it, so a whole
      replay hears everything again and a retry does not */
-  pres = new Presenter.Presenter({ cues: Cues, features: Story.FEATURES, dwell: Story.dwell });
+  pres = new Presenter.Presenter({ cues: Cues, features: Story.FEATURES, dwell: lineTime });
+  if (typeof Voice !== 'undefined') Voice.preload();
   beforeChallenge = null; snap = null; resultShown = false; resultT = 0; saveNote = '';
   wasAway = false; moved = false; offensive = false; showKeys = false; drawn = ''; anchor = null; scene = ''; seen = {};
   ctx.play(world);
@@ -87,10 +88,17 @@ function stop() {
   if (!run) return;
   cageLineVisible = false;
   silenceCageVoice();
+  if (typeof Voice !== 'undefined') Voice.reset();
   if (world) world.log = null;
   run = null; world = null; gary = null; snap = null; pres = null;
   $('story').hidden = true;
   $('stModal').hidden = true;
+}
+
+/* a line's time on screen: long enough to read, and, if it has a
+   recording (voice.js), long enough to hear */
+function lineTime(text, id) {
+  return Math.max(Story.dwell(text), typeof Voice !== 'undefined' ? Voice.length(id) : 0);
 }
 
 function storage() { try { return localStorage; } catch (e) { return null; } }
@@ -329,6 +337,7 @@ function frame(dt, me, slot) {
   if (gary && h && !(gary.downT > 0) && !(gary.stun > 0)) gary.yaw = Math.atan2(h.x - gary.x, h.z - gary.z);
 
   for (const e of pres.tick(dt)) {
+    if (e.type === 'line' && typeof Voice !== 'undefined') Voice.line(e.name);   /* a recorded line is heard with its caption */
     if (e.type === 'presented' && e.name === 'C01_N13') progress.receipt('C01_N13');   /* once per campaign: chapter 02 will not say it again */
     /* an exchange is over, said or not: the branch waits for its lines */
     if (TALKED.indexOf(e.type) >= 0 && run) apply(run.dispatch({ type: 'talked', name: e.name }));
@@ -363,6 +372,7 @@ function draw() {
   let who = '', text = '';
   const cur = pres.current;
   updateCageVoice(cur);
+  if (typeof Voice !== 'undefined') Voice.sync(cur);
   if (cur) { who = cur.who === 'HUD' ? '' : cur.who; text = cur.text; }
   if (saveNote && run.step === 'RESULT' && !text) text = Story.say(saveNote);
   /* and Gary's offer in a line of its own, beside the narrator, not after
@@ -463,7 +473,7 @@ function onButton(e) {
 $('story').addEventListener('pointerdown', onButton);
 /* into the background: the jokes go, nothing is said late on the way back */
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && pres) { silenceCageVoice(); pres.pause(); }
+  if (document.hidden && pres) { silenceCageVoice(); pres.pause(); if (typeof Voice !== 'undefined') Voice.sync(pres.current); }
 });
 $('stModal').addEventListener('pointerdown', onButton);
 addEventListener('keydown', e => {

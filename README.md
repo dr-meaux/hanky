@@ -22,8 +22,10 @@ WebGL — for one player offline or up to four over a websocket.
   press READY, and hold off the first four walkers. CONTINUE SURVIVING
   then carries on as WAVES from wave 2, in the same world, your fort still
   standing. CONTINUE STORY goes on to chapter 02. The narrator and Gary
-  speak in the cue sheet's exchanges, timed by the package's rules. It is
-  text only for now (no voice). See
+  speak in the cue sheet's exchanges, timed by the package's rules. Six
+  lines of the opening and of Gary's introduction have provisional
+  recorded voices (`audio/voice/`, `game/voice.js`); every other line is
+  text only for now. See
   [`docs/story-plan.md`](docs/story-plan.md) for the audit and the plan.
 - **STORY: chapter 02, "THE KING OF SOMEWHERE"**. Tready and Gary keep a
   camp on a knoll, with an old ditch in front of it and open ground

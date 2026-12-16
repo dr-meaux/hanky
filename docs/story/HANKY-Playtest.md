@@ -9,7 +9,7 @@ Say only "Play the first chapter." Let them choose whether to follow instruction
 | First meeting | What did they do with Gary? Did they recognise him when he came back? |
 | A choice or a long pause | The action, the instruction on screen, and what they said aloud. |
 | Difficulty | Could they use the tool they chose? Could they recover, or leave the encounter? |
-| Optional voice | Did they reach the cage caption? Did a voice play? Ask how the timing felt only after play. |
+| Voices | Did they hear the narrator's opening and Gary's "Hello. I’m the other one."? Did they reach the cage caption, and did a device voice play there? Ask how the voices and their timing felt only after play. |
 
 Afterwards ask "What did you think the narrator wanted?" and "Was there a moment you wanted to do something else?" Ask what they remember about Gary. A player who happily followed the instructions is a valid result.
 

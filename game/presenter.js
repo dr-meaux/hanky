@@ -39,7 +39,7 @@ const MAX_WAIT = 8;         /* a row waiting for something real gives up after t
 const rank = p => +String(p).slice(1);      /* 'P2' → 2 */
 
 /* o: { cues: the Cues module ({ cues, sequences }), features: { name: on },
-        dwell: text → seconds on screen } */
+        dwell: (text, id) → seconds on screen } */
 function Presenter(o) {
   this.cues = o.cues.cues;
   this.seqs = o.cues.sequences;
@@ -155,7 +155,7 @@ Presenter.prototype = {
         if (A.req.opt.window && A.first >= 0 && at - A.first > A.req.opt.window) { this.stop('cancelled', 'window'); return; }
         if (A.first < 0) A.first = at;
         A.phase = 'line';
-        A.t = this.dwell(this.cues[id].text);
+        A.t = this.dwell(this.cues[id].text, id);
         this.emit('line', id);
       }
       if (A.t > left) { A.t -= left; return; }

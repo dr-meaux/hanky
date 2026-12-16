@@ -1,5 +1,5 @@
 /* HANKY service worker — bump VERSION to ship a new build. */
-const VERSION = 'v41-first-day';
+const VERSION = 'v42-first-voices';
 const CACHE = 'hanky-' + VERSION;
 const ASSETS = [
   './',
@@ -15,6 +15,7 @@ const ASSETS = [
   './game/cues.js',
   './game/story.js',
   './game/presenter.js',
+  './game/voice.js',
   './game/rebellion.js',
   './game/storyplay.js',
   './game/c02.js',
@@ -32,6 +33,12 @@ const ASSETS = [
   './game/finale.js',
   './game/finaleplay.js',
   './game/main.js',
+  './audio/voice/C01_N01.mp3',
+  './audio/voice/C01_N03.mp3',
+  './audio/voice/C01_N05.mp3',
+  './audio/voice/C01_N06.mp3',
+  './audio/voice/C01_G01.mp3',
+  './audio/voice/C01_N07.mp3',
   './icons/favicon.svg',
   './icons/favicon-32.png',
   './icons/apple-touch-icon.png',

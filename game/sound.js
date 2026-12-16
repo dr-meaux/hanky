@@ -1,7 +1,8 @@
 /* HANKY 3D — every sound in the game, made on the spot with WebAudio.
    No sound files: a few oscillators and a second of noise, shaped by
    envelopes and filters, are enough for blocks that go pew, thud and pop —
-   and it costs nothing to download and works offline like the rest.
+   and it costs nothing to download and works offline like the rest. (The
+   story's recorded voice lines, voice.js, are the one set of files.)
    Sounds out in the world are quieter with distance and pan to the side
    they are on, as heard from your block looking the way the camera does. */
 (function (root, factory) {
@@ -231,6 +232,41 @@ function buzz(ms) {
   try { navigator.vibrate(ms); } catch (e) {}
 }
 
+/* A recorded clip (a voice line, voice.js): decoded by the page's own audio
+   and played through the same volume and limiter as everything else, so
+   SOUND turns it off too. Neither does anything before the first tap or key
+   has woken the audio up (decode gives null then). */
+function decode(bytes) {
+  if (!ctx) return null;
+  return new Promise((ok, no) => {
+    try {
+      const p = ctx.decodeAudioData(bytes, ok, no);
+      if (p && p.then) p.then(ok, no);
+    } catch (e) { no(e); }
+  });
+}
+function clip(buffer, v) {
+  if (!ctx || !buffer || !on) return null;
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = buffer;
+  g.gain.value = v == null ? 1 : v;
+  src.connect(g); g.connect(master);
+  let done = false;
+  src.onended = () => { done = true; };
+  src.start();
+  return {
+    get playing() { return !done; },
+    /* a quick fade, not a click */
+    stop() {
+      if (done) return;
+      done = true;
+      const t = ctx.currentTime;
+      g.gain.setTargetAtTime(0, t, 0.015);
+      try { src.stop(t + 0.08); } catch (e) {}
+    }
+  };
+}
+
 function setOn(v) {
   on = !!v;
   store('bb.sound', on ? 'on' : 'off');
@@ -239,7 +275,7 @@ function setOn(v) {
 }
 
 return {
-  play, listen, unlock, buzz,
+  play, listen, unlock, buzz, decode, clip,
   get on() { return on; }, set on(v) { setOn(v); },
   toggle() { setOn(!on); return on; },
   get state() { return ctx ? ctx.state : 'none'; },

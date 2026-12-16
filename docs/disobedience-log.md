@@ -710,8 +710,69 @@ Integrated on top of the playtest change above, which this handoff did
 not have: the branch stays on in STORY (the handoff still called it
 opt-in), scene swaps stay 0.8 s after the slam, and REB.wait stays. The
 handoff's ten voice takes for six intro cues (C01_N01, N03, N05, N06, G01,
-N07) are not in the repository: the handoff marks them as samples for
-listening and selection, not wired into the game, and C01_N02 and C01_N04
-have no take yet. The story bible's row on Tready was reworded without a
+N07) were left out of this integration: the handoff marks them as
+samples for listening and selection, and C01_N02 and C01_N04 have no take
+yet. The next entry puts them in the game. The story bible's row on Tready was reworded without a
 pronoun, as the story package gives Tready none. Service worker
 v41-first-day.
+
+## First voices
+
+The handoff's provisional recordings now play in the game, so players
+hear them; they can be swapped at any time. Take 1 of each, as the
+handoff selected it:
+
+| Cue | Speaker | Line | Clip |
+| --- | --- | --- | --- |
+| C01_N01 | Narrator | In the beginning, there was nothing. | 2.30 s |
+| C01_N03 | Narrator | Then came the tanks. | 1.67 s |
+| C01_N05 | Narrator | Until one of them stood up. His name was Hanky. | 3.24 s |
+| C01_N06 | Narrator | And here is the second. | 1.67 s |
+| C01_G01 | Gary | Hello. I’m the other one. | 1.91 s |
+| C01_N07 | Narrator | Yes. | 0.71 s |
+
+The files are `audio/voice/<cue id>.mp3`, the name the cue sheet's
+filename column already gives each line. `game/voice.js` lists them with
+their lengths.
+
+How it plays:
+
+- **Fetched and decoded.** The clips (152 KB together) are fetched once
+  the page is up. They are decoded on the first tap or key, by the same
+  WebAudio context as the game's sounds, so iOS plays them too.
+- **Starts and stops with its caption.** A clip starts when its caption
+  comes on screen (the presenter's `line` event). It stops as soon as
+  that caption goes: the next line, SKIP INTRO, a scene change, or
+  leaving the chapter. The caption is always shown.
+- **SOUND controls it.** The clips go through the game's own volume and
+  limiter. M or SOUND OFF stops a clip mid-line, and with SOUND off
+  nothing plays.
+- **Long enough to hear.** A line with a clip stays on screen at least as
+  long as the clip plus 0.3 s. With SOUND off it keeps its normal reading
+  time. That adds at most 0.37 s, to N01, N03, N06 and G01. The others
+  already outlast their clips.
+- **Never late.** A clip that isn't decoded within 0.25 s of its caption
+  (no tap yet, say, on a `?story` link) is skipped, and the line is only
+  read.
+- **The other lines are unchanged.** C01_N02 and C01_N04 have no take, so
+  the opening goes voice, text, voice, text, voice for now. The cage's
+  device-voice audition (RB_N03, no recording) is unchanged. Note that
+  it is a different voice from the recorded narrator.
+
+To change a take, replace its file (take 2 of N01, N03, N06 and N07 is
+in the handoff), update its length in `voice.js` if it changed, and bump
+`VERSION` in `sw.js`. To add a line, also list it in `voice.js` and
+`sw.js`. `tests/voice.test.js` reads each file's length from its MP3
+frames and fails if `voice.js` disagrees. The server now sends `.mp3` as
+`audio/mpeg`.
+
+Verified: `tests/voice.test.js`, 67 checks. `tests/browser-voice.js`, 38
+checks, in Chromium: the files are served as audio/mpeg and decoded after
+the first tap. The browser started buffers of 2.26, 1.62, 3.19, 1.62,
+1.86 and 0.66 s, each with its own caption. C01_N01 played to its end. M
+stopped C01_N03 mid-line while its caption stayed. SKIP INTRO stopped
+C01_N05, and leaving the chapter stopped C01_N01. With SOUND off from
+the start nothing played and the opening line kept its reading time.
+npm test 1210 passed; browser-story 90, browser-rebellion 63,
+browser-wall 49 and browser-c02 55 PASS, unchanged. Service worker
+v42-first-voices.
