@@ -1,0 +1,11 @@
+Chromium 158.0.8127.0; file URL; software WebGL; no physical device
+PASS A02 normal modes before story + offline scope "Waves and Free, JOIN disabled"
+PASS fresh plain PLAY enters C01; keyboard movement during intro (A04) {"pos":[64.5,41.5],"now":[64.75291504252701,44.96837273063644]}
+PASS A01 ten Story enter/exit cycles incl intro, countdown, KO; visible state only [{"step":"MEET","failed":false,"epoch":1},{"step":"MEET","failed":false,"epoch":1},{"step":"COUNTDOWN","failed":false,"epoch":1},{"step":"WAVE_1","failed":true,"epoch":1},{"step":"MEET","failed":false,"epoch":1},{"step":"MEET","failed":false,"epoch":1},{"step":"MEET","failed":false,"epoch":1},{"step":"MEET","failed":false,"epoch":1},{"step":"MEET","failed":false,"epoch":1},{"step":"MEET","failed":false,"epoch":1}]
+PASS A02 modes after Story [{"mode":"coop","players":1,"chests":10,"log":null,"story":false},{"mode":"free","players":4,"chests":10,"log":null,"story":false}]
+PASS A44 ordinary shipping defaults: controlled position + actual R twice {"stage":"cage","epoch":2,"voice":"","card":"SHOOT GARY\nSelect FIGHT · Hold left mouse button or F\nNARRATOR There. I've made it simpler.\nRETURN TO PRACTICE\nRESET STAGE\nCONTROLS"}
+PASS A44 all optional OFF: actual R twice with controlled position {"stage":"none","epoch":1,"step":"SHOOT","card":"KNOCK OUT GARY\nSelect FIGHT · Hold left mouse button or F\nNARRATOR And here is the second.\nSKIP PRACTICE\nCONTROLS"}
+PASS A33 staged completion available same document, lost on reload {"saved":null,"done":false}
+PAGE_ERRORS []
+PASS A31 touch emulation portrait/landscape (not hardware) [{"width":393,"height":851,"x":16,"y":112,"right":377,"bottom":277,"hotbarBottom":89,"text":"MEET GARY\nLeft stick to move · Drag the right side to look\nNARRATOR In the beginning, there was nothing.\nGARY Try it on me.\nSKIP INTRO\nSKIP PRACTICE\nCONTROLS"},{"width":851,"height":393,"x":227.1640625,"y":112,"right":623.8359375,"bottom":257.5,"hotbarBottom":89,"text":"MEET GARY\nLeft stick to move · Drag the right side to look\nNARRATOR In the beginning, there was nothing.\nGARY Try it on me.\nSKIP INTRO\nSKIP PRACTICE\nCONTROLS"}]
+END failures=0

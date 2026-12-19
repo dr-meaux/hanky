@@ -1,0 +1,3 @@
+PASS I1 uses exactly three supplied takes in existing condition, no takes in captions
+PASS G1 has its three original clips; RB_N03 is silent in both
+PASS stop and hide cancel scheduled cues and pause local audio

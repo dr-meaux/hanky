@@ -97,7 +97,7 @@ const cues = {
   C01_N16: {"who":"NARRATOR","kind":"VOICE","pri":"P2","delay":400,"text":"That's all of those."},
   C01_H27: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"CHAPTER 01 COMPLETE · STILL STANDING"},
   C01_H28: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"CONTINUE SURVIVING"},
-  C01_H29: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"Continue from wave 2 in this arena. Your fort stays."},
+  C01_H29: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"Wave 2 · Keep this arena and any terrain changes."},
   C02_T01: {"who":"TREADY","kind":"TEXT_VO_OPTIONAL","pri":"P1","delay":0,"text":"Right. We need a plan."},
   C02_G01: {"who":"GARY","kind":"TEXT_VO_OPTIONAL","pri":"P2","delay":200,"text":"We've got Hanky."},
   C02_T02: {"who":"TREADY","kind":"TEXT_VO_OPTIONAL","pri":"P2","delay":300,"text":"Good. That's most of a plan."},
@@ -160,7 +160,7 @@ const cues = {
   C04_D01: {"who":"GOD","kind":"VOICE","pri":"P1","delay":300,"text":"Yes."},
   C04_T05: {"who":"TREADY","kind":"TEXT_VO_OPTIONAL","pri":"P1","delay":250,"text":"Who made the rest?"},
   C04_D02: {"who":"GOD","kind":"VOICE","pri":"P1","delay":400,"text":"I don't know. It was already there."},
-  C04_H01: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"GOD made the surface. The old entrance is higher up."},
+  C04_H01: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"GOD made the surface. He doesn't know who made the rest. The old entrance is higher up."},
   C04_H02: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"REACH THE OLD ENTRANCE"},
   C04_H03: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"Space · Press again in the air"},
   C04_H04: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"Tap JUMP again in the air."},
@@ -180,7 +180,7 @@ const cues = {
   C05_H03: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"FOLLOW THE OLD PASSAGE"},
   C05_H04: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"CLEAR THE AREA"},
   C05_H05: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"FIND GARY"},
-  C05_S01: {"who":"STAGE","kind":"SILENCE","pri":"P1","delay":700,"text":"[Silence]"},
+  C05_S01: {"who":"STAGE","kind":"SILENCE","pri":"P1","delay":1250,"text":"[Silence]"},
   C05_G01: {"who":"GARY","kind":"TEXT_VO_OPTIONAL","pri":"P1","delay":0,"text":"Hello again."},
   C05_S02: {"who":"STAGE","kind":"SILENCE","pri":"P1","delay":1000,"text":"[Silence]"},
   C05_G02: {"who":"GARY","kind":"TEXT_VO_OPTIONAL","pri":"P1","delay":0,"text":"I found the bottom of the other passage."},
@@ -254,7 +254,10 @@ const cues = {
   RB_N23: {"who":"NARRATOR","kind":"VOICE","pri":"P1","delay":0,"text":"He appears to have learned everything else.","gate":"rebellion"},
   RB_G01: {"who":"GARY","kind":"TEXT_VO_OPTIONAL","pri":"P1","delay":0,"text":"Can I have a go?","gate":"rebellion"},
   M01_H19: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"REWORK DEFENCES"},
-  RB_H17: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"Leave the clearing to prepare for the normal Chapter 1 fight.","gate":"rebellion"}
+  RB_H17: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"Leave the clearing to prepare for the normal Chapter 1 fight.","gate":"rebellion"},
+  C03_H09: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"REACH THE OLD CHAMBER"},
+  C03_H10: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"RETURN TO GARY"},
+  C01_H30: {"who":"HUD","kind":"HUD","pri":"P0","delay":0,"text":"Chapter 2 · Fresh arena. Terrain changes are not carried over."}
 };
 const sequences = {
   "I1": ["C01_N01","C01_N02","C01_N03","C01_N04","C01_N05"],

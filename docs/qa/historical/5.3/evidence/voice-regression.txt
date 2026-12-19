@@ -1,0 +1,80 @@
+PASS six recorded lines: C01_N01, N03, N05, N06, G01, N07 (C01_N01 C01_N03 C01_N05 C01_N06 C01_G01 C01_N07)
+PASS C01_N01: correct speaker
+PASS C01_N01: a cue on the sheet
+PASS C01_N01: the file name the sheet gives it (C01_N01.mp3)
+PASS C01_N01: audio/voice/C01_N01.mp3 is there
+PASS C01_N01: a real MP3 (89 frames, 96 kbps, 44100 Hz)
+PASS C01_N01: as long as voice.js says (2.32 s from its frames, 2.3 s listed)
+PASS C01_N01: in the offline cache (sw.js)
+PASS C01_N03: correct speaker
+PASS C01_N03: a cue on the sheet
+PASS C01_N03: the file name the sheet gives it (C01_N03.mp3)
+PASS C01_N03: audio/voice/C01_N03.mp3 is there
+PASS C01_N03: a real MP3 (65 frames, 96 kbps, 44100 Hz)
+PASS C01_N03: as long as voice.js says (1.70 s from its frames, 1.67 s listed)
+PASS C01_N03: in the offline cache (sw.js)
+PASS C01_N05: correct speaker
+PASS C01_N05: a cue on the sheet
+PASS C01_N05: the file name the sheet gives it (C01_N05.mp3)
+PASS C01_N05: audio/voice/C01_N05.mp3 is there
+PASS C01_N05: a real MP3 (125 frames, 96 kbps, 44100 Hz)
+PASS C01_N05: as long as voice.js says (3.27 s from its frames, 3.24 s listed)
+PASS C01_N05: in the offline cache (sw.js)
+PASS C01_N06: correct speaker
+PASS C01_N06: a cue on the sheet
+PASS C01_N06: the file name the sheet gives it (C01_N06.mp3)
+PASS C01_N06: audio/voice/C01_N06.mp3 is there
+PASS C01_N06: a real MP3 (65 frames, 96 kbps, 44100 Hz)
+PASS C01_N06: as long as voice.js says (1.70 s from its frames, 1.67 s listed)
+PASS C01_N06: in the offline cache (sw.js)
+PASS C01_G01: correct speaker
+PASS C01_G01: a cue on the sheet
+PASS C01_G01: the file name the sheet gives it (C01_G01.mp3)
+PASS C01_G01: audio/voice/C01_G01.mp3 is there
+PASS C01_G01: a real MP3 (74 frames, 96 kbps, 44100 Hz)
+PASS C01_G01: as long as voice.js says (1.93 s from its frames, 1.91 s listed)
+PASS C01_G01: in the offline cache (sw.js)
+PASS C01_N07: correct speaker
+PASS C01_N07: a cue on the sheet
+PASS C01_N07: the file name the sheet gives it (C01_N07.mp3)
+PASS C01_N07: audio/voice/C01_N07.mp3 is there
+PASS C01_N07: a real MP3 (28 frames, 96 kbps, 44100 Hz)
+PASS C01_N07: as long as voice.js says (0.73 s from its frames, 0.71 s listed)
+PASS C01_N07: in the offline cache (sw.js)
+PASS no file in audio/voice without its line in voice.js (6 files)
+PASS voice.js in the offline cache, and a new cache VERSION
+PASS on the page: after sound.js, before storyplay.js
+PASS the server says what an .mp3 is
+PASS C01_N01: on screen 2.60 s, voice 2.3 s (reading time 2.39 s)
+PASS C01_N03: on screen 1.97 s, voice 1.67 s (reading time 1.60 s)
+PASS C01_N05: on screen 3.82 s, voice 3.24 s (reading time 3.82 s)
+PASS C01_N06: on screen 1.97 s, voice 1.67 s (reading time 1.79 s)
+PASS C01_G01: on screen 2.21 s, voice 1.91 s (reading time 2.04 s)
+PASS C01_N07: on screen 1.60 s, voice 0.71 s (reading time 1.60 s)
+PASS a line with no recording keeps its reading time
+PASS with SOUND off, every line keeps its reading time
+PASS the presenter tells dwell which line it is (C01_N07)
+PASS and says 'line' as it comes on screen, which is when the voice starts
+PASS every recording fetched and decoded (6)
+PASS its line comes on screen: it is said
+PASS and goes on while the line is there
+PASS the line goes (the next one, unrecorded): the voice stops
+PASS a line with no recording is only read
+PASS SKIP INTRO (no line on screen): the voice stops
+PASS SOUND switched off mid-line: the voice stops
+PASS with SOUND off, nothing is said
+PASS the next recorded line takes over from the one before
+PASS a recording that has ended is not playing
+PASS leaving the chapter: the voice stops
+PASS decoded just after its line started (0.125 s): still said
+PASS (and stopped with its line)
+PASS ready only 0.45 s into its line: not said late, only read
+PASS before the first tap the files are fetched, not decoded
+PASS and decoded once the audio is awake
+PASS C01_N02: caption only
+PASS C01_N04: caption only
+PASS RB_N03: caption only
+PASS a denied context never queues a source for the next unlock
+PASS mute: pending decode within grace period cannot revive a line
+PASS scene: pending decode within grace period cannot revive a line
+PASS exit: pending decode within grace period cannot revive a line

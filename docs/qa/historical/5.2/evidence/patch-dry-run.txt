@@ -1,0 +1,15 @@
+checking file game/c05play.js
+checking file game/main.js
+checking file game/perf.js
+checking file game/render.js
+checking file game/storyplay.js
+checking file game/style.css
+checking file index.html
+checking file sw.js
+checking file tests/browser-perf.js
+checking file tests/helpers/gl-harness.cjs
+checking file tests/perf-recorder.test.js
+checking file tests/render-camera.test.js
+checking file tests/webgl-startup.test.js
+checking file tools/profile-5.2.cjs
+checking file game/render.js

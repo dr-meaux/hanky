@@ -1,0 +1,1 @@
+BROWSER NOT RUN. Playwright package is available, but its installed-browser executable is absent (chromium_headless_shell-1234); /usr/bin/chromium also resolves to a missing executable. No actual WebGL/screenshot/audio/phone claims. Browser test syntax checked with node --check; added mute, fresh C05 replay, and UI clearing checks for future use.

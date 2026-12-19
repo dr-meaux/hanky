@@ -1,0 +1,11 @@
+criterion,status,actual_evidence,remaining
+Route starts and persistence,PASS technical,36 runs + real UI handoff,Human response not observed
+First changed plan and KO cause,PARTIAL,36 script records with last hit; eight KO runs,No independent human tactics or unique uncredited NPC attribution
+Voluntary retry and chest discovery,OPEN,0 weapon pickups in scripts; voluntary replay not observed,Human free play
+Fresh lobby and late join,PASS technical,Actual Node server and two Net adapters; two Chromium contexts,Human co-op pending
+Shared edit,PASS technical,"A build/B dig, both shared terrain states and inventory",No human coordination
+Recovery and team defeat,PASS technical,"Authorized test-only damage, real recovery and replicated team result",Unassisted human fight pending
+Free/Versus isolation,PASS technical,"Actual server, life rules and browser Wave HUD",No real devices
+Story HUD/voice isolation,PASS technical,8 browser assertions incl active narration exit and mode transitions,Audio state not acoustic quality
+Cue truthful/control retained,PASS control; N/A new cue,No cue or rest change; unchanged control in ZIP,Test clarity only if repeated missed opportunity
+Human two-client check,OPEN,No humans observed,Recruit independently; 3.4 and 6.1 acceptance unknown

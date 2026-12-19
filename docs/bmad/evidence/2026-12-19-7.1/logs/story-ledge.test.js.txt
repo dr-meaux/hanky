@@ -1,0 +1,7 @@
+PASS only three contrasting lip cells between intact shoulders
+PASS 1 wide, walks to clearing: true,true,false,false,false
+PASS 3 wide, walks to clearing: true,true,true,true,true
+PASS no pre-cut shortcut
+PASS jump without digging still leaves DIG to learn
+PASS jump twice without digging still leaves DIG to learn
+PASS walk up built STAIRS

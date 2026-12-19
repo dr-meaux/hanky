@@ -290,11 +290,15 @@ function init(glCanvas, hudCanvas, Sim, Mesh) {
   hx = hud.getContext('2d');
   setupGL();
   /* phones do take a GL context away now and then; get it back and rebuild */
-  cvs.addEventListener('webglcontextlost', e => e.preventDefault());
+  cvs.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    if (typeof HankyPerf !== 'undefined') HankyPerf.event('webgl-context-lost');
+  });
   cvs.addEventListener('webglcontextrestored', () => {
     setupGL();
     chunks.clear();
     if (world) world.dirty.fill(1);
+    if (typeof HankyPerf !== 'undefined') HankyPerf.event('webgl-context-restored');
   });
   resize();
   return true;
@@ -357,7 +361,11 @@ function adapt(now) {
 /* ---------------- the world's meshes ---------------- */
 
 function setWorld(w) {
-  trauma = 0;
+  const profile = typeof HankyPerf !== 'undefined' && HankyPerf.active;
+  const start = profile ? performance.now() : 0;
+  trauma = 0; SHAKE_OFF.fill(0);
+  ease.clear(); selfHidden = false;
+  contacts.clear(); markT = 0; markKo = false; /* no impact from the old arena or attempt */
   pops.length = 0;                        /* words floating over the old world's places mean nothing in this one */
   for (const c of chunks.values()) if (gl) gl.deleteBuffer(c.buf);
   chunks.clear();
@@ -365,6 +373,7 @@ function setWorld(w) {
   world.dirty.fill(1);
   cam.ready = false;
   remesh(Infinity);                       /* the whole arena once: a few tens of milliseconds */
+  if (profile) HankyPerf.event('mesh-swap', {durationMs:performance.now()-start, resources:resources()});
 }
 
 function upload(i) {
@@ -429,8 +438,26 @@ function pointAt(focus, x, y, z) {
   cam.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch));
 }
 
+/* A voxel hit is a hard limit, even closer than the old 0.6-block
+   minimum. Never push the eye past the collision plane to keep a nominal
+   camera distance. The near-wall tank mesh already hides itself. */
+function cameraRoom(x, y, z, dx, dy, dz, distance) {
+  if (!world) return distance;
+  const hit = S.raycast(world, x, y, z, dx, dy, dz, distance);
+  return hit ? hit.t - Math.min(0.3, hit.t * 0.5) : distance;
+}
+function cameraBlocked(x, y, z, ex, ey, ez) {
+  if (!world) return false;
+  const dx = ex - x, dy = ey - y, dz = ez - z, d = Math.hypot(dx, dy, dz);
+  if (!d) return !!S.voxAt(world, Math.floor(x), Math.floor(y), Math.floor(z));
+  return !!S.raycast(world, x, y, z, dx / d, dy / d, dz / d, d);
+}
 function placeCamera(focus, dt, shoulder) {
-  const hx = focus.x, hy = focus.y + S.EYE, hz = focus.z;
+  const hx = focus.x, hz = focus.z, rawEye = (focus.rawY == null ? focus.y : focus.rawY) + S.EYE;
+  let hy = focus.y + S.EYE;
+  /* Step easing can momentarily be on the wrong side of a voxel. The
+     physical player's eye is the fallback, not an origin inside stone. */
+  if (world && S.voxAt(world, Math.floor(hx), Math.floor(hy), Math.floor(hz))) hy = rawEye;
   const b = basis();
   let off = shoulder ? SHOULDER * Math.max(0, Math.min(1, (1.1 - cam.pitch) / 0.5)) : 0;
   if (off && world) {
@@ -440,21 +467,27 @@ function placeCamera(focus, dt, shoulder) {
   const tx = hx + b.rx * off, ty = hy, tz = hz + b.rz * off;
   const k = cam.ready ? Math.min(1, dt * 14) : 1;
   cam.tx += (tx - cam.tx) * k; cam.ty += (ty - cam.ty) * k; cam.tz += (tz - cam.tz) * k;
+  if (cameraBlocked(hx, hy, hz, cam.tx, cam.ty, cam.tz)) {
+    cam.tx = tx; cam.ty = ty; cam.tz = tz;
+  }
 
-  /* where it wants to be, then pulled in front of whatever is in the way —
-     otherwise digging down puts the camera inside the rock you dug through */
+  /* Keep the same easing in open space. At a wall, pull in immediately
+     and also test the *interpolated* eye; a safe destination alone does
+     not make the arc around a corner safe. */
   const cp = Math.cos(cam.pitch);
   const dx = Math.sin(cam.yaw) * cp, dy = Math.sin(cam.pitch), dz = Math.cos(cam.yaw) * cp;
-  let d = cam.dist;
-  if (world) {
-    const hit = S.raycast(world, cam.tx, cam.ty, cam.tz, dx, dy, dz, d);
-    if (hit) d = Math.max(0.6, hit.t - 0.3);
+  let d = cameraRoom(cam.tx, cam.ty, cam.tz, dx, dy, dz, cam.dist);
+  if (d < 0.08) {
+    cam.tx = hx; cam.ty = rawEye; cam.tz = hz;
+    d = cameraRoom(cam.tx, cam.ty, cam.tz, dx, dy, dz, cam.dist);
   }
   const ex = cam.tx + dx * d, ey = cam.ty + dy * d, ez = cam.tz + dz * d;
-  /* pulling in is instant, so a wall never shows; easing back out is gentle */
-  const back = Math.hypot(ex - cam.tx, ey - cam.ty, ez - cam.tz) > Math.hypot(cam.ex - cam.tx, cam.ey - cam.ty, cam.ez - cam.tz);
+  const back = d > Math.hypot(cam.ex - cam.tx, cam.ey - cam.ty, cam.ez - cam.tz);
   const ke = !cam.ready ? 1 : back ? Math.min(1, dt * 6) : 1;
   cam.ex += (ex - cam.ex) * ke; cam.ey += (ey - cam.ey) * ke; cam.ez += (ez - cam.ez) * ke;
+  if (cameraBlocked(cam.tx, cam.ty, cam.tz, cam.ex, cam.ey, cam.ez)) {
+    cam.ex = ex; cam.ey = ey; cam.ez = ez;
+  }
   cam.ready = true;
 }
 
@@ -628,6 +661,45 @@ function hurt(amount) { hurtT = Math.min(0.6, hurtT + 0.12 + amount / 100); }
 function banner(text, secs, sub) { bannerText = text; bannerT = secs; bannerSub = sub || ''; }
 
 const isDown = p => (p.down | 0) !== 0 || p.downT > 0;
+
+/* Confirmed contact: a stationary, high-contrast pair of chevrons beside
+   the victim's existing health bar. No new particles, shake or animation.
+   IDs of players and enemies may overlap. A KO/teleport retires the cue. */
+const contacts = new Map(), CONTACT_TIME = 0.16;
+const contactKey = (id, enemy) => (enemy ? 'e' : 'p') + id;
+function contact(p, enemy) {
+  if (!p || isDown(p) || p.dead || p.hidden || p.hp <= 0) return;
+  contacts.set(contactKey(p.id, enemy), { t: CONTACT_TIME, teleport: p.teleport });
+}
+function clearContact(id, enemy) { contacts.delete(contactKey(id, enemy)); }
+function drawContact(p, enemy, s, bw, y, headY) {
+  if (!contacts.size) return;
+  const key = contactKey(p.id, enemy), c = contacts.get(key);
+  if (!c) return;
+  if (c.teleport !== p.teleport || isDown(p) || p.hp <= 0) { contacts.delete(key); return; }
+  if (s.x < 0 || s.x > W || s.y < 0 || s.y > H) return;
+  /* Do not advertise hits through solid ground. The camera-to-head ray
+     only runs for a live cue, not for every actor on every frame. */
+  const dx = p.x - cam.ex, dy = headY - cam.ey, dz = p.z - cam.ez;
+  const d = Math.hypot(dx, dy, dz);
+  if (d > 0 && S.raycast(world, cam.ex, cam.ey, cam.ez, dx / d, dy / d, dz / d, d)) return;
+  hx.save();
+  hx.lineCap = 'round'; hx.lineJoin = 'round';
+  hx.beginPath();
+  for (const side of [-1, 1]) {
+    const x = s.x + side * (bw / 2 + 5);
+    hx.moveTo(x + side * 5, y - 4); hx.lineTo(x, y); hx.lineTo(x + side * 5, y + 4);
+  }
+  hx.lineWidth = 5; hx.strokeStyle = '#141416'; hx.stroke();
+  hx.lineWidth = 2.5; hx.strokeStyle = '#ffffff'; hx.stroke();
+  hx.restore();
+}
+function ageContacts(dt) {
+  for (const [k, c] of contacts) {
+    c.t -= dt;
+    if (c.t <= 0) contacts.delete(k);
+  }
+}
 /* just back, so nothing hurts yet: drawn blinking. Protected for good (the
    story's Gary and Tready, standing about) is not "just back", and stays put. */
 const isProt = p => p.prot || (p.protT > 0 && p.protT !== Infinity);
@@ -813,8 +885,10 @@ const SHOT = {
 /* words that rise off something in the world and fade: points, finds */
 const pops = [];
 function pop(x, y, z, text, col, secs, big) {
-  pops.push({ x, y, z, text, col: col || '#141416', t: secs || 1.2, max: secs || 1.2, big: !!big });
+  const entry = { x, y, z, text, col: col || '#141416', t: secs || 1.2, max: secs || 1.2, big: !!big };
+  pops.push(entry);
   if (pops.length > 24) pops.shift();
+  return () => { entry.t = 0; };
 }
 
 /* ---------------- drawing ---------------- */
@@ -825,6 +899,7 @@ function frame(v, o) {
   const dt = o.dt, me = o.me;
   if (!gl || !world) return;
   adapt(performance.now());
+  stats.meshed = stats.meshMs = 0;
   remesh(6, 4);
   clock += dt;
   stats.boxes = 0; stats.calls = 0;
@@ -836,7 +911,7 @@ function frame(v, o) {
 
   /* out of a round, you watch someone who is still in it */
   const focus = o.focus || me || v.players[0];
-  if (focus) placeCamera({ x: focus.x, y: ys.get(focus.id), z: focus.z }, dt, !!me && !o.focus && !isDown(me));
+  if (focus) placeCamera({ x: focus.x, y: ys.get(focus.id), rawY: focus.y, z: focus.z }, dt, !!me && !o.focus && !isDown(me));
   else placeCamera({ x: S.SX / 2, y: S.SURFACE + 0.5, z: S.SZ / 2 }, dt, false);
 
   /* 62 degrees tall suits a landscape screen; held upright that leaves a
@@ -845,6 +920,9 @@ function frame(v, o) {
   const fovy = Math.min(95 * Math.PI / 180, Math.max(62 * Math.PI / 180, 2 * Math.atan(Math.tan(29 * Math.PI / 180) / aspect)));
   perspective(PROJ, fovy, aspect, 0.08, 260);
   const sh = shakeAt(dt);
+  if ((sh[0] || sh[1] || sh[2]) && (Math.hypot(cam.ex-cam.tx, cam.ey-cam.ty, cam.ez-cam.tz) < 0.5 ||
+      cameraBlocked(cam.ex, cam.ey, cam.ez, cam.ex + sh[0], cam.ey + sh[1], cam.ez + sh[2]) ||
+      cameraBlocked(cam.tx, cam.ty, cam.tz, cam.tx + sh[0] * 0.6, cam.ty + sh[1] * 0.6, cam.tz + sh[2] * 0.6))) sh.fill(0);
   lookAt(VIEW, cam.ex + sh[0], cam.ey + sh[1], cam.ez + sh[2], cam.tx + sh[0] * 0.6, cam.ty + sh[1] * 0.6, cam.tz + sh[2] * 0.6);
   mul(VP, PROJ, VIEW);
   extractPlanes();
@@ -1015,6 +1093,7 @@ function drawHud(v, o, ys, dt) {
       const bw = 34, bx = s.x - bw / 2, by = s.y + 4;
       hx.fillStyle = 'rgba(20,20,22,.55)'; hx.fillRect(bx - 1, by - 1, bw + 2, 6);
       hx.fillStyle = S.colorOf(p.color).body; hx.fillRect(bx, by, bw * Math.max(0, p.hp) / S.HP_MAX, 4);
+      drawContact(p, false, s, bw, by + 2, (ys.get(p.id) || p.y) + S.PH + 0.45);
     }
   }
 
@@ -1026,7 +1105,9 @@ function drawHud(v, o, ys, dt) {
     const bw = e.kind === 'brute' ? 40 : 26, bx = s.x - bw / 2;
     hx.fillStyle = 'rgba(20,20,22,.55)'; hx.fillRect(bx - 1, s.y - 1, bw + 2, 5);
     hx.fillStyle = '#e8172a'; hx.fillRect(bx, s.y, bw * Math.max(0, e.hp) / e.maxHp, 3);
+    drawContact(e, true, s, bw, s.y + 1.5, e.y + e.h + 0.35);
   }
+  ageContacts(dt);
 
   /* points and finds, rising off where they happened */
   for (let i = 0; i < pops.length; i++) {
@@ -1174,12 +1255,21 @@ function drawHud(v, o, ys, dt) {
   }
 }
 
+/* Owned resource counts, not driver memory measurements. */
+function resources() {
+  let chunkBytes = 0;
+  for (const c of chunks.values()) chunkBytes += c.verts * M.STRIDE;
+  return {chunkBuffers:chunks.size,chunkVertexBytes:chunkBytes,staticBuffers:gl?4:0,
+    cameraEaseEntries:ease.size,parts:parts.length,pops:pops.length,feed:feedList.length};
+}
 return {
-  init, resize, setWorld, frame, look, basis, aim, pointAt, setHint, cam, stats, setQuality, shake,
+  init, resize, setWorld, frame, resources, look, basis, aim, pointAt, setHint, cam, stats, setQuality, shake,
   get quality() { return { mode: qMode, level: Q.id, scale: DPR, fps: stats.fps }; },
+  get cameraClipped() { return world && (!!S.voxAt(world, Math.floor(cam.ex), Math.floor(cam.ey), Math.floor(cam.ez)) ||
+    !!S.voxAt(world, Math.floor(cam.tx), Math.floor(cam.ty), Math.floor(cam.tz))); },
   get selfHidden() { return selfHidden; },
   get shaking() { return trauma; },
-  burst, ring, feed, marker, hurt, banner, pop,
+  burst, ring, feed, marker, hurt, banner, pop, contact, clearContact,
   get width() { return W; }, get height() { return H; }
 };
 });

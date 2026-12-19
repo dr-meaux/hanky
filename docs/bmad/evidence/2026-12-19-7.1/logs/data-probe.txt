@@ -1,0 +1,12 @@
+PASS manifest: 246 rows, unique, all fields match canonical CSV
+PASS recording list: 97 rows, unique, all fields match canonical CSV
+INFO 97 recording candidates, not required audio assets
+PASS unchanged copies: exit=0; expected accept; PASS cue sheet: 246 cues, 22 sequences, game/cues.js up to date
+PASS changed manifest revision: exit=1; expected reject; FAIL game/cues.js has drifted from the sheet: run node tools/cues.js
+GAP manifest-only altered English: exit=0; expected reject; PASS cue sheet: 246 cues, 22 sequences, game/cues.js up to date
+GAP manifest-only invalid ID: exit=0; expected reject; PASS cue sheet: 246 cues, 22 sequences, game/cues.js up to date
+PASS canonical invalid ID: exit=1; expected reject; FAIL bad id: "bad id"
+FAIL game/cues.js has drifted from the sheet: run node tools/cues.js
+PASS dangling sequence ID: exit=1; expected reject; FAIL sequence DJ names a missing cue NOPE_H99
+FAIL game/cues.js has drifted from the sheet: run node tools/cues.js
+PASS generated game/cues.js unchanged

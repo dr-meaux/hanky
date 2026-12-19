@@ -1,0 +1,24 @@
+baseline fast clear: {
+  confirm: false,
+  step: 'DONE',
+  gary: true,
+  note: 'M01_H05',
+  modal: false,
+  near: true
+}
+first greeting after final kill: 0.72s
+baseline fast clear: {
+  confirm: true,
+  step: 'DONE',
+  gary: true,
+  note: 'M01_H05',
+  modal: true,
+  near: true
+}
+first greeting after final kill: 0.72s
+tank eye 64.5,32.2,90.5 anchor clear: false mouth clear: true
+tank eye 66.5,32.2,91.5 anchor clear: false mouth clear: true
+tank eye 57.5,32.2,102.5 anchor clear: false mouth clear: true
+tank eye 64.5,32.2,103.5 anchor clear: true mouth clear: true
+tank eye 71.5,32.2,102.5 anchor clear: true mouth clear: true
+tank eye 56.5,32.2,98.5 anchor clear: true mouth clear: true

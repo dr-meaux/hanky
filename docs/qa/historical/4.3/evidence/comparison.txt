@@ -1,0 +1,34 @@
+4.2 {
+  step: 'DONE',
+  gary: true,
+  warning: 'M01_H05',
+  modal: false,
+  greeting: true,
+  latency: 0.72
+} 
+4.3 {
+  step: 'DONE',
+  gary: true,
+  warning: null,
+  modal: false,
+  greeting: true,
+  latency: 1.27
+} 
+4.2 with open restart {
+  step: 'DONE',
+  gary: true,
+  warning: 'M01_H05',
+  modal: true,
+  greeting: true,
+  latency: 0.72
+} 
+4.3 with open restart {
+  step: 'FIND',
+  gary: true,
+  warning: null,
+  modal: true,
+  greeting: false,
+  latency: null,
+  afterBack: 'DONE'
+}
+PASS candidate retires stale warning, adds only the short quiet beat, defers reunion under restart, and resumes on BACK.

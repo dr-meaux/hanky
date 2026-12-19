@@ -1,0 +1,63 @@
+name: HANKY QA
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Run unit, integration, paired and server checks
+        shell: bash
+        run: |
+          mkdir -p results
+          git rev-parse HEAD > results/commit.txt
+          npm test 2>&1 | tee results/suite.log
+          node tests/probe-wave62.js > results/paired.json
+          cmp results/paired.json docs/qa/integrated/probe.json
+          node tests/server-wave62.js 2>&1 | tee results/server.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checks-${{ github.sha }}
+          path: results/
+          retention-days: 30
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          npm ci
+          npm install --prefix "$RUNNER_TEMP/browser" playwright@1.56.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser and two-context checks
+        shell: bash
+        run: |
+          export PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright"
+          export HANKY_URL=http://localhost:8080/ PORT=8080 OUT="$PWD/results"
+          mkdir -p results
+          git rev-parse HEAD > results/commit.txt
+          node server/index.js > results/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused "$HANKY_URL" -o /dev/null
+          failed=0
+          for test in mobile perf audition result-choice wave62; do
+            timeout 180 node "tests/browser-$test.js" 2>&1 | tee "results/$test.log" || failed=1
+          done
+          exit "$failed"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromium-${{ github.sha }}
+          path: results/
+          retention-days: 30

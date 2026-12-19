@@ -1,0 +1,29 @@
+ok   cue sheet  1 passed
+ok   input-touch.test.js  18 passed
+ok   integration.test.js  8 passed
+ok   mesh.test.js  1 passed
+ok   music.test.js  38 passed
+ok   perf-recorder.test.js  2 passed
+ok   qa.test.js  5 passed
+ok   render-camera.test.js  4 passed
+ok   sim-coop.test.js  70 passed
+ok   sim-dig.test.js  39 passed
+ok   sim-fight.test.js  45 passed
+ok   story-c02.test.js  86 passed
+ok   story-c03.test.js  100 passed
+ok   story-c04.test.js  103 passed
+ok   story-c05.test.js  92 passed
+ok   story-c06.test.js  78 passed
+ok   story-finale.test.js  70 passed
+ok   story-ledge.test.js  7 passed
+ok   story-rebellion.test.js  269 passed
+ok   story-result-choice.test.js  30 passed
+ok   story-runner.test.js  103 passed
+ok   story-shaft.test.js  65 passed
+ok   story-sim.test.js  43 passed
+ok   story-talk.test.js  77 passed
+ok   voice-audition.test.js  6 passed
+ok   voice.test.js  80 passed
+ok   webgl-startup.test.js  2 passed
+
+1442 passed, 0 failed, 13.0s

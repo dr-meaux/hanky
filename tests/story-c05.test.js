@@ -34,21 +34,21 @@ function setup(opt) {
   const features = Object.assign({}, Story.FEATURES, opt.features || {});
   const r = new C05.Runner({ touch: !!opt.touch, features });
   const pres = new P.Presenter({ cues: Cues, features, dwell: Story.dwell });
-  const st = { seqs: [], completes: 0, lines: [], who: [], held: 0, restored: 0, shown: 0, shakes: 0, events: [] };
+  const st = { seqs: [], completes: 0, lines: [], who: [], held: 0, restored: 0, shown: 0, shownAt: [], shakes: 0, hushes: 0, events: [] };
   const heard = evs => {
     for (const e of evs) {
-      st.events.push(e);
+      st.events.push(Object.assign({ t: r.t }, e));
       if (e.type === 'line') { st.lines.push(e.name); st.who.push(Cues.cues[e.name].who); }
     }
   };
   const stage = new C05.Stage(S, w, r, {
     seq: n => { st.seqs.push(n); pres.play(n, C05.talk(r, { name: n })); },
     say: c => pres.play(c, { once: false }),
-    hush: () => pres.leave(),
+    hush: () => { st.hushes++; pres.leave(); },
     shake: () => st.shakes++,
     held: () => st.held++,
     restored: () => { st.restored++; pres.leave(); },
-    gary: () => st.shown++,
+    gary: () => { st.shown++; st.shownAt.push(r.t); },
     complete: () => st.completes++
   });
   const h = stage.setUp();
@@ -249,14 +249,16 @@ function throughFight(t) {
   ok(r.view().left === 3, 'one beaten: 3 LEFT');
   killAll(w);
   t.step(2 / 60);
-  ok(r.step === 'FIND' && r.facts.encounterCleared && r.facts.garyShown && st.shown === 1, 'the four beaten: Gary is put at his anchor, now that it is safe');
+  ok(r.step === 'FIND' && r.facts.encounterCleared && r.facts.garyShown && st.shown === 1, 'the four beaten: Gary is put at the niche mouth, now that it is safe');
   const g = S.getPlayer(w, G);
-  ok(g && g.untargetable && g.protT === Infinity && g.name === 'GARY' && Math.hypot(g.x - L.anchor.x, g.z - L.anchor.z) < 0.01 &&
-     r.view().obj === 'C05_H05' && r.view().mark === 'gary', 'FIND GARY, and Gary marked: never hurt, never a target');
+  ok(g && g.untargetable && g.protT === Infinity && g.name === 'GARY' && Math.hypot(g.x - L.reunion.x, g.z - L.reunion.z) < 0.01 &&
+     r.view().obj === 'C05_H05' && r.view().mark === 'gary', 'FIND GARY, at the niche mouth and marked: never hurt, never a target');
   t.step(1);
   ok(r.step === 'FIND' && !r.facts.garyFound, 'A22: having been there before counts for nothing');
-  put(h, g.x + 2, g.z, g.y);
-  t.step(2 / 60);
+  const meet = hand(h, [{ x: 64.5, z: 98.5, stand: 31, walk: true },
+    { x: g.x + 1.6, z: g.z, stand: g.y, walk: true }]);
+  t.step(12, meet.each);
+  ok(meet.k === 2, 'careful safe approach: actually walk across the chamber into the niche');
   ok(r.step === 'DONE' && r.facts.garyFound && r.facts.chapterComplete && r.facts.garyStatus === 'found' && st.completes === 1 && st.seqs.indexOf('reunion') >= 0,
      'next to him now: found, the chapter complete and saved, the reunion asked for');
   const v = r.view();
@@ -268,6 +270,120 @@ function throughFight(t) {
   ok(st.who.slice(st.lines.indexOf('C05_G01')).join() === 'GARY,GARY,GARY,GOD,GARY', 'Gary\'s lines as GARY, the narrator\'s as GOD');
   put(h, 60.5, 92.5, 31); t.step(1); put(h, g.x + 2, g.z, g.y); t.step(1);
   ok(st.completes === 1 && st.seqs.filter(n => n === 'reunion').length === 1, 'back next to him: nothing more');
+}
+
+/* ---- Story 4.3: sightline + quiet space, without changing the route ---- */
+{
+  const w=C05.build(S);
+  const a=L.anchor, b=L.reunion;
+  const eyePoints=[[64.5,32.2,90.5],[66.5,32.2,91.5],[57.5,32.2,102.5],[64.5,32.2,103.5],[71.5,32.2,102.5],[56.5,32.2,98.5]];
+  const clear=(q,spot)=>{
+    const d=[spot.x-q[0],spot.stand+1.2-q[1],spot.z-q[2]],len=Math.hypot(...d);
+    return !S.raycast(w,...q,...d.map(v=>v/len),len);
+  };
+  const old=eyePoints.filter(q=>clear(q,a)).length, now=eyePoints.filter(q=>clear(q,b)).length;
+  ok(old===3 && now===6, 'tank-eye sightlines to Gary: canonical anchor '+old+'/6, reunion mouth '+now+'/6 sampled chamber positions');
+  ok(C05.roomAt(S,w,b.x,b.stand,b.z) && C05.garySpot(S,w).x===a.x,
+     'C05 preferred spot has real room; default canonical anchor for C06 unchanged');
+  const h={x:51.5,y:31,z:98.5};
+  const g={x:b.x,y:b.stand,z:b.z};
+  ok(C05.canMeet(S,w,h,g), 'near and visible meets Gary without any particular camera direction');
+  S.setVoxel(w,52,31,98,S.BRICK,true);
+  S.setVoxel(w,52,32,98,S.BRICK,true);
+  ok(C05.near(h,g) && !C05.canMeet(S,w,h,g), 'distance alone cannot meet Gary through a player-built wall');
+  // Force the mouth/nearby spots to be unusable, verify a safe authored
+  // fallback at the original far end is still available.
+  for(let x=50;x<=56;x++) for(let z=95;z<=101;z++) if(x>=49 && x<=74)
+    S.setVoxel(w,x,31,z,S.BRICK,true);
+  const fallback=C05.garySpot(S,w,b)||C05.garySpot(S,w);
+  ok(fallback && fallback.x<50 && C05.roomAt(S,w,fallback.x,fallback.y,fallback.z),
+     'edited mouth: fallback searches the original niche instead of spawning into blocks');
+}
+{
+  // Walk the authored way from actual spawn, dig the cap, descend, and
+  // run to the niche before the fight is cleared. Combat outcomes are
+  // staged with real sim kill events to isolate reunion presentation.
+  const t=setup(), {w,h,r,st,pres,stage}=t;
+  h.protT=Infinity; // test control: no survival claim in this path.
+  const start=hand(h,[{x:64.5,z:73.5,stand:TOP,walk:true}]);
+  t.step(8,start.each); t.step(.2);
+  ok(start.k===1 && S.dig(w,h,64,L.capY,73,{}), 'careful descent: walk from spawn to B and really dig one block');
+  ok(t.until(()=>r.step==='DESCEND'&&r.saved?.label==='opened',5) && r.facts.opened,
+     'careful descent: the cap gives way and the opening and physical reach both count');
+  // A real walking approach may land on the first shaft ledge. Cross
+  // to the centre to descend; don't walk through the shaft's solid walls.
+  const centre=hand(h,[{x:64.5,z:73.5,stand:37,walk:true}]);
+  t.step(10,centre.each);t.step(.1);
+  console.log('INFO careful shaft descent:',JSON.stringify({x:h.x,y:h.y,z:h.z,centre:centre.k,step:r.step}));
+  const down=hand(h,[{x:64.5,z:78.5,stand:37,walk:true},{x:64.5,z:90.5,stand:31,walk:true}]);
+  t.step(12,down.each);
+  ok(down.k===2&&t.until(()=>r.enc?.state==='ACTIVE',4), 'careful descent: the actual junction and stairs lead to the normal four-enemy fight');
+  const race=hand(h,[{x:64.5,z:98.5,stand:31,walk:true},{x:51.5,z:98.5,stand:31,walk:true}]);
+  t.step(12,race.each);t.step(.15);
+  ok(race.k===2 && r.enc.state==='ACTIVE' && !stage.gary && !r.facts.garyFound,
+     'race to the niche using real movement while enemies live: no Gary and no reunion');
+  // Put an otherwise stale refusal and optional presentation in flight.
+  stage.apply(r.dispatch({type:'build',ok:false,reason:'material'}));
+  pres.play('C05_D02',{once:false}); // test fault injection without a guard
+  const clearAt=r.t;
+  killAll(w);
+  ok(t.until(()=>r.step==='DONE',2) && r.facts.garyFound && stage.gary && st.shown===1 && st.completes===1,
+     'last kill in the niche: safe, visible current reunion occurs exactly once');
+  ok(!r.view().hint && !r.view().modal && !r.view().obj && pres.playing==='reunion' && !pres.current,
+     'last combat/old warning is cleared; only the quiet reunion remains');
+  // The quiet beat must not gate input; move by a small amount and return.
+  const x=h.x;
+  h.in.mx=0.4;t.step(.15);h.in.mx=0;t.step(.05);
+  ok(h.x>x+0.05 && r.step==='DONE' && !pres.current,'movement live during the quiet beat, no forced camera/control lock in runner');
+  ok(t.until(()=>pres.current?.id==='C05_G01',2), 'Hello again arrives after the initial silence');
+  const greeting=st.events.find(e=>e.type==='line'&&e.name==='C05_G01');
+  ok(greeting && greeting.t-clearAt>=1.20 && greeting.t-clearAt<1.6 && !st.events.some(e=>e.type==='line'&&e.name==='C05_D02'&&e.t>=clearAt),
+     'fast approach: greeting follows the last kill by enough time for the 1.1s score pop to fade');
+  console.log('INFO fast clear to greeting: '+(greeting ? (greeting.t-clearAt).toFixed(2) : 'not observed')+'s simulated; pre-clear movement real; kills/protection staged');
+  t.skip();
+  ok(r.facts.garyFound&&r.facts.chapterComplete&&!pres.busy&&st.completes===1&&Cues.cues.M01_H10.text.includes('Clear the way back'),
+     'skip at the greeting with no Chapter 1 receipt: same return goal, no false practice memory');
+}
+{
+  // Build a barrier before approaching the safe and visible Gary.
+  const t=setup();openFromTop(t);throughFight(t);
+  const {w,h,r,stage}=t,g=stage.gary;
+  put(h,g.x-2,g.z,g.y);
+  S.setVoxel(w,Math.floor(g.x-1),31,Math.floor(g.z),S.BRICK,true);
+  S.setVoxel(w,Math.floor(g.x-1),32,Math.floor(g.z),S.BRICK,true);
+  t.step(.3);
+  ok(C05.near(h,g) && !r.now.nearGary && r.step==='FIND' && r.view().obj==='C05_H05',
+     'after clear, a player-built wall still blocks the actual reunion; honest FIND GARY stays');
+  ok(S.dig(w,h,Math.floor(g.x-1),31,Math.floor(g.z),{}) &&
+     S.dig(w,h,Math.floor(g.x-1),32,Math.floor(g.z),{}),'player repairs their own obstruction by digging');
+  ok(t.until(()=>r.step==='DONE',2)&&r.facts.garyFound,'opening sightline while actually nearby recovers reunion');
+}
+{
+  // A restart prompt must not cover an automatic greeting or trick the
+  // run into awarding completion as the player is restoring.
+  const trial=()=>{
+    const t=setup();openFromTop(t);
+    put(t.h,64.5,92.5,31);
+    t.until(()=>t.r.enc?.state==='ACTIVE',4);
+    put(t.h,L.reunion.x-2,L.reunion.z,L.reunion.stand);t.step(.1);
+    t.ui('restart');killAll(t.w);t.step(.3);
+    return t;
+  };
+  const a=trial();
+  ok(a.r.step==='FIND'&&a.r.confirm==='restart'&&a.r.facts.garyShown&&!a.r.facts.garyFound&&a.r.view().modal&&!a.pres.busy,
+     'last kill with restart confirmation open: wait for the player, no greeting behind a modal');
+  a.ui('back');a.step(.1);
+  ok(a.r.step==='DONE'&&a.st.completes===1&&!a.r.view().modal&&a.pres.playing==='reunion',
+     'BACK: the same current safe encounter resumes, the reunion once');
+  const b=trial(), ep=b.r.epoch;
+  b.ui('yes');b.step(.1);
+  ok(b.r.epoch===ep+1&&b.r.step==='FIGHT'&&!b.stage.gary&&!b.r.facts.garyFound&&b.st.completes===0&&!b.st.seqs.includes('reunion'),
+     'YES: checkpoint restoration wins the batch, no stale completion or greeting');
+  ok(b.until(()=>b.r.enc?.state==='ACTIVE',4),'retry: fresh roster, no stale reveal');
+  killAll(b.w);b.until(()=>b.r.step==='FIND'&&b.r.facts.garyShown,2);
+  const g=b.stage.gary;put(b.h,g.x+2,g.z,g.y);b.step(.1);b.skip();
+  ok(b.r.step==='DONE'&&b.st.completes===1&&b.st.seqs.filter(n=>n==='reunion').length===1&&!b.pres.busy,
+     'retry then skip the initial quiet beat: one true reunion and no fake heard line');
 }
 
 /* ---- the reunion skipped ---- */

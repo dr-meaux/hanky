@@ -5,9 +5,52 @@
    See browser-rebellion.js for the shooting route. */
 'use strict';
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { chromium, devices } = require(process.env.PLAYWRIGHT || 'playwright');
 const URL = process.env.HANKY_URL || 'http://localhost:8080/';
 const OUT = (process.env.OUT || require('os').tmpdir()) + '/';
+
+/* Log actual runner events and presenter transitions; no gameplay state or
+   inputs are changed. Game time excludes menu/background time, wall time
+   includes test waits. First subsequent motion proves control is available. */
+function installTrace() {
+  const trace = window.__refusalTrace = [];
+  let runner = null, movedEpoch = 0;
+  function record(type, data) {
+    trace.push({ type, ms: Math.round(performance.now()), t: runner && runner.t,
+      stage: runner && runner.reb.stage, epoch: runner && runner.epoch, ...data });
+  }
+  const P = Story.Runner.prototype, batch = P.batch, staged = P.staged, tick = P.tick;
+  P.batch = function (events) {
+    runner = this;
+    for (const e of events) if (e.type === 'escaped' || e.type === 'gapFall' || e.type === 'dig' ||
+      e.type === 'ko' || e.type === 'build' || e.type === 'ui' || (e.type === 'hit' && e.kind === 'slam' && e.real > 0))
+      record('action', { event: { ...e } });
+    const before = this.reb.pending, out = batch.apply(this, arguments);
+    if (this.reb.pending && this.reb.pending !== before) record('pending', { to: this.reb.pending.to, line: this.reb.pending.line, early: !!this.reb.pending.early });
+    return out;
+  };
+  P.staged = function (stage, ok) {
+    runner = this;
+    const out = staged.apply(this, arguments), d = HANKY.story, h = HANKY.world.players[0];
+    record('scene', { to: stage, ok, line: d.talk.line, playing: d.talk.playing, inventory: h.inv, facts: { ...this.facts } });
+    return out;
+  };
+  P.tick = function () {
+    runner = this;
+    const out = tick.apply(this, arguments), h = HANKY.world.players[0];
+    if (h && this.epoch !== movedEpoch && Math.hypot(h.vx, h.vz) > 0.5) {
+      movedEpoch = this.epoch;
+      record('motion', { x: h.x, y: h.y, z: h.z });
+    }
+    return out;
+  };
+  const emit = Presenter.Presenter.prototype.emit;
+  Presenter.Presenter.prototype.emit = function (type, name, ids, why) {
+    if (/^RB_N/.test(name) || name === 'gap_reply') record('talk', { event: type, name, why });
+    return emit.apply(this, arguments);
+  };
+}
 
 async function play(browser, phone) {
   const name = phone ? 'touch' : 'desktop';
@@ -56,7 +99,7 @@ async function play(browser, phone) {
     await wait(() => HANKY.story.facts.digCollected);
   }
 
-  await page.goto(URL + '?rebellion=on');
+  await page.goto(URL); // ordinary STORY, branch enabled by default
   await wait(() => window.HANKY && HANKY.phase === 'name');
   if (!phone && await page.evaluate(() => 'serviceWorker' in navigator)) {
     await wait(() => !!navigator.serviceWorker.controller);
@@ -65,6 +108,9 @@ async function play(browser, phone) {
     await wait(() => window.HANKY && HANKY.phase === 'name');
     check(await page.evaluate(() => !navigator.onLine && Story.FEATURES.rebellion), 'cached game reopens offline');
   }
+  if (phone && await page.evaluate(() => Sound.on)) await tap('#bSound');
+  check(await page.evaluate(() => Sound.on) === !phone, phone ? 'sound off for fast route' : 'sound on for slow route');
+  await page.evaluate(installTrace);
   await tap('#bSoloStory'); await tap('#bSolo');
   await wait(() => HANKY.story && HANKY.story.step === 'MEET');
   /* Turn the shoulder view a few degrees to drive straight up the middle. */
@@ -75,13 +121,15 @@ async function play(browser, phone) {
   await drive(55.2); await slam();
   await wait(() => HANKY.story.reb.stage === 'cage');
   check(await page.evaluate(() => HANKY.story.epoch === 2), 'walk to Gary and follow him for the second slam');
+  if (!phone) await wait(() => HANKY.story.talk.line === 'RB_N03');
   await drag(12, 0);
   await drive(44.5); await slam();
   await wait(() => !Sim.voxAt(HANKY.world, 64, 37, 45));
   await drive(50.1);
   await wait(() => HANKY.world.players[0].slamCd <= 0);
   await slam();
-  await wait(() => HANKY.story.reb.stage === 'wall' && document.querySelector('#story').innerText.includes('permanent.'));
+  await wait(() => HANKY.story.reb.stage === 'wall');
+  if (!phone) await wait(() => document.querySelector('#story').innerText.includes('permanent.'));
   check(await page.evaluate(() => HANKY.story.epoch === 3 && !HANKY.story.facts.shotKoGary), 'break out of the cage and bring up the wall');
   await screenshot('entry');
   if (phone) {
@@ -90,14 +138,16 @@ async function play(browser, phone) {
       await page.setViewportSize({ width, height });
       check(await page.evaluate(() => {
         const r = document.getElementById('story').getBoundingClientRect();
-        return r.top >= document.getElementById('hotbar').getBoundingClientRect().bottom &&
-          (r.right < innerWidth / 2 || r.bottom < innerHeight / 2);
+        const bar = document.getElementById('hotbar').getBoundingClientRect();
+        const separate = r.top >= bar.bottom || r.bottom <= bar.top || r.right <= bar.left || r.left >= bar.right;
+        return separate && (r.right <= innerWidth / 2 - 20 || r.bottom <= innerHeight / 2 - 20);
       }), width + '×' + height + ' card clears the hotbar and crosshair');
     }
     await page.setViewportSize(original);
   }
 
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const attempts = phone ? 1 : 2;
+  for (let attempt = 0; attempt < attempts; attempt++) {
     await drag(12, 0); await drive(44.5);
     await press('2', '#hotbar .slot:nth-child(2)');
     await drag(0, 164);
@@ -105,7 +155,7 @@ async function play(browser, phone) {
       document.querySelector('#story .hint').innerText.includes('FIGHT')), 'selecting BLOCK leaves the shooting instruction on the card');
     await dig();
     check(await page.evaluate(() => !Sim.voxAt(HANKY.world, 64, 35, 45) && Sim.voxAt(HANKY.world, 64, 37, 45) === 5), 'open the dirt below the rock');
-    if (!attempt) {
+    if (attempt + 1 < attempts) {
       await tap('#story button[data-id="resetStage"]');
       await wait(() => HANKY.story.epoch === 4);
       check(await page.evaluate(() => Sim.voxAt(HANKY.world, 64, 35, 45) === 2 && HANKY.world.players[0].inv === 30 &&
@@ -123,12 +173,30 @@ async function play(browser, phone) {
   await wait(() => HANKY.story.reb.stage === 'gap');
   check(await page.evaluate(() => HANKY.story.step === 'SHOOT' && HANKY.world.players[0].inv === 63),
     'the tunnel line leads into the two floating platforms');
+  /* Verify the reset action itself while the gap card is active. */
+  if (phone) {
+    const original = page.viewportSize();
+    for (const [width, height] of [[360,640],[390,844],[640,360],[844,390]]) {
+      await page.setViewportSize({width,height});
+      await screenshot('gap-' + width + 'x' + height);
+      check(await page.evaluate(() => {
+        const r = document.getElementById('story').getBoundingClientRect();
+        const b = document.querySelector('#story button[data-id="resetStage"]').getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth &&
+          (r.right <= innerWidth/2 - 20 || r.bottom <= innerHeight/2 - 20) &&
+          b.top >= r.top && b.bottom <= r.bottom;
+      }), width + '×' + height + ' gap reset stays outside aim and inside the card');
+    }
+    await page.setViewportSize(original);
+    const epoch = await page.evaluate(() => HANKY.story.epoch);
+    await tap('#story button[data-id="resetStage"]');
+    await wait(epoch => HANKY.story.epoch > epoch && HANKY.story.reb.stage === 'gap',epoch);
+  }
   await drag(6, 0);
   await press('4', '#hotbar .slot:nth-child(4)');
   check(await page.evaluate(() => HANKY.story.view.obj === 'RB_H16' &&
     document.querySelector('#story .hint').innerText.includes('FIGHT')), 'selecting FLOOR earns no route hint');
-  let frontier = 44;
-  while (frontier < 59) {
+  async function floor(frontier) {
     await drive(frontier - 2.1);
     const stock = await page.evaluate(() => HANKY.world.players[0].inv);
     await press('r', '#bAct2');
@@ -139,12 +207,36 @@ async function play(browser, phone) {
       return z;
     });
     check(next > frontier, 'FLOOR extends the bridge through row ' + (next - 1));
-    frontier = next;
+    return next;
+  }
+  /* Slow desktop pass: lay just one real FLOOR, then drive off it. A
+     fall and a made floor must not count as arrival. Reset using the UI. */
+  if (!phone) {
+    await floor(44);
+    check(await page.evaluate(() => !HANKY.story.reb.escaped && !HANKY.story.reb.pending && !HANKY.story.talk.heard.includes('RB_N10')), 'one placed floor is not a crossing');
+    await press('1', '#hotbar .slot:nth-child(1)');
+    await page.keyboard.down('w');
+    try { await wait(() => HANKY.story.view.hint === 'RB_H11'); }
+    finally { await page.keyboard.up('w'); }
+    check(await page.evaluate(() => HANKY.world.players[0].y < 52 && !HANKY.story.reb.escaped && !HANKY.story.reb.pending && !HANKY.story.talk.heard.includes('RB_N10') && !HANKY.story.facts.reachedClearing), 'failed bridge: real fall, recovery hint, no false crossing or clearing');
+    await screenshot('fall');
+    const before = await page.evaluate(() => ({ epoch: HANKY.story.epoch, facts: { ...HANKY.story.facts } }));
+    await tap('#story button[data-id="resetStage"]');
+    await wait(epoch => HANKY.story.epoch === epoch + 1, before.epoch);
+    check(await page.evaluate(f => HANKY.world.players[0].inv === 63 && HANKY.world.players[0].y === 54 && !Sim.voxAt(HANKY.world, 64, 53, 44) && !HANKY.story.reb.escaped && HANKY.story.view.hint !== 'RB_H11' && JSON.stringify(HANKY.story.facts) === JSON.stringify(f), before.facts), 'gap reset restores stock and platforms, preserves exactly the real facts');
+    await drag(6, 0); await press('4', '#hotbar .slot:nth-child(4)');
+  }
+  let frontier = 44;
+  while (frontier < 59) {
+    frontier = await floor(frontier);
+    check(await page.evaluate(() => !HANKY.story.reb.escaped && !HANKY.story.reb.pending), 'placing FLOOR still does not count as arrival');
   }
   await press('1', '#hotbar .slot:nth-child(1)');
   await drive(60.4);
   check(await page.evaluate(() => HANKY.world.players[0].y === 54 && HANKY.world.players[0].inv === 18 &&
-    !HANKY.story.reb.pending), 'walk across with two spare floors and choose whether to slam');
+    HANKY.story.reb.escaped && !HANKY.story.reb.pending), 'walk across with two spare floors and choose whether to slam');
+  await screenshot('arrival');
+  if (!phone) await wait(() => HANKY.story.talk.line === 'RB_N10' || HANKY.story.talk.heard.includes('RB_N10'));
   await slam();
   await wait(() => document.getElementById('story').innerText.includes('Fine.'));
   await wait(() => document.getElementById('story').innerText.includes('rest of the tutorial yourself.'));
@@ -160,6 +252,21 @@ async function play(browser, phone) {
   check(await page.evaluate(() => HANKY.world.enemies.length === 0 && HANKY.world.players[0].inv === 30 &&
     HANKY.story.facts.skipped && !HANKY.story.facts.chapterComplete), 'ordinary preparation starts fresh');
   check(!errors.length, 'no errors ' + errors.join(', '));
+  const trace = await page.evaluate(() => window.__refusalTrace);
+  fs.writeFileSync(OUT + 'wall-' + name + '-trace.json', JSON.stringify(trace, null, 2));
+  for (const scene of trace.filter(e => e.type === 'scene' && ['cage', 'wall', 'gap', 'adv'].includes(e.to))) {
+    const ask = trace.filter(e => e.type === 'pending' && e.early && e.to === scene.to && e.epoch === scene.epoch - 1).pop();
+    if (!ask) continue; // a RESET STAGE, not an escalation
+    const delay = scene.t - ask.t;
+    check(delay >= 0.799 && delay < 0.86, scene.to + ' swap at ' + delay.toFixed(3) + ' game seconds from confirmed slam');
+    console.log('TRACE ' + name + ' ' + scene.to + ' line=' + scene.line + ' playing=' + scene.playing + ' ms=' + (scene.ms - ask.ms));
+  }
+  const late = trace.filter(e => e.type === 'talk' && e.event === 'line' && ['RB_N03', 'RB_N06', 'RB_N09'].includes(e.name) &&
+    trace.some(a => a.type === 'action' && a.event.type === 'escaped' && a.epoch === e.epoch && a.ms <= e.ms));
+  check(!late.length, 'no entry line starts after a confirmed escape');
+  check(!trace.some(e => e.type === 'talk' && e.event === 'line' && e.name === 'RB_N09' &&
+    trace.some(a => a.type === 'action' && a.event.type === 'build' && a.event.ok && a.epoch === e.epoch && a.ms <= e.ms)),
+    'empty-gap description never starts after construction');
   await ctx.close();
 }
 

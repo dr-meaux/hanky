@@ -153,13 +153,16 @@ function toWave(r) {
   r.dispatch({ type: 'resolved', id: 12 });
   let fx = r.dispatch({ type: 'spawned', ids: [11, 12, 13] });
   ok(has(fx, 'despawn') && has(fx, 'spawn') && r.enc.state === 'SPAWNING', 'three of four came: cleared away and tried again');
-  fx = r.dispatch({ type: 'spawned', ids: [11, 12, 13, 14] });
+  /* The real sim allocates new ids on retry of a partial spawn. Only
+     an early resolution for the newly accepted batch may count. */
+  r.dispatch({ type: 'resolved', id: 22 });
+  fx = r.dispatch({ type: 'spawned', ids: [21, 22, 23, 24] });
   ok(r.enc.state === 'ACTIVE' && r.step === 'WAVE_1' && r.view().obj === 'C01_H25', 'all four: SURVIVE WAVE 1');
-  ok(r.enc.resolved.join() === '12', 'a kill that came in before the spawn was acknowledged is kept');
+  ok(r.enc.resolved.join() === '22', 'an early kill in the accepted batch is kept; the abandoned batch is not');
   r.dispatch({ type: 'resolved', id: 99 });
-  r.dispatch({ type: 'resolved', id: 12 });
+  r.dispatch({ type: 'resolved', id: 22 });
   ok(r.enc.resolved.length === 1, 'kills of strangers, and the same kill twice, are ignored');
-  r.dispatch({ type: 'lost', id: 13 });
+  r.dispatch({ type: 'lost', id: 23 });
   ok(r.enc.lost && r.view().hint === 'M01_H13' && r.step === 'WAVE_1', 'one of them gone without a kill: not counted, and "Restart checkpoint" is suggested');
 }
 {

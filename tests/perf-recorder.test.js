@@ -1,0 +1,25 @@
+'use strict';
+const assert=require('node:assert/strict'), create=require('../game/perf.js');
+let t=0,hidden=false;
+const p=create({now:()=>t,hidden:()=>hidden,environment:()=>({browser:'fake',viewport:[390,844]}),maxSamples:6,maxEvents:2});
+const q={mode:'auto',level:'high'}, stats={meshed:1,meshMs:2,drawn:4,calls:8};
+const edge={act1:1,act2:0,jump:1,slot:2,cycle:-1,swap:1};
+function frame(at,quality=q){t=at;p.frame(t,3,quality,stats,edge,390,844,false);}
+p.start({build:'test',device:'test',startState:'warm',trial:1});p.label('cage');
+frame(0);frame(10);frame(110);
+t=111;hidden=true;p.visibility();frame(500);t=1111;hidden=false;p.visibility();
+frame(1120);frame(1140);
+p.event('scene-replacement',{durationMs:14});p.event('mesh-swap');p.event('ignored');
+p.label('wall');frame(1160,{mode:'low',level:'low'});frame(1180,{mode:'low',level:'low'});
+const result=p.finish({chunkBuffers:10});
+assert.equal(result.hiddenMs,1000);assert.equal(result.hiddenPeriods,1);
+assert.deepEqual(result.groups[0].interval,{n:3,medianMs:20,p95Ms:100,worstMs:100,over50ms:1,over100ms:1});
+assert.equal(result.groups[0].delivered.act1,5);
+assert.equal(result.groups[1].requestedQuality,'low');assert.equal(result.droppedSamples,1);
+assert.equal(result.droppedEvents,1);assert.equal(result.events[0].durationMs,14);
+assert.equal(result.finalResources.chunkBuffers,10);
+assert.equal(p.active,false);assert.deepEqual(p.finish(),result);
+console.log('PASS recorder groups visible intervals by scene and quality; excludes hidden time but retains visible hitches');
+p.start({build:'second'});frame(2000);const second=p.finish();
+assert.equal(second.groups[0].interval.n,0);assert.equal(second.droppedSamples,0);assert.equal(second.events.length,0);
+console.log('PASS recorder starts clean, caps samples/events and can re-save without altering the log');

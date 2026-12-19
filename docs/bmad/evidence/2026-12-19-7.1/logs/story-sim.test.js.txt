@@ -1,0 +1,43 @@
+PASS a story world: its own mode, a story log, nothing under it
+PASS no chests, no moles, no hearts
+PASS Hanky and Gary stand on the yard floor, three under the open ground (Y40)
+PASS Gary is eleven blocks ahead
+PASS nothing between them
+PASS the ledge is two up from the yard, the open ground one more
+PASS the walkers start on the open ground
+PASS the same arena every time
+PASS shots that land on Gary meet him
+PASS ten shots knock him out: the shot step is done (2.00 s)
+PASS about two seconds of holding fire, at five shots a second
+PASS he comes back near where he stood
+PASS a slam that lands moves on to the terrain
+PASS nothing dug yet
+PASS dig a block of the yard floor in reach
+PASS the dig is credited; the open ground still wanted
+PASS one jump
+PASS onto the ledge and a step up: the open ground, at y 40.00
+PASS practice done: PREPARE
+PASS a double jump up the three-high side wall reaches the open ground too
+PASS Gary down a hole: RESET PRACTICE TARGET offered
+PASS back where he was: the offer goes
+PASS READY
+PASS four walkers, registered
+PASS they come across the open ground at Hanky (30.6 → 14.2)
+PASS no other wave, no other enemy
+PASS knocked out in the wave: KNOCKED OUT, RETRY
+PASS RETRY asks for the checkpoint
+PASS the fort built before READY is still there
+PASS countdown again, new epoch
+PASS all four beaten: the chapter is done
+PASS CONTINUE SURVIVING: the same world, co-op now, no story log
+PASS Hanky alone in it: Gary has gone
+PASS wave 1 counts as cleared: its bonus, then the break
+PASS chests and moles are buried, as in WAVES (10 chests)
+PASS the fort is still there, and Hanky keeps what he had
+PASS after the usual break: wave 2, five of them for one (8.02 s)
+PASS one scheduler: no other wave while this one is on
+PASS a shaft to the bedrock opens a vent again
+PASS thirty seconds and a shaft to the bedrock: no wave, no vent, no heart
+PASS coop: no story log, and ten seconds run as before
+PASS free: no story log, and ten seconds run as before
+PASS vs: no story log, and ten seconds run as before

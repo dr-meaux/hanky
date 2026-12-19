@@ -1,0 +1,473 @@
+{
+  "schema": 1,
+  "build": "HANKY-5.3",
+  "condition": "existing",
+  "meta": {
+    "route": "slow",
+    "output": "mock",
+    "clock": "scripted"
+  },
+  "dropped": 0,
+  "events": [
+    {
+      "atMs": 0,
+      "type": "trial-start",
+      "sound": true
+    },
+    {
+      "atMs": 0,
+      "type": "chapter-start",
+      "chapter": "C01",
+      "musicBefore": {
+        "on": true,
+        "playing": true,
+        "paused": false,
+        "time": 2
+      }
+    },
+    {
+      "atMs": 0,
+      "type": "music-handoff",
+      "musicAfter": {
+        "on": true,
+        "playing": false,
+        "paused": true,
+        "time": 2
+      }
+    },
+    {
+      "atMs": 0,
+      "type": "gary-offer-enter",
+      "id": "C01_G02",
+      "who": "GARY",
+      "text": "Try it on me."
+    },
+    {
+      "atMs": 17,
+      "type": "presenter",
+      "event": "start",
+      "name": "I1",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 17,
+      "type": "presenter",
+      "event": "line",
+      "name": "C01_N01",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 17,
+      "type": "voice-request",
+      "id": "C01_N01",
+      "hasTake": true,
+      "condition": "existing",
+      "reason": "eligible"
+    },
+    {
+      "atMs": 17,
+      "type": "voice-start",
+      "id": "C01_N01",
+      "listedDurationMs": 2300,
+      "musicPaused": true
+    },
+    {
+      "atMs": 17,
+      "type": "caption-enter",
+      "id": "C01_N01",
+      "who": "NARRATOR",
+      "text": "In the beginning, there was nothing."
+    },
+    {
+      "atMs": 2317,
+      "type": "voice-end",
+      "id": "C01_N01",
+      "outcome": "natural-handle-end"
+    },
+    {
+      "atMs": 2617,
+      "type": "presenter",
+      "event": "presented",
+      "name": "C01_N01",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 2617,
+      "type": "caption-exit",
+      "id": "C01_N01"
+    },
+    {
+      "atMs": 3517,
+      "type": "presenter",
+      "event": "line",
+      "name": "C01_N02",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 3517,
+      "type": "voice-request",
+      "id": "C01_N02",
+      "hasTake": false,
+      "condition": "existing",
+      "reason": "missing-take"
+    },
+    {
+      "atMs": 3517,
+      "type": "caption-enter",
+      "id": "C01_N02",
+      "who": "NARRATOR",
+      "text": "Which, in retrospect, was going rather well."
+    },
+    {
+      "atMs": 6517,
+      "type": "presenter",
+      "event": "presented",
+      "name": "C01_N02",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 6517,
+      "type": "caption-exit",
+      "id": "C01_N02"
+    },
+    {
+      "atMs": 6967,
+      "type": "presenter",
+      "event": "line",
+      "name": "C01_N03",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 6967,
+      "type": "voice-request",
+      "id": "C01_N03",
+      "hasTake": true,
+      "condition": "existing",
+      "reason": "eligible"
+    },
+    {
+      "atMs": 6967,
+      "type": "voice-start",
+      "id": "C01_N03",
+      "listedDurationMs": 1670,
+      "musicPaused": true
+    },
+    {
+      "atMs": 6967,
+      "type": "caption-enter",
+      "id": "C01_N03",
+      "who": "NARRATOR",
+      "text": "Then came the tanks."
+    },
+    {
+      "atMs": 8650,
+      "type": "voice-end",
+      "id": "C01_N03",
+      "outcome": "natural-handle-end"
+    },
+    {
+      "atMs": 8933,
+      "type": "presenter",
+      "event": "presented",
+      "name": "C01_N03",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 8933,
+      "type": "caption-exit",
+      "id": "C01_N03"
+    },
+    {
+      "atMs": 9183,
+      "type": "presenter",
+      "event": "line",
+      "name": "C01_N04",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 9183,
+      "type": "voice-request",
+      "id": "C01_N04",
+      "hasTake": false,
+      "condition": "existing",
+      "reason": "missing-take"
+    },
+    {
+      "atMs": 9183,
+      "type": "caption-enter",
+      "id": "C01_N04",
+      "who": "NARRATOR",
+      "text": "Tanks had always been horizontal."
+    },
+    {
+      "atMs": 10967,
+      "type": "presenter",
+      "event": "presented",
+      "name": "C01_N04",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 10967,
+      "type": "caption-exit",
+      "id": "C01_N04"
+    },
+    {
+      "atMs": 11217,
+      "type": "presenter",
+      "event": "line",
+      "name": "C01_N05",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 11217,
+      "type": "voice-request",
+      "id": "C01_N05",
+      "hasTake": true,
+      "condition": "existing",
+      "reason": "eligible"
+    },
+    {
+      "atMs": 11217,
+      "type": "voice-start",
+      "id": "C01_N05",
+      "listedDurationMs": 3240,
+      "musicPaused": true
+    },
+    {
+      "atMs": 11217,
+      "type": "caption-enter",
+      "id": "C01_N05",
+      "who": "NARRATOR",
+      "text": "Until one of them stood up. His name was Hanky."
+    },
+    {
+      "atMs": 14467,
+      "type": "voice-end",
+      "id": "C01_N05",
+      "outcome": "natural-handle-end"
+    },
+    {
+      "atMs": 15033,
+      "type": "presenter",
+      "event": "presented",
+      "name": "C01_N05",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 15033,
+      "type": "presenter",
+      "event": "end",
+      "name": "I1",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 15033,
+      "type": "presenter",
+      "event": "start",
+      "name": "G1",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 15033,
+      "type": "caption-exit",
+      "id": "C01_N05"
+    },
+    {
+      "atMs": 15050,
+      "type": "presenter",
+      "event": "line",
+      "name": "C01_N06",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 15050,
+      "type": "voice-request",
+      "id": "C01_N06",
+      "hasTake": true,
+      "condition": "existing",
+      "reason": "eligible"
+    },
+    {
+      "atMs": 15050,
+      "type": "voice-start",
+      "id": "C01_N06",
+      "listedDurationMs": 1670,
+      "musicPaused": true
+    },
+    {
+      "atMs": 15050,
+      "type": "caption-enter",
+      "id": "C01_N06",
+      "who": "NARRATOR",
+      "text": "And here is the second."
+    },
+    {
+      "atMs": 16733,
+      "type": "voice-end",
+      "id": "C01_N06",
+      "outcome": "natural-handle-end"
+    },
+    {
+      "atMs": 17017,
+      "type": "presenter",
+      "event": "presented",
+      "name": "C01_N06",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 17017,
+      "type": "presenter",
+      "event": "line",
+      "name": "C01_G01",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 17017,
+      "type": "voice-request",
+      "id": "C01_G01",
+      "hasTake": true,
+      "condition": "existing",
+      "reason": "eligible"
+    },
+    {
+      "atMs": 17017,
+      "type": "voice-start",
+      "id": "C01_G01",
+      "listedDurationMs": 1910,
+      "musicPaused": true
+    },
+    {
+      "atMs": 17017,
+      "type": "caption-exit",
+      "id": "C01_N06"
+    },
+    {
+      "atMs": 17017,
+      "type": "caption-enter",
+      "id": "C01_G01",
+      "who": "GARY",
+      "text": "Hello. I’m the other one."
+    },
+    {
+      "atMs": 17017,
+      "type": "gary-offer-exit",
+      "id": "C01_G02"
+    },
+    {
+      "atMs": 18933,
+      "type": "voice-end",
+      "id": "C01_G01",
+      "outcome": "natural-handle-end"
+    },
+    {
+      "atMs": 19217,
+      "type": "presenter",
+      "event": "presented",
+      "name": "C01_G01",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 19217,
+      "type": "caption-exit",
+      "id": "C01_G01"
+    },
+    {
+      "atMs": 19217,
+      "type": "gary-offer-enter",
+      "id": "C01_G02",
+      "who": "GARY",
+      "text": "Try it on me."
+    },
+    {
+      "atMs": 19517,
+      "type": "presenter",
+      "event": "line",
+      "name": "C01_N07",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 19517,
+      "type": "voice-request",
+      "id": "C01_N07",
+      "hasTake": true,
+      "condition": "existing",
+      "reason": "eligible"
+    },
+    {
+      "atMs": 19517,
+      "type": "voice-start",
+      "id": "C01_N07",
+      "listedDurationMs": 710,
+      "musicPaused": true
+    },
+    {
+      "atMs": 19517,
+      "type": "caption-enter",
+      "id": "C01_N07",
+      "who": "NARRATOR",
+      "text": "Yes."
+    },
+    {
+      "atMs": 20233,
+      "type": "voice-end",
+      "id": "C01_N07",
+      "outcome": "natural-handle-end"
+    },
+    {
+      "atMs": 21117,
+      "type": "presenter",
+      "event": "presented",
+      "name": "C01_N07",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 21117,
+      "type": "presenter",
+      "event": "end",
+      "name": "G1",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 21117,
+      "type": "caption-exit",
+      "id": "C01_N07"
+    },
+    {
+      "atMs": 32000,
+      "type": "gary-offer-exit",
+      "id": "C01_G02"
+    },
+    {
+      "atMs": 32000,
+      "type": "chapter-exit",
+      "step": "MEET",
+      "epoch": 1,
+      "stage": "none"
+    },
+    {
+      "atMs": 32000,
+      "type": "trial-finish"
+    }
+  ],
+  "note": "Events record presenter/DOM and WebAudio handle state, not measured acoustic playback or listener testimony."
+}

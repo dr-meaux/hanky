@@ -1,0 +1,307 @@
+{
+  "schema": 1,
+  "build": "HANKY-5.3",
+  "condition": "captions",
+  "meta": {
+    "route": "cage",
+    "output": "mock",
+    "clock": "scripted"
+  },
+  "dropped": 0,
+  "events": [
+    {
+      "atMs": 0,
+      "type": "trial-start",
+      "sound": true
+    },
+    {
+      "atMs": 0,
+      "type": "chapter-start",
+      "chapter": "C01",
+      "musicBefore": {
+        "on": true,
+        "playing": true,
+        "paused": false,
+        "time": 2
+      }
+    },
+    {
+      "atMs": 0,
+      "type": "music-handoff",
+      "musicAfter": {
+        "on": true,
+        "playing": false,
+        "paused": true,
+        "time": 2
+      }
+    },
+    {
+      "atMs": 0,
+      "type": "gary-offer-enter",
+      "id": "C01_G02",
+      "who": "GARY",
+      "text": "Try it on me."
+    },
+    {
+      "atMs": 17,
+      "type": "presenter",
+      "event": "start",
+      "name": "I1",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 17,
+      "type": "presenter",
+      "event": "line",
+      "name": "C01_N01",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 17,
+      "type": "voice-request",
+      "id": "C01_N01",
+      "hasTake": true,
+      "condition": "captions",
+      "reason": "caption-condition"
+    },
+    {
+      "atMs": 17,
+      "type": "caption-enter",
+      "id": "C01_N01",
+      "who": "NARRATOR",
+      "text": "In the beginning, there was nothing."
+    },
+    {
+      "atMs": 517,
+      "type": "intro-action",
+      "reason": "first-real-hit",
+      "introActive": true
+    },
+    {
+      "atMs": 517,
+      "type": "presenter",
+      "event": "skipped",
+      "name": "I1",
+      "why": null,
+      "ids": [
+        "C01_N01",
+        "C01_N02",
+        "C01_N03",
+        "C01_N04",
+        "C01_N05"
+      ]
+    },
+    {
+      "atMs": 517,
+      "type": "presenter",
+      "event": "start",
+      "name": "M00_H03",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 517,
+      "type": "presenter",
+      "event": "skipped",
+      "name": "M00_H03",
+      "why": null,
+      "ids": [
+        "M00_H03"
+      ]
+    },
+    {
+      "atMs": 517,
+      "type": "presenter",
+      "event": "start",
+      "name": "RB_N01",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 517,
+      "type": "caption-exit",
+      "id": "C01_N01"
+    },
+    {
+      "atMs": 517,
+      "type": "gary-offer-exit",
+      "id": "C01_G02"
+    },
+    {
+      "atMs": 767,
+      "type": "presenter",
+      "event": "line",
+      "name": "RB_N01",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 767,
+      "type": "voice-request",
+      "id": "RB_N01",
+      "hasTake": false,
+      "condition": "captions",
+      "reason": "missing-take"
+    },
+    {
+      "atMs": 767,
+      "type": "caption-enter",
+      "id": "RB_N01",
+      "who": "NARRATOR",
+      "text": "Shoot, Hanky. Not hit."
+    },
+    {
+      "atMs": 1717,
+      "type": "presenter",
+      "event": "skipped",
+      "name": "RB_N01",
+      "why": null,
+      "ids": [
+        "RB_N01"
+      ]
+    },
+    {
+      "atMs": 1717,
+      "type": "presenter",
+      "event": "start",
+      "name": "RB_N02",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 1717,
+      "type": "caption-exit",
+      "id": "RB_N01"
+    },
+    {
+      "atMs": 1967,
+      "type": "presenter",
+      "event": "line",
+      "name": "RB_N02",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 1967,
+      "type": "voice-request",
+      "id": "RB_N02",
+      "hasTake": false,
+      "condition": "captions",
+      "reason": "missing-take"
+    },
+    {
+      "atMs": 1967,
+      "type": "caption-enter",
+      "id": "RB_N02",
+      "who": "NARRATOR",
+      "text": "Right. I can fix this."
+    },
+    {
+      "atMs": 2500,
+      "type": "scene-change",
+      "stage": "cage",
+      "hush": true,
+      "keep": "RB_N02",
+      "previousStage": "warned"
+    },
+    {
+      "atMs": 2500,
+      "type": "presenter",
+      "event": "cancelled",
+      "name": "G1",
+      "why": "scene",
+      "ids": [
+        "C01_N06",
+        "C01_G01",
+        "C01_N07"
+      ]
+    },
+    {
+      "atMs": 4000,
+      "type": "presenter",
+      "event": "presented",
+      "name": "RB_N02",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 4000,
+      "type": "presenter",
+      "event": "end",
+      "name": "RB_N02",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 4000,
+      "type": "presenter",
+      "event": "start",
+      "name": "RB_N03",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 4000,
+      "type": "caption-exit",
+      "id": "RB_N02"
+    },
+    {
+      "atMs": 4367,
+      "type": "presenter",
+      "event": "line",
+      "name": "RB_N03",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 4367,
+      "type": "voice-request",
+      "id": "RB_N03",
+      "hasTake": false,
+      "condition": "captions",
+      "reason": "missing-take"
+    },
+    {
+      "atMs": 4367,
+      "type": "caption-enter",
+      "id": "RB_N03",
+      "who": "NARRATOR",
+      "text": "There. I've made it simpler."
+    },
+    {
+      "atMs": 6400,
+      "type": "presenter",
+      "event": "presented",
+      "name": "RB_N03",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 6400,
+      "type": "presenter",
+      "event": "end",
+      "name": "RB_N03",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 6400,
+      "type": "caption-exit",
+      "id": "RB_N03"
+    },
+    {
+      "atMs": 8700,
+      "type": "chapter-exit",
+      "step": "SHOOT",
+      "epoch": 2,
+      "stage": "cage"
+    },
+    {
+      "atMs": 8700,
+      "type": "trial-finish"
+    }
+  ],
+  "note": "Events record presenter/DOM and WebAudio handle state, not measured acoustic playback or listener testimony."
+}

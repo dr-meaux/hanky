@@ -343,6 +343,16 @@ function trial(opt) {
     return { status: r.status, out: r.stdout + r.stderr };
   };
   const clone = () => JSON.parse(JSON.stringify(man));
+  for (const key of ['english','id','feature_gate']) {
+    const changed = clone(); changed.cues[0][key] += 'BAD';
+    const result = check(sheet, changed);
+    ok(result.status !== 0 && result.out.includes('manifest mismatch'), 'A45 rejects manifest-only drift in ' + key);
+  }
+  const recordings = path.join(dir,'recordings.csv');
+  fs.writeFileSync(recordings,fs.readFileSync(path.join(root,'docs/story/HANKY-Opnamelijst.csv'),'utf8').replace('C01_N01','BAD_ID'));
+  const checkRecording = spawnSync(process.execPath,[path.join(root,'tools/cues.js'),'--check','--recordings='+recordings],{encoding:'utf8'});
+  ok(checkRecording.status !== 0 && checkRecording.stdout.includes('recordings mismatch'), 'A45 rejects a corrupted recording list');
+  fs.unlinkSync(recordings);
   const good = check(sheet, man);
   ok(good.status === 0, 'an unchanged copy passes');
   let m = clone(); m.trigger_inventory.push(Object.assign({}, m.trigger_inventory[0]));

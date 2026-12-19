@@ -97,6 +97,7 @@ function mp3(file) {
      'six recorded lines: C01_N01, N03, N05, N06, G01, N07 (' + ids.join(' ') + ')');
   for (const id of ids) {
     const f = path.join(ROOT, Voice.file(id));
+    ok(Cues.cues[id].who === (id === 'C01_G01' ? 'GARY' : 'NARRATOR'), id + ': correct speaker');
     ok(!!Cues.cues[id], id + ': a cue on the sheet');
     ok(fileOf[id] === id + '.mp3' && path.basename(f) === fileOf[id], id + ': the file name the sheet gives it (' + fileOf[id] + ')');
     ok(fs.existsSync(f), id + ': ' + Voice.file(id) + ' is there');
@@ -193,5 +194,29 @@ function mp3(file) {
   fake.awake = true; Voice4.preload();
   for (let i = 0; i < 20 && Voice4.ready.length < ids.length; i++) await flush();
   ok(Voice4.ready.length === ids.length, 'and decoded once the audio is awake');
+  for (const id of ['C01_N02', 'C01_N04', 'RB_N03']) {
+    Voice.line(id);
+    ok(!Voice.has(id) && !Voice.playing && Story.say(id) === textOf[id], id + ': caption only');
+  }
+  const count = clips.length;
+  fake.state = 'suspended';
+  Voice.line('C01_N01');
+  fake.state = 'running';
+  Voice.sync(L('C01_N01'));
+  ok(clips.length === count, 'a denied context never queues a source for the next unlock');
+  for (const cause of ['mute', 'scene', 'exit']) {
+    delete require.cache[require.resolve('../game/voice.js')];
+    const V = require('../game/voice.js');
+    fake.slow = true;
+    V.line('C01_N01');
+    for (let i = 0; i < 10; i++) await flush();
+    if (cause === 'mute') {
+      fake.on = false; V.sync(L('C01_N01')); fake.on = true;
+    } else if (cause === 'scene') V.sync(L('RB_N03'));
+    else V.reset();
+    fake.pending.splice(0).forEach(f => f());
+    await flush();
+    ok(V.ready.length === 6 && V.count === 0, cause + ': pending decode within grace period cannot revive a line');
+  }
   performance.now = realNow;
 })().catch(e => { console.log('FAIL ' + (e && e.stack || e)); process.exitCode = 1; });

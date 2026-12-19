@@ -101,6 +101,14 @@ return {
   FILE, TITLE, VOLUME,
   /* main.js: a menu has come up (true) or a game has started (false) */
   menus(v) { menus = !!v; update(); },
+  /* Chapter 1 can speak on its first frame. Stop the stream before the
+     yard is built, preserving its position for the next menu. */
+  enterStory() {
+    menus = false;
+    update();
+    clearTimeout(pauseT);
+    if (el) el.pause();
+  },
   /* after SOUND is switched */
   update,
   get on() { return on; },

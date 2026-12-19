@@ -43,6 +43,7 @@ const fightIn = { fire: false, fireE: false, slamE: false, aim: null };   /* wha
 let fireCd = 0, slamCd = 0;  /* online: our own guess at the server's timers, for the shots drawn at once */
 let myShots = [];           /* online: our own shots, on screen the moment we fire */
 let fxQueue = [];           /* online: what happened, held until the moment it happened is on screen */
+let lastFxTime = -Infinity; /* one effects batch per authoritative snapshot, not per interpolated frame */
 const flash = new Map();    /* who was just hit, and for how much longer they show it */
 let spectate = 0, overShown = false, overT = -1;
 let soloMode = 'coop';      /* alone: STORY, WAVES (co-op on your own) or FREE (dummies to practise on) */
@@ -94,6 +95,7 @@ let onMenuWorld = false;
 /* ---------------- screens ---------------- */
 
 function backdrop() {
+  HankyPerf.label('menu');
   if (onMenuWorld) return;
   Render.setWorld(menu);
   Render.cam.dist = 34; Render.cam.pitch = 0.62;
@@ -109,13 +111,31 @@ function show(which) {
   quitBtn.hidden = true; $('mute').hidden = true;
   if (which !== 'scrBusy') backdrop();
   if (typeof Music !== 'undefined') Music.menus(true);   /* the theme song, on every menu */
+  if (typeof Voice !== 'undefined' && Voice.auditing) Voice.auditEvent('menu-show', { screen: which,
+    musicPlaying: typeof Music === 'undefined' ? null : Music.playing, musicPaused: typeof Music === 'undefined' ? null : Music.paused });
+}
+/* Cancel local input not yet delivered. Already simulated or sent actions
+   are facts, not something a UI tap can undo. */
+function clearQueuedHands() {
+  const p = !online && world && world.players[0];
+  if (!Input.state.act1) {
+    fightIn.fire = fightIn.fireE = pendEdges.fire = false;
+    if (p) { p.pf = false; p.in.fire = false; }
+  }
+  if (!Input.state.act2) {
+    fightIn.slamE = pendEdges.slam = false;
+    if (p) p.ps = false;
+  }
 }
 /* A held button and the action queued for the next sim step must both be
    released when the story rebuilds a scene under the same player. */
 function clearActions() {
   Input.clear();
   digCell = ''; digT = 0; buildT = 0;
-  fightIn.fire = fightIn.fireE = fightIn.slamE = false;
+  clearQueuedHands();
+  pendEdges.jump = false;
+  const p = !online && world && world.players[0];
+  if (p) { p.pj = false; p.in.jump = false; }
   fightIn.aim = null;
 }
 function showGame() {
@@ -127,7 +147,7 @@ function showGame() {
   clearActions();
   Render.cam.dist = 9; Render.cam.pitch = 0.42;
   ghostT = 3;
-  fireCd = slamCd = 0; myShots = []; fxQueue = []; flash.clear(); spectate = 0; overShown = false; overT = -1;
+  fireCd = slamCd = 0; myShots = []; fxQueue = []; lastFxTime = -Infinity; flash.clear(); spectate = 0; overShown = false; overT = -1;
   heard.clear();
   slot = 0;
   drawHotbar();
@@ -144,6 +164,8 @@ function busy(title, msg, back) {
   phase = 'busy'; show('scrBusy');
 }
 function play(w) {
+  HankyPerf.label(online ? 'online-'+w.mode : soloMode === 'story' ?
+    (PROTO_SHAFT ? 'shaft-prototype' : PROTO_FINALE ? 'finale-prototype' : FORCE_CHAPTER || storyChapter || 'C01') : soloMode);
   world = w;
   Render.setWorld(w);
   onMenuWorld = false;
@@ -309,9 +331,12 @@ Net.on('welcome', m => {
   if (world) for (const e of d.edits) S.setVoxel(world, e[0], e[1], e[2], e[3]);
   /* being thrown is physics, so it goes into your own block straight
      away; the rest waits until the moment it happened is on screen */
-  for (const e of d.fx) {
-    if (e[0] === 'kb' && e[1] === Net.id) knock(e);
-    else fxQueue.push({ t: d.time, e });
+  if (d.time > lastFxTime) {
+    lastFxTime = d.time;
+    for (const e of d.fx) {
+      if (e[0] === 'kb' && e[1] === Net.id) knock(e);
+      else fxQueue.push({ t: d.time, e, actors: d });
+    }
   }
   if (d.over && !overShown) {
     overShown = true;
@@ -519,7 +544,10 @@ function stepOnline(dt, edges) {
 
   const foes = blend(a.enemies, b.enemies, u);
   stepShots(dt, players, foes);
-  while (fxQueue.length && fxQueue[0].t <= renderTime + 0.001) playFx(fxQueue.shift().e);
+  while (fxQueue.length && fxQueue[0].t <= renderTime + 0.001) {
+    const f = fxQueue.shift();
+    playFx(f.e, f.actors);
+  }
 
   hearShots(b.bullets, Net.id);
   const bullets = viewBullets(a, b, u).concat(myShots);
@@ -596,7 +624,7 @@ function slamFx(x, y, z) {
   Render.burst(x, y + 0.4, z, matRGB(1), 14, 7, 0.22, 0.7, 6);
 }
 
-function playFx(e) {
+function playFx(e, actors = world) {
   const me = myId();
   switch (e[0]) {
     case 'hit': {
@@ -605,11 +633,18 @@ function playFx(e) {
       Render.burst(x, y, z, hexRGB(S.colorOf(who(id).color).body), 6, 5, 0.12, 0.4, 2);
       flash.set(id, 0.12);
       if (id === me) { Render.hurt(real); Sound.play('hurt'); Sound.buzz(35); Render.shake(0.08 + real / 250); }
-      else { Sound.play('hit', x, y, z); if (by === me) Render.marker(false); }
+      else {
+        Sound.play('hit', x, y, z);
+        if (by === me) {
+          Render.marker(false);
+          Render.contact(actors.players.find(p => p.id === id), false);
+        }
+      }
       return;
     }
     case 'ko': {
       const id = e[1], killer = e[2], x = e[3], y = e[4], z = e[5];
+      Render.clearContact(id, false);
       const v = who(id), vc = S.colorOf(v.color);
       if (id === me) { Sound.play('down'); Sound.buzz(120); Render.shake(0.4); } else Sound.play('ko', x, y, z);
       Render.burst(x, y, z, hexRGB(vc.body), 26, 9, 0.24, 0.9, 4);
@@ -645,9 +680,13 @@ function playFx(e) {
     case 'eh':
       Render.burst(e[2], e[3], e[4], [0.9, 0.88, 0.82], 4, 4, 0.1, 0.3, 1.5);
       Sound.play('eh', e[2], e[3], e[4]);
-      if (e[5] === me) Render.marker(false);
+      if (e[5] === me) {
+        Render.marker(false);
+        Render.contact(actors.enemies.find(p => p.id === e[1]), true);
+      }
       return;
     case 'ek': {
+      Render.clearContact(e[1], true);
       const kind = S.EKINDS[e[2]] || 'walker', x = e[3], y = e[4], z = e[5], by = e[6], pts = e[7];
       Render.burst(x, y, z, FOE_RGB[kind], 22, 8, 0.22, 0.85, 4);
       Render.burst(x, y, z, [0.16, 0.16, 0.18], 8, 6, 0.16, 0.7, 3);
@@ -1052,6 +1091,7 @@ function watching(frame) {
 
 let last = performance.now();
 function loop(now) {
+  const profiling = HankyPerf.active, frameStart = profiling ? performance.now() : 0;
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const edges = Input.takeEdges();
 
@@ -1096,16 +1136,87 @@ function loop(now) {
     netInfo.hidden = true;
     if (online) Net.heartbeat();
   }
+  if (profiling) HankyPerf.frame(now,performance.now()-frameStart,Render.quality,Render.stats,edges,innerWidth,innerHeight,Render.cameraClipped);
   requestAnimationFrame(loop);
 }
 
 /* ---------------- wiring ---------------- */
 
-if (!Render.init($('gl'), $('hud'), S, Mesh)) {
-  busy('NO 3D', 'This browser could not start WebGL, which the arena needs.', false);
+let renderReady = false;
+try { renderReady = Render.init($('gl'), $('hud'), S, Mesh); }
+catch (e) { console.warn('HANKY WebGL startup:', e); }
+if (!renderReady) {
+  busy('NO 3D', 'The arena needs WebGL. Try a WebGL-enabled browser or turn on graphics acceleration, then retry.', true);
+  $('bBusyBack').textContent = 'RETRY 3D';
+  $('bBusyBack').onclick = () => location.reload();
 } else {
   Input.attach();
-  addEventListener('resize', () => Render.resize());
+  document.addEventListener('visibilitychange', () => HankyPerf.visibility());
+  $('perfStart').onclick = () => {
+    HankyPerf.start({build:'5.3-audition-candidate',device:$('perfDevice').value.trim() || 'unlabelled',
+      startState:$('perfWarm').value,trial:$('perfTrial').value,quality:Render.quality.mode});
+    $('perfStart').disabled = true; $('perfSave').disabled = false;
+    $('perfStatus').textContent = 'Recording. Play your route, then return to MENU to save.';
+  };
+  $('perfSave').onclick = () => {
+    const report = HankyPerf.finish(Render.resources());
+    if (!report) return;
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+      const link = document.createElement('a');
+      link.href = url; link.download = 'HANKY-5.2-perf-'+Date.now()+'.json';
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url),1000);
+      $('perfStatus').textContent = 'Log prepared for download. You can record another trial.';
+    } else {
+      console.log(report);
+      $('perfStatus').textContent = 'Download unavailable. Log written to the developer console.';
+    }
+    $('perfStart').disabled = false;
+  };
+  /* The audition is opt-in. The condition is fixed until the menu log is
+     saved; no gameplay, music timing, caption text or progress is gated. */
+  const trialFields = ['voiceCondition','voiceTrial','voiceOutput'];
+  /* Keyboard navigation inside this menu panel must not move or fire a tank. */
+  $('voicePanel').addEventListener('keydown', e => e.stopPropagation());
+  $('voiceArm').onclick = () => {
+    Voice.beginTrial($('voiceCondition').value, {
+      trial: $('voiceTrial').value.trim().slice(0,40) || 'unlabelled',
+      output: $('voiceOutput').value,
+      browser: navigator.userAgent, viewport: [innerWidth,innerHeight], dpr: devicePixelRatio,
+      sound: Sound.on, music: typeof Music === 'undefined' ? null : Music.on,
+      chosenGraphics: Render.quality.mode
+    });
+    for (const id of trialFields) $(id).disabled = true;
+    $('voiceArm').disabled = true; $('voiceSave').disabled = false;
+    $('voiceStatus').textContent = 'Armed. Choose STORY, press PLAY, then return to MENU to save.';
+  };
+  $('voiceSave').onclick = () => {
+    const report = Voice.finishTrial();
+    if (!report) return;
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(report,null,2)], {type:'application/json'}));
+      const link = document.createElement('a');
+      link.href = url; link.download = 'HANKY-5.3-audition-'+report.condition+'-'+Date.now()+'.json';
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url),1000);
+      $('voiceStatus').textContent = 'Log prepared for download. Ordinary voice restored; arm another trial to compare.';
+    } else {
+      console.log(report);
+      $('voiceStatus').textContent = 'Download unavailable. Log written to the developer console.';
+    }
+    for (const id of trialFields) $(id).disabled = false;
+    $('voiceArm').disabled = false;
+  };
+  let landscape = innerWidth > innerHeight;
+  addEventListener('resize', () => {
+    Render.resize();
+    const next = innerWidth > innerHeight;
+    if (next !== landscape) {
+      landscape = next;
+      if (touchy) { clearActions(); Render.setHint('', 0); }
+    }
+  });
 
   $('fName').value = Net.store.get('bb.name') || '';
   $('fRoom').value = Net.store.get('bb.room') || 'MAIN';
@@ -1115,7 +1226,11 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
   /* pointerdown, not click: a click would leave the slot focused, and the
      next press of space would pick it again instead of jumping */
   document.querySelectorAll('#hotbar .slot').forEach((el, i) => {
-    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); selectSlot(i); });
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation();
+      if (e.pointerType === 'touch' && i !== slot) { Input.releaseTouchHands(); clearQueuedHands(); }
+      selectSlot(i);
+    });
   });
 
   $('bJoin').onclick = joinLobby;
@@ -1144,7 +1259,11 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
     $('bSound').textContent = 'SOUND: ' + (Sound.on ? 'ON' : 'OFF');
     $('mute').classList.toggle('off', !Sound.on);
   };
-  const toggleSound = () => { Sound.toggle(); drawSound(); if (Sound.on) Sound.play('click'); if (typeof Music !== 'undefined') Music.update(); };
+  const toggleSound = () => {
+    Sound.toggle(); drawSound(); if (Sound.on) Sound.play('click');
+    if (typeof Music !== 'undefined') Music.update();
+    if (typeof Voice !== 'undefined' && Voice.auditing) Voice.auditEvent('sound-toggle', { on: Sound.on });
+  };
   $('bSound').onclick = toggleSound;
   $('mute').onclick = toggleSound;
   addEventListener('keydown', e => { if (e.target.tagName !== 'INPUT' && !e.repeat && e.key.toLowerCase() === 'm') toggleSound(); });
@@ -1204,7 +1323,9 @@ if (!Render.init($('gl'), $('hud'), S, Mesh)) {
       : prog.done(ch.id) ? Story.say('M00_H15') : ch.id !== 'C01' ? Story.say('M00_H13') : 'PLAY';
   };
   const saved = Net.store.get('bb.solo');
-  soloMode = saved === 'free' ? 'free' : saved === 'story' && STORY_ON ? 'story' : 'coop';
+  const firstPlay = saved === null && !location.search;
+  soloMode = saved === 'free' ? 'free'
+           : STORY_ON && (saved === 'story' || firstPlay) ? 'story' : 'coop';
   $('bSoloStory').hidden = !STORY_ON;
   if (STORY_ON) $('bSoloStory').textContent = PROTO_NAME ? PROTO_NAME.name : Story.say('M00_H01');
   $('bSoloStory').onclick = () => { soloMode = 'story'; Net.store.set('bb.solo', soloMode); drawSoloMode(); };
@@ -1264,7 +1385,7 @@ window.HANKY = {
   get snaps() { return snaps.length; }, get pending() { return pending.length; },
   get slot() { return slot; }, get marks() { return lastMarks; }, get shots() { return myShots.length; },
   get fight() { return fightIn; }, get view() { return lastView; }, get solo() { return soloMode; }, get wave() { return lastWave; },
-  get story() { return StoryPlay.debug || (typeof C02Play !== 'undefined' && C02Play.debug) || (typeof C03Play !== 'undefined' && C03Play.debug) || (typeof C04Play !== 'undefined' && C04Play.debug) || (typeof C05Play !== 'undefined' && C05Play.debug) || (typeof C06Play !== 'undefined' && C06Play.debug) || (PROTO_SHAFT && ShaftPlay.debug) || (PROTO_FINALE && FinalePlay.debug) || null; }, Sound, Render
+  get story() { return StoryPlay.debug || (typeof C02Play !== 'undefined' && C02Play.debug) || (typeof C03Play !== 'undefined' && C03Play.debug) || (typeof C04Play !== 'undefined' && C04Play.debug) || (typeof C05Play !== 'undefined' && C05Play.debug) || (typeof C06Play !== 'undefined' && C06Play.debug) || (PROTO_SHAFT && ShaftPlay.debug) || (PROTO_FINALE && FinalePlay.debug) || null; }, Sound, Render, perf:HankyPerf
 };
 
 /* Which build is actually cached, so a stale copy is visible rather than

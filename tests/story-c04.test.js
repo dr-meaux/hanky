@@ -40,13 +40,13 @@ function setup(opt) {
   const w = C04.build(S);
   const features = Object.assign({}, Story.FEATURES, opt.features || {});
   const r = new C04.Runner({ touch: !!opt.touch, features, receipts: new Set(opt.receipts || []) });
-  const pres = new P.Presenter({ cues: Cues, features, dwell: Story.dwell });
+  const pres = new P.Presenter({ cues: Cues, features, dwell: (text, id) => Story.dwell(text, id) * (opt.dwellScale || 1) });
   if (opt.preplayed) pres.played.add('R1');
   const st = { seqs: [], completes: 0, lines: [], early: [], held: 0, restored: 0, events: [], spawns: 0 };
   /* the presenter's events, as c04play.js passes them on */
   const heard = evs => {
     for (const e of evs) {
-      st.events.push(e);
+      st.events.push(Object.assign({ t: r.t }, e));
       if (e.type === 'line') {
         st.lines.push(e.name);
         if (Cues.cues[e.name].who === 'GOD' && e.name !== 'C04_D01' && !r.facts.godPublic) st.early.push(e.name);
@@ -94,7 +94,8 @@ function mover(t) {
       i++;
       const dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz);
       if (d < 0.3) return false;
-      h.in.mx = dx / d; h.in.mz = dz / d;
+      const speed = o.speed || 1;
+      h.in.mx = speed * dx / d; h.in.mz = speed * dz / d;
       if (d < best - 0.05) { best = d; still = 0; } else still++;
       if (jt < 0 && ((o.jumpAt && o.jumpAt(h)) || (o.stuck && still > 18 && h.onGround))) { h.pj = true; jumps++; jt = i; }
       if (o.dbl && jt >= 0 && i === jt + 18) { h.pj = true; jumps++; doubles++; }
@@ -129,7 +130,17 @@ const until = (t, f, secs) => !t.step(secs || 30, () => !f());
   ok(ter.every((s, i) => i === 0 || Math.abs(s - ter[i - 1]) <= 1) && ter.indexOf(49) >= 0, 'the terraces: a step at a time from the shelf to the top (' + ter.join(' ') + ')');
   ok(col(L.top, (x, z) => stand(x, z) === 49 || L.stubs.some(([a, b]) => a === x && b === z)), 'the top: at 49, six over the shelf');
   ok(col(L.cap, (x, z) => S.voxAt(w, x, 48, z) === SLAB && S.solidAt(w, x, 47, z) && !S.solidAt(w, x, 49, z)), 'B: a 3×3 of old slab, flush, solid under it here');
-  ok(L.stubs.every(([x, z]) => S.voxAt(w, x, 49, z) === PILLAR && S.voxAt(w, x, 50, z) === PILLAR && !S.solidAt(w, x, 51, z)), 'four stubs at its corners, two high');
+  ok(L.stubs.every(([x, z]) => S.voxAt(w, x, 49, z) === PILLAR && S.voxAt(w, x, 50, z) === PILLAR && S.voxAt(w, x, 51, z) === SLAB && !S.solidAt(w, x, 52, z)), 'four stubs at its corners, two old-stone blocks and a pale cap');
+  // A tank-height ray from each main approach must see the cap profile.
+  const sight = (eye) => L.stubs.filter(([x,z]) => {
+    const d = [x+0.5-eye[0], L.top.stand+2.5-eye[1], z+0.5-eye[2]], len = Math.hypot(...d);
+    const hit = S.raycast(w, ...eye, ...d.map(n=>n/len), len+0.1);
+    return hit && hit.x===x && hit.z===z && hit.y===L.top.stand+2;
+  }).length;
+  ok(sight([46.5,48.2,61.5])>=2 && sight([78.5,50.2,68.5])>=2,
+     'the capped landmark is in direct tank-height sight from the wide platform and upper terrace');
+  ok(L.marks.b[1]>L.top.stand+3 && !S.solidAt(w,64,Math.floor(L.marks.b[1]),73),
+     'the original entrance marker is just over the new cap profile, in air');
   ok(!w.chests.length && !w.enemies.length && !w.shafts && !(w.vents && w.vents.length) && w.players.length === 0, 'nothing buried, nobody about, no vents');
 }
 
@@ -164,10 +175,13 @@ const until = (t, f, secs) => !t.step(secs || 30, () => !f());
   for (let k = 0; k < R1.length; k++) {
     const t = setup();
     t.step(30, () => t.st.lines.length <= k);
-    const pubBefore = t.r.facts.godPublic;
+    const pubBefore = t.r.facts.godPublic, skipAt = t.r.t;
     t.skip();
     const v = t.r.view();
     t.step(3);
+    console.log('INFO skip ' + (k+1) + '/' + R1.length + ': ' + R1[k] +
+      ', t=' + skipAt.toFixed(2) + 's, public before=' + pubBefore +
+      ', public after=' + t.r.facts.godPublic + ', recap=' + v.hint);
     res.push(pubBefore === (k > R1.indexOf('C04_D01')) && t.r.facts.godPublic && v.hint === 'C04_H01' && v.obj === 'C04_H02' && v.mark === 'b' &&
              t.st.lines.length === k + 1 && !t.st.early.length);
   }
@@ -262,6 +276,60 @@ const until = (t, f, secs) => !t.step(secs || 30, () => !f());
   ok(t.r.step === 'DONE' && t.r.facts.route === 'terraces' && m.jumps === 0 && t.h.inv === 0, 'round by the slope and up the terraces to B: no jump, no block (' + m.jumps + ' jumps)');
   ok(!t.r.facts.doubleJumpSeen && t.r.facts.climbed, 'climbed, without a double jump');
   ok(!t.st.lines.includes('C04_D03'), '"Oh. That works too." is extra_reactions, off: not said');
+}
+
+/* ---- 4.2 trial: immediate sprint and a slow-reader/low-stick route ---- */
+{
+  const t=setup(), m=mover(t);
+  // No wait for R1, no pose injection. Depart from the actual spawn.
+  ok(m.to(64.5,49.5,{secs:4}) && m.to(64.5,52.5,{secs:4,jumpAt:h=>h.onGround,dbl:true}) && !t.r.at.base &&
+     t.st.events.some(e=>e.name==='R1'&&e.type==='cancelled') && t.r.facts.godPublic &&
+     t.r.view().hint==='C04_H01', 'immediate sprint: leaving the base cancels R1, shows the honest recap, and does not stop movement');
+  const cancel=t.st.events.find(e=>e.name==='R1'&&e.type==='cancelled'), firstGod=t.st.events.find(e=>e.type==='line'&&Cues.cues[e.name]?.who==='GOD');
+  ok(!firstGod && !t.st.early.length && t.r.view().mark==='b', 'sprint cancellation: no GOD speaker flash before the intentional recap, B still marked');
+  ok(m.to(55.5,53.5) && m.to(46.5,53.5,{jumpAt:h=>h.x<51.5}) &&
+     m.to(46.5,56.3) && m.to(46.5,61.5,{jumpAt:h=>h.z>56.5}) &&
+     m.to(50.3,61.5) && m.to(55.5,61.5,{jumpAt:h=>h.x>50.5}) &&
+     m.to(64.5,71) && t.r.step==='DONE' && t.st.completes===1,
+     'immediate sprint: fast platform route completes without waiting for dialogue or any flyers');
+  ok(m.jumps===5 && t.r.facts.route==='platforms' && !t.w.enemies.length && t.r.facts.garySeparated,
+     'fast route: five jump presses, Gary remains separated, optional encounter off');
+  console.log('INFO sprint: cancellation at '+(cancel ? cancel.t.toFixed(2) : 'not observed')+'s; physical B reached at '+t.r.t.toFixed(2)+'s, scripted inputs, no camera timing');
+  t.skip(); t.step(1);
+  ok(t.r.facts.chapterComplete && t.r.facts.godPublic && !t.st.early.length, 'skip the entrance lines too: same final facts');
+}
+{
+  // Deliberately lengthen only the test presenter's reading time; this is
+  // a stress test of ordering, not a production dwell or device claim.
+  const t=setup({touch:true,dwellScale:1.75}), m=mover(t);
+  t.h.inv=0;
+  let earlyRecap=false;
+  t.step(60,()=>{ if(t.pres.playing==='R1' && t.r.view().hint==='C04_H01')earlyRecap=true;return t.pres.busy; });
+  const first=t.st.events.find(e=>e.type==='line'&&Cues.cues[e.name]?.who==='GOD');
+  const shown=t.st.events.find(e=>e.type==='presented'&&e.name==='C04_D01');
+  ok(t.st.lines.join()===R1.join() && first?.name==='C04_D01' && shown && !earlyRecap &&
+     t.r.facts.godPublic && !t.r.recapped && !t.st.early.length,
+     'slow-reader stress: all ten R1 cues in order, first GOD label at Yes, no premature recap');
+  const start=t.r.t;
+  let walk=true;
+  for(const [x,z] of [[84.5,42.5],[84.5,53.5],[77.5,53.5],[78.5,58.5],[78.5,68.5],[72.5,68.5],[64.5,71]])
+    walk=m.to(x,z,{speed:0.55,secs:30})&&walk;
+  ok(walk && t.r.step==='DONE' && t.r.facts.route==='terraces' && m.jumps===0 && t.h.inv===0 && !t.w.enemies.length,
+     'low-stick route: no precision jumping, building stock or mandatory enemies required');
+  console.log('INFO slower read: first GOD line at '+(first ? first.t.toFixed(2) : 'not observed')+'s, delivered at '+(shown ? shown.t.toFixed(2) : 'not observed')+'s; walking at 55% input took '+(t.r.t-start).toFixed(2)+' simulated s, not a human/touch/camera result');
+}
+{
+  const t=setup();
+  const recap=Cues.cues.C04_H01.text;
+  ok(recap.includes('GOD made the surface.') && recap.includes("He doesn't know who made the rest.") && recap.includes('old entrance is higher up.'),
+     'recap preserves the identity, the limit of his creation and the still-unknown origin, plus the route');
+  ok(C04.RECAP>=Story.dwell(recap), 'the longer recap has at least its normal reading-time budget without freezing movement');
+  t.skip();
+  t.step(C04.RECAP-0.25);
+  ok(t.r.view().hint==='C04_H01', 'after skip the whole recap is still available almost to the end of its budget');
+  t.step(0.5);
+  ok(t.r.view().hint!=='C04_H01' && t.r.view().obj==='C04_H02', 'then the recap yields to the usual climb hint while the objective stays');
+  ok(!t.w.enemies.length && t.r.facts.garySeparated,'skip cannot invent Gary reunion or combat');
 }
 
 /* ---- STAIRS from ten blocks ---- */

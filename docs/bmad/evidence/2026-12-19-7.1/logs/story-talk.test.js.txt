@@ -1,0 +1,73 @@
+PASS the intro plays at once
+PASS "In the beginning, there was nothing."
+PASS not presented on its first frame
+PASS G1 asked for while the intro plays: it waits, nothing is cut
+PASS the intro in order, by its delays and reading times (14.5 s); then G1
+PASS the narrator introduces Gary, who answers for himself
+PASS played once in this run: asked again, it is not
+PASS a row behind a switch that is off is left out: no "It works."
+PASS the rumble exchange, every row behind its switch: not played at all
+PASS with the switch on, it is there
+PASS an optional exchange while another plays: one may wait
+PASS a second one may not
+PASS and it waits no more than 3 s from its event
+PASS an optional line over: 8 s before the next optional one
+PASS one asked for inside them waits, and goes
+PASS what is essential is not held back by it
+PASS after them, the next joke plays
+PASS checked when asked for: not the moment, not played
+PASS G1 plays
+PASS checked again as it plays: the context gone, the rest of it goes at once
+PASS a line cut off was not heard
+PASS the silence, then "Hello again." waits for him to be back
+PASS he is back: "Hello again."
+PASS said
+PASS never back: it gives up, unsaid
+PASS DJ: "That's not how that works."
+PASS a silence of 1.1 s, with nothing on screen
+PASS "Apparently it is."
+PASS the last line inside the 6 s
+PASS too late for the window: the punchline goes
+PASS SKIP INTRO: the rest of the intro goes; the recap put in front plays first
+PASS "The first upright tank. His name was Hanky."
+PASS then G1
+PASS NEXT: the line on screen counts as read
+PASS leaving the scene: nothing is said after it; the essential lines lost come back for the recap
+PASS into the background: what is optional goes
+PASS what is essential waits for the way back
+PASS the start: the intro, and who Gary is after it
+PASS both, in order, with control all along
+PASS Gary down by a real shot: quiet, waiting for him
+PASS back on his feet: "Hello again."
+PASS the slam inside the 8 s after the greeting: the joke goes, as the rules say
+PASS a double jump later: "That's not how that works." … "Apparently it is."
+PASS the first dig: "Hanky is collecting the landscape."
+PASS a wall is not stairs
+PASS the first stairs: "The invention of upstairs."
+PASS and never again
+PASS Gary shot down during the intro: the intro goes on
+PASS after it, G1 ("before first KO") no longer fits, and is not said; his name tag says GARY by then
+PASS "Hello again." waited behind the intro for its 3 s, and went
+PASS shot down while G1 plays: the rest of G1 goes ("before first KO")
+PASS and the greeting takes over
+PASS down again before he was back: that greeting goes too ("cancel on newer KO")
+PASS an early slam knockout retires the introduction and does not earn the shooting greeting
+PASS SKIP PRACTICE: what was being said goes; "Hanky was the first tank to stand up. Gary was the second."
+PASS and G1 is not said after it
+PASS practice over: no double-jump joke
+PASS preparing still counts as before the preparation ends: the dig line
+PASS in the wave: no optional lines
+PASS retry: no intro again, nothing repeated
+PASS A44, every switch off: 13 lines, none behind a switch
+PASS no "It works.", no rumble, no doors, no "Horizontal again."
+PASS the real sim: shot down, back 2.50 s later, "Hello again." when he is up (2.52 s after the knockout)
+PASS every line of chapter 01 is bound (20), or behind a switch that is off (7)
+PASS and none behind a switch is bound to play
+PASS an unchanged copy passes
+PASS a trigger listed twice: rejected
+PASS a trigger no longer listed: rejected
+PASS a follow-up pointing at the wrong cue: rejected
+PASS an owner the package does not name: rejected
+PASS a sequence naming a cue twice: rejected
+PASS a duplicate cue id in the sheet: rejected
+PASS and game/cues.js is never written from a copy

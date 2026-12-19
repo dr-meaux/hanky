@@ -49,7 +49,7 @@ const HANKY = 1, GARY = 2, TREADY = 3;
    air between (a jump each); east, terraces cut in the side, one up a step
    (a walk). On
    top, in the middle, B: a square of old slab in the ground, between four
-   worn stubs, solid under it here (the chapter that opens it has the
+   worn capped stubs, solid under it here (the chapter that opens it has the
    shaft). Everything is placed here, so the same ground comes back every
    time. A box's corners are its first and last blocks, both included; a
    "stand" is the first air over it. */
@@ -65,14 +65,14 @@ const L = {
   terraces:  { x0: 77, x1: 80, z0: 58, z1: 69 },               /* up one every two, north, level with the top at z68 */
   top:       { x0: 52, x1: 76, z0: 58, z1: 84, stand: 49 },
   cap:       { x0: 63, x1: 65, z0: 72, z1: 74 },               /* B: old slab, flush with the top */
-  stubs:     [[62, 71], [66, 71], [62, 75], [66, 75]],         /* two high, at its corners */
+  stubs:     [[62, 71], [66, 71], [62, 75], [66, 75]],         /* two old-stone blocks and a pale slab cap, at its corners */
   b:         { x: 64.5, z: 73.5, r: 3.5 },                     /* standing at B: on the top, within two of its slab */
   base:      { r: 10 },                                        /* this near Tready, on the ground: still at the base */
   hanky:     { x: 64.5, z: 38.5 },
   tready:    { x: 60.5, z: 40.5 },
   flyers:    [[44.5, 60.5], [48.5, 63.5]],                     /* over the wide platform, if they come */
   /* where the ▼ goes: over B */
-  marks:     { b: [64.5, 51.4, 73.5] },
+  marks:     { b: [64.5, 52.4, 73.5] },
   stock: 10
 };
 L.wide = L.platforms[1];
@@ -126,7 +126,13 @@ function voxels(S) {
   /* B: the old slab, set in the top; the stubs round it */
   const c = L.cap;
   fill(c.x0, c.x1, L.top.stand - 1, L.top.stand - 1, c.z0, c.z1, SLAB);
-  for (const [x, z] of L.stubs) fill(x, x, L.top.stand, L.top.stand + 1, z, z, PILLAR);
+  /* The capped old-stone profile from the cave, now on the skyline.
+     Extend only the four existing corners vertically; the route, cap and
+     all walking space remain the same. Chapter 05 inherits the entrance. */
+  for (const [x, z] of L.stubs) {
+    fill(x, x, L.top.stand, L.top.stand + 1, z, z, PILLAR);
+    set(x, L.top.stand + 2, z, SLAB);
+  }
   return vox;
 }
 
@@ -202,7 +208,7 @@ function observe(S, w, o) {
 
 const ORDER = ['ROUTE', 'DONE'];
 const NOTE = 3.5;             /* seconds a note (blocks) stands in for the hint */
-const RECAP = 6;              /* seconds the reveal's recap stands, when the reveal was cut short */
+const RECAP = 8;              /* time to read the full recap on the move; never locks movement */
 /* the cue sheet's hints for the way up: no progress (still below the
    shelf, jumping or not) for this long after the reveal */
 const JUMP_HINT = 8;          /* C04_H03 / H04, until a double jump is seen */
@@ -598,5 +604,5 @@ Stage.prototype = {
   }
 };
 
-return { L, HANKY, GARY, TREADY, voxels, build, surface, slopeTop, terraceTop, actor, where, observe, Runner, Stage, talk, ORDER, JUMP_HINT, STUCK, FLYERS };
+return { L, HANKY, GARY, TREADY, voxels, build, surface, slopeTop, terraceTop, actor, where, observe, Runner, Stage, talk, ORDER, RECAP, JUMP_HINT, STUCK, FLYERS };
 });

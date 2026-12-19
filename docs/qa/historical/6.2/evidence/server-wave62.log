@@ -1,0 +1,24 @@
+PASS fresh two-client co-op lobby, unique ids and host
+PASS host-only run starts before Wave 1, packed world delivered
+PASS A build accepted by server and inventory decremented
+TRACE A build at sim t=0.08s, cell=10,56,15, stock=30→29
+PASS late join receives live packed terrain including A build
+PASS shared A-built cell within B server reach
+PASS B dig replicated back to both clients, B credited stock
+TRACE B shared dig at sim t=0.18s, cell=10,56,15, stock=30→31
+PASS two heads, Wave 1 starts with six Walkers
+PASS one teammate down does not end run (assisted damage and safe mate)
+PASS teammate respawns next to upright teammate using normal recovery
+PASS both down: authoritative co-op team defeat
+PASS same team result for both clients, then lobby; no automatic restart
+PASS fresh free begin with both participants, no inherited Wave
+PASS correct lives in free
+PASS no scheduled Waves leak into free
+PASS no chapter/voice fields in free network snapshots
+PASS fresh vs begin with both participants, no inherited Wave
+PASS correct lives in vs
+PASS no scheduled Waves leak into vs
+PASS no chapter/voice fields in vs network snapshots
+PASS fresh two-ready co-op start, new arena and Wave 1 countdown
+PASS no server/client errors
+INFO KO and recovery timing assisted through test-only IPC; no human or browser play.

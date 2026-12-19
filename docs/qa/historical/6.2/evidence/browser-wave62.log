@@ -1,0 +1,9 @@
+PASS A entered Story with a real decoded recording playing
+PASS Story overlay and voice stopped on exit
+PASS Two browsers in same fresh lobby, unique client IDs
+PASS Late join: both clients show two players, no chapter HUD/log or narrator
+PASS Actual online Wave 1 rendered by both clients with narrator silent
+PASS Online free: no Wave HUD, chapter HUD/log or voice
+PASS Online vs: no Wave HUD, chapter HUD/log or voice
+PASS No uncaught page errors
+INFO Automated headless Chromium desktop; two contexts, one machine. No human coordination or real phones.

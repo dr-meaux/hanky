@@ -1,0 +1,2 @@
+Game source checked against current live main: GitHub returned blob cd5deed3bdc58170ef727fee47bd8daba854ed72 for game/c05.js, equal to local control43/c05.js (git hash-object).
+The planning branch hanky-bmad / docs/bmad/sprint-status.yaml returned 404 (no commit found for ref). Local supplied BMAD plan used for acceptance criteria; no live board status inferred or changed.

@@ -1,0 +1,40 @@
+PASS start with 30 blocks
+PASS dig the soil in front of your feet
+PASS it is air, and one more block in hand
+PASS the dig is on the wire
+PASS cannot dig air
+PASS cannot dig bedrock (and it is out of reach anyway)
+PASS bedrock does not dig even standing on it
+PASS ten blocks away is out of reach
+PASS three away is in reach
+PASS six away: only with the server's slack
+PASS ten instant soil digs at one moment: only 6 go through
+PASS soil dug at its own pace (0.2 s) all goes through: 20/20
+PASS a wall facing +x is one slab of x
+PASS a wall facing +z stands three high across x
+PASS a floor lies at the level under your feet
+PASS stairs facing -x rise one for every block away
+PASS standing mid-block, +x starts one over
+PASS leaning into the next block, it starts past it
+PASS and behind you it is the row behind your back edge
+PASS a wall in open ground claims all nine
+PASS built, nine blocks spent
+PASS the wall is there, three high and three across
+PASS nothing left to claim where it stands
+PASS a floor over solid ground costs nothing and does nothing
+PASS a floor over a hole is a nine-block bridge at foot level
+PASS stairs: a step at your feet ahead, the top two higher
+PASS you can walk up stairs you built (feet at 43.00)
+PASS no block inside another player
+PASS over their head is fine
+PASS beside them is fine
+PASS their edge poking into a block is enough to stop it
+PASS not into the ground
+PASS not outside the world
+PASS a claimed block outside the piece is turned down
+PASS a piece set out far from you is turned down
+PASS a single block within reach of the eyes goes in
+PASS eleven up is out of reach even with slack
+   (plan has 8)
+PASS out of blocks partway: two go in, the rest are turned down (6)
+PASS inventory and last action ride in the snapshot

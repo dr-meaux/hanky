@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const S=require('../game/sim'),C2=require('../game/c02'),C3=require('../game/c03');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const ok=(x,m)=>{assert(x,m);console.log('PASS '+m)};
+const w=C2.build(S),old=C2.build(S,true);
+ok([72,73,74].every(z=>S.topAt(w,66,z)===39&&S.topAt(old,66,z)===36&&S.topAt(w,65,z)===36),'one crossing across the old ditch');
+ok([64,65,66].every(x=>S.topAt(w,x,67)===40),'three-wide approach step');
+const r=new C2.Runner(),stage=new C2.Stage(S,w,r,{});stage.setUp();stage.apply(r.start());
+ok(stage.gary.x===C2.L.scout.x&&stage.gary.z===C2.L.scout.z,'Gary scouts the marked patch');
+const start=stage.gary.yaw;r.stepT=2;stage.lookAtCamp(.1);
+ok(stage.gary.yaw!==start&&!r.facts.chestOpened,'Gary can indicate the patch without opening the real chest');
+ok(!/oldGary'\)|newGary'\)|oldDitch'\)|newDitch'\)/.test(read('game/c02play.js')+read('game/main.js')),'standalone comparison buttons are not required');
+const w3=C3.build(S);
+ok(C3.L.frames.every(f=>f.posts.every(([x,z])=>S.voxAt(w3,x,f.y,z)===7&&S.voxAt(w3,x,f.y+2,z)===6)),'chamber and ramp both have worn landmarks');
+ok(!read('game/storyplay.js').includes('speechSynthesis'),'cage cannot start device speech');
+const sheet=JSON.parse(read('docs/story/HANKY-Cue-Manifest.json')),cues=require('../game/cues').cues;
+ok(sheet.cues.length===Object.keys(cues).length&&sheet.cues.every(c=>cues[c.id].text===c.english),'all runtime cue text matches the manifest');

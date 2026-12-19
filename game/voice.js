@@ -45,6 +45,58 @@ let want = null;      /* { id, at }: the line on screen that has a recording */
 let playing = null;   /* { id, h }: what is being said */
 let count = 0;        /* recordings started, for the tests */
 
+/* 5.3 audition: opt-in, session-local comparison. The caption-only
+   condition retains existing caption dwell while SOUND is ON, so its
+   only intended difference is the missing spoken takes. It does not
+   silence the music or game effects. No alternate narrator is created. */
+let mode = 'existing';
+let audit = null, auditAt = 0, lastCaption = null, lastOffer = null;
+const AUDIT_LIMIT = 3000;
+function auditEvent(type, detail = {}) {
+  if (!audit || !audit.active) return;
+  if (audit.events.length >= AUDIT_LIMIT) { audit.dropped++; return; }
+  audit.events.push({ atMs: Math.round((now() - auditAt) * 1000), type, ...detail });
+}
+function setMode(next) {
+  const valid = next === 'captions' ? 'captions' : 'existing';
+  if (mode !== valid) { reset('condition-change'); mode = valid; }
+  return mode;
+}
+function beginTrial(condition, meta = {}) {
+  setMode(condition);
+  reset('trial-start');
+  auditAt = now(); lastCaption = lastOffer = null;
+  audit = { schema: 1, build: 'HANKY-5.3', condition: mode, meta: { ...meta }, active: true, dropped: 0, events: [] };
+  auditEvent('trial-start', { sound: !!(snd() && snd().on) });
+}
+function finishTrial() {
+  if (!audit) return null;
+  if (audit.active) {
+    reset('trial-finish'); auditEvent('trial-finish');
+    audit.active = false;
+    mode = 'existing';                         /* return ordinary play to its original behavior */
+  }
+  return { schema: audit.schema, build: audit.build, condition: audit.condition,
+    meta: audit.meta, dropped: audit.dropped, events: audit.events.map(e => ({ ...e })),
+    note: 'Events record presenter/DOM and WebAudio handle state, not measured acoustic playback or listener testimony.' };
+}
+function auditCaption(cur, offer) {
+  if (!audit || !audit.active) return;
+  const id = cur && cur.id || null;
+  if (id !== lastCaption) {
+    if (lastCaption) auditEvent('caption-exit', { id: lastCaption });
+    if (cur) auditEvent('caption-enter', { id, who: cur.who, text: cur.text });
+    lastCaption = id;
+  }
+  const offerId = offer ? (offer.id || offer.text) : null;
+  if (offerId !== lastOffer) {
+    if (lastOffer) auditEvent('gary-offer-exit', { id: lastOffer });
+    if (offer) auditEvent('gary-offer-enter', { id: offerId, who: offer.who, text: offer.text });
+    lastOffer = offerId;
+  }
+}
+
+
 /* the seconds a line needs on screen for its recording; 0 without one, or
    with SOUND off (the caption keeps its own reading time then) */
 function length(id) {
@@ -81,41 +133,63 @@ function warm(id) {
 
 /* a line has come on screen (the presenter's 'line' event) */
 function line(id) {
-  stop();
-  want = has(id) ? { id, at: now() } : null;
-  if (!want) return;
+  stop('new-caption');
+  if (want && !want.started) auditEvent('voice-request-ended', { id: want.id, reason: 'new-caption' });
   const s = snd();
-  if (s && s.unlock && s.state === 'suspended') s.unlock();
+  const reason = !has(id) ? 'missing-take' : mode === 'captions' ? 'caption-condition' :
+    !s || !s.on ? 'muted-or-unavailable' : (typeof document !== 'undefined' && document.hidden) ? 'hidden' : '';
+  auditEvent('voice-request', { id, hasTake: has(id), condition: mode, reason: reason || 'eligible' });
+  want = !reason
+    ? { id, at: now() } : null;
+  if (!want) return;
+  if (s.unlock && s.state === 'suspended') s.unlock();
   preload();
   if (bufs[id]) start(id);
 }
 
 function start(id) {
   const s = snd();
-  if (!s || !s.on || !s.clip || now() - want.at > LATE) return;
+  if (!want || want.id !== id || mode !== 'existing') return;
+  if (!s || !s.on || s.state !== 'running' || !s.clip || now() - want.at > LATE) {
+    auditEvent('voice-not-started', { id, reason: now() - want.at > LATE ? 'late-decode' : 'audio-not-ready-or-muted' });
+    return;
+  }
   if (typeof document !== 'undefined' && document.hidden) return;
   const h = s.clip(bufs[id], GAIN);
-  if (!h) return;
+  if (!h) { auditEvent('voice-not-started', { id, reason: 'clip-unavailable' }); return; }
   playing = { id, h };
   count++;
+  want.started = true;
+  auditEvent('voice-start', { id, listedDurationMs: Math.round(LINES[id]*1000),
+    musicPaused: typeof Music === 'undefined' ? null : Music.paused });
 }
 
 /* every frame, with the line on screen (or null): whatever is not that
    line any more, or is said with SOUND off, stops */
 function sync(cur) {
   const s = snd();
-  if (want && (!cur || cur.id !== want.id)) want = null;
-  if (playing && (!cur || cur.id !== playing.id || !s || !s.on)) stop();
-  if (playing && !playing.h.playing) playing = null;
+  if (want && (!cur || cur.id !== want.id || !s || !s.on)) {
+    if (!playing && !want.started) auditEvent('voice-request-ended', { id: want.id, reason: !s || !s.on ? 'muted' : 'caption-gone' });
+    want = null;
+  }
+  if (playing && (!cur || cur.id !== playing.id || !s || !s.on)) stop(!s || !s.on ? 'mute' : 'caption-gone');
+  if (playing && !playing.h.playing) {
+    auditEvent('voice-end', { id: playing.id, outcome: 'natural-handle-end' }); playing = null;
+  }
 }
 
-function stop() {
-  if (playing) { playing.h.stop(); playing = null; }
+function stop(reason = 'stop') {
+  if (playing) {
+    const natural = !playing.h.playing;
+    auditEvent('voice-end', { id: playing.id, outcome: natural ? 'natural-handle-end' : 'stop-request', reason });
+    playing.h.stop(); playing = null;
+  }
 }
 
 /* leaving the chapter: nothing is said after it */
-function reset() {
-  stop();
+function reset(reason = 'session-reset') {
+  stop(reason);
+  if (want && !want.started) auditEvent('voice-request-ended', { id: want.id, reason });
   want = null;
 }
 
@@ -133,6 +207,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
 return {
   LINES, DIR, TAIL, LATE, has, file, length, preload, line, sync, stop, reset,
+  setMode, beginTrial, finishTrial, auditEvent, auditCaption,
+  get mode() { return mode; }, get auditing() { return !!(audit && audit.active); },
   get playing() { return playing ? playing.id : ''; },
   get ready() { return Object.keys(bufs); },
   get count() { return count; }

@@ -26,37 +26,17 @@ let anchor = null;          /* where Gary was put in a scene of the branch; null
 let scene = '', seen = {};  /* that scene, and what it has noticed since it was built (Rebellion.watch) */
 let showKeys = false;
 let drawn = '';             /* what the card shows, so it is only rebuilt when it changes */
-let cageLineVisible = false, cageVoice = null;
-
-/* A single voice audition in the slam branch. Use a voice installed on
-   this device so the line can play offline. The caption owns the timing. */
-function silenceCageVoice() {
-  if (!cageVoice) return;
-  cageVoice = null;
-  window.speechSynthesis.cancel();
-}
-
-function updateCageVoice(line) {
-  const visible = !!line && line.id === 'RB_N03';
-  const entering = visible && !cageLineVisible;
-  cageLineVisible = visible;
-  if (!visible || !Sound.on || document.hidden) { silenceCageVoice(); return; }
-  if (!entering || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-  const voice = window.speechSynthesis.getVoices().find(v => v.localService && /^en[-_]GB$/i.test(v.lang));
-  if (!voice) return;
-  const speech = new SpeechSynthesisUtterance(line.text);
-  speech.voice = voice;
-  speech.lang = voice.lang;
-  speech.onend = speech.onerror = () => { if (cageVoice === speech) cageVoice = null; };
-  cageVoice = speech;
-  window.speechSynthesis.speak(speech);
-}
 
 /* ---------------- start and stop ---------------- */
 
+function vAudit(type, detail) { if (typeof Voice !== 'undefined' && Voice.auditing) Voice.auditEvent(type, detail); }
+function musicState() { return typeof Music === 'undefined' ? null : { on: Music.on, playing: Music.playing, paused: Music.paused, time: Music.time }; }
+
 function start(c) {
   ctx = c;
-  if (Story.FEATURES.rebellion && window.speechSynthesis) window.speechSynthesis.getVoices();
+  vAudit('chapter-start', { chapter: 'C01', musicBefore: musicState() });
+  if (typeof Music !== 'undefined') Music.enterStory();
+  vAudit('music-handoff', { musicAfter: musicState() });
   world = Story.buildC01(S);
   const h = S.addPlayer(world, { id: HANKY_ID, name: 'HANKY', color: 'red', home: { x: L.hanky.x, z: L.hanky.z } });
   place(h, L.hanky.x, L.hanky.z);
@@ -86,13 +66,17 @@ function start(c) {
 
 function stop() {
   if (!run) return;
-  cageLineVisible = false;
-  silenceCageVoice();
-  if (typeof Voice !== 'undefined') Voice.reset();
+  if (typeof Voice !== 'undefined') { Voice.auditCaption(null, null); Voice.reset('session-exit'); }
+  vAudit('chapter-exit', { step: run.step, epoch: run.epoch, stage: run.reb.stage });
   if (world) world.log = null;
   run = null; world = null; gary = null; snap = null; pres = null;
   $('story').hidden = true;
-  $('stModal').hidden = true;
+  const modal = $('stModal');
+  modal.hidden = true;
+  if (modal.dataset.result === 'c01') {
+    delete modal.dataset.result;
+    for (const attr of ['role', 'aria-modal', 'aria-labelledby', 'aria-describedby', 'tabindex']) modal.removeAttribute(attr);
+  }
 }
 
 /* a line's time on screen: long enough to read, and, if it has a
@@ -163,7 +147,7 @@ function apply(effects) {
         pres.leave();
         break;
       case 'shortIntro':                      /* the practice has begun: the intro gives way */
-        shortenIntro();
+        shortenIntro('first-real-hit');
         break;
       case 'holdDown':
         if (h) h.downT = Infinity;            /* down until RETRY: the sim must not bring him back on its own */
@@ -239,11 +223,16 @@ function restoreScores(h, saved) {
 }
 
 function loadStage(stage, hush, keep) {
+  vAudit('scene-change', { stage, hush: !!hush, keep: keep || null, previousStage: run.reb.stage });
   if (hush) pres.leave(keep);               /* nothing waiting is said over the new scene, but the line it came with */
+  const profile = typeof HankyPerf !== 'undefined' && HankyPerf.active;
+  const start = profile ? performance.now() : 0;
+  if (profile) HankyPerf.label('C01/'+stage);
   const { st, ok } = Rebellion.load(S, world, stage, { hanky: hanky(), gary }, run.detour);
   if (st) {
     ctx.clearActions();
     Render.setWorld(world);                 /* one remesh, the camera snapped, not swept */
+    if (profile) HankyPerf.event('scene-replacement', {durationMs:performance.now()-start,stage:st.stage,ok});
     const h = hanky();
     Render.cam.yaw = (st.hanky.yaw || 0) + Math.PI;
     const preparation = st.stage === 'adv' || stage === 'normalPrep';
@@ -266,7 +255,8 @@ function loadStage(stage, hush, keep) {
 /* The rest of the intro goes, and what it was for is said in one line: on
    SKIP INTRO, and once Hanky really hits Gary. The history is there for
    whoever stands and listens, never in the way of whoever plays. */
-function shortenIntro() {
+function shortenIntro(reason) {
+  vAudit('intro-action', { reason: reason || 'unknown', introActive: pres.playing === 'I1' });
   if (pres.playing !== 'I1') return;
   pres.play('M00_H03', { front: true });
   pres.skip();
@@ -277,6 +267,8 @@ function shortenIntro() {
    new epoch, so nothing from the attempt before can count in this one. */
 function restore(prepare) {
   if (!snap) return;
+  vAudit('checkpoint-restore', { epoch: run.epoch });
+  if (typeof HankyPerf !== 'undefined' && HankyPerf.active) HankyPerf.label('C01/checkpoint-restore');
   world.vox.set(snap.vox);
   world.bdmg.clear();
   world.edits.length = 0;
@@ -329,14 +321,18 @@ const TALKED = ['end', 'skipped', 'cancelled', 'dropped', 'expired', 'rejected']
 
 function frame(dt, me, slot) {
   if (!run) return null;
+  if (typeof HankyPerf !== 'undefined' && HankyPerf.active) HankyPerf.label('C01/'+(run.reb.stage||'yard')+'/'+run.step);
   const h = hanky();
+  const wasMoved = moved;
   if (h && Math.hypot(h.vx, h.vz) > 0.5) moved = true;
   if (Math.abs(Render.cam.yaw - lookYaw) > 0.4) moved = true;
+  if (!wasMoved && moved) vAudit('first-movement-or-look', { introActive: pres.playing === 'I1' });
   apply(run.tick(dt, { buildSlot: slot > 0, offensive, moved }));
   offensive = false;
   if (gary && h && !(gary.downT > 0) && !(gary.stun > 0)) gary.yaw = Math.atan2(h.x - gary.x, h.z - gary.z);
 
   for (const e of pres.tick(dt)) {
+    vAudit('presenter', { event: e.type, name: e.name, why: e.why || null, ids: e.ids || null });
     if (e.type === 'line' && typeof Voice !== 'undefined') Voice.line(e.name);   /* a recorded line is heard with its caption */
     if (e.type === 'presented' && e.name === 'C01_N13') progress.receipt('C01_N13');   /* once per campaign: chapter 02 will not say it again */
     /* an exchange is over, said or not: the branch waits for its lines */
@@ -371,7 +367,6 @@ function draw() {
   /* the line being said, if one is */
   let who = '', text = '';
   const cur = pres.current;
-  updateCageVoice(cur);
   if (typeof Voice !== 'undefined') Voice.sync(cur);
   if (cur) { who = cur.who === 'HUD' ? '' : cur.who; text = cur.text; }
   if (saveNote && run.step === 'RESULT' && !text) text = Story.say(saveNote);
@@ -387,6 +382,7 @@ function draw() {
     (v.buttons.length ? '<div class="btns">' + v.buttons.map(btn).join('') + '</div>' : '') + keys;
   if (html !== drawn) { $('story').innerHTML = html; drawn = html; }
   $('story').hidden = !html;
+  if (typeof Voice !== 'undefined') Voice.auditCaption(cur, offer ? { id: v.offer, who: offer.who, text: offer.text } : null);
 
   const m = v.modal;
   const mk = m ? JSON.stringify(m) : '';
@@ -415,18 +411,26 @@ function showResult() {
   resultShown = true;
   const m = $('stModal');
   m.dataset.k = 'result';
+  m.dataset.result = 'c01';
   $('stmTitle').textContent = Story.say(run.advanced ? 'RB_H07' : 'C01_H27'); $('stmTitle').hidden = false;
-  /* wave 2 is offered as what it is: this arena, the fort still standing */
-  $('stmText').textContent = Story.say('C01_H29') + (saveNote ? '  ' + Story.say(saveNote) : '');
-  $('stmText').hidden = false;
-  /* the story goes on, when its next chapter is here: that first */
+  $('stmText').textContent = saveNote ? Story.say(saveNote) : '';
+  $('stmText').hidden = !saveNote;
+  /* Describe both destinations before the choice. Even an untouched arena
+     carries on in WAVES; neither the fort nor a new round is assumed. */
+  const choice = (id, cue, detail) => '<button data-id="' + id + '">' +
+    esc(Story.say(cue)) + '<span class="result-detail">' + esc(Story.say(detail)) + '</span></button>';
   const next = progress.installed('C02');
-  const btns = [];
-  if (next) btns.push({ id: 'next', cue: 'M00_H13', primary: true });
-  btns.push({ id: 'waves', cue: run.advanced ? 'RB_H13' : 'C01_H28', primary: !next }, { id: 'menu', cue: 'M00_H14' });
-  $('stmBtns').innerHTML = btns.map(btn).join('');
+  $('stmBtns').innerHTML = (next ? choice('next', 'M00_H13', 'C01_H30') : '') +
+    choice('waves', 'C01_H28', 'C01_H29') + btn({ id: 'menu', cue: 'M00_H14' });
+  m.setAttribute('role', 'dialog');
+  m.setAttribute('aria-modal', 'true');
+  m.setAttribute('aria-labelledby', 'stmTitle');
+  if (saveNote) m.setAttribute('aria-describedby', 'stmText');
+  m.setAttribute('tabindex', '-1');
   m.hidden = false;
   Input.unlock();
+  /* Focus the question, not an answer: Enter cannot choose for the player. */
+  m.focus();
 }
 
 /* ---------------- pressing things ---------------- */
@@ -436,11 +440,12 @@ function press(id) {
   switch (id) {
     case 'controls': showKeys = !showKeys; draw(); return;
     case 'skipIntro':
-      shortenIntro();
+      shortenIntro('deliberate-skip');
       draw();
       return;
     case 'menu': ctx.menu(); return;
     case 'waves': {
+      if (!resultShown || run.step !== 'RESULT') return;
       /* the same world carries on as WAVES from wave 2: Gary goes as he did
          at READY, the story steps out, and the ground stays as it is */
       const c = ctx, w = world;
@@ -450,7 +455,9 @@ function press(id) {
       c.waves(w);
       return;
     }
-    case 'next': ctx.chapter('C02'); return;   /* CONTINUE STORY: offered only when chapter 02 is installed */
+    case 'next':
+      if (resultShown && run.step === 'RESULT' && progress.installed('C02')) ctx.chapter('C02');
+      return;
   }
   if (run.step === 'RESULT' && !resultShown) { showResult(); return; }
   apply(run.dispatch({ type: 'ui', cmd: id }));
@@ -465,20 +472,48 @@ function primary() {
 
 /* pointerdown, as the hotbar does: no focus left behind for space to press again */
 function onButton(e) {
+  if (!run || resultShown) return;
   const b = e.target.closest('button[data-id]');
   if (!b) return;
-  e.preventDefault(); e.stopPropagation();
+  /* A next-chapter action starts the new session synchronously. Its
+     listener is on this same element: the same press must not reach it. */
+  e.preventDefault(); e.stopImmediatePropagation();
   press(b.dataset.id);
 }
 $('story').addEventListener('pointerdown', onButton);
 /* into the background: the jokes go, nothing is said late on the way back */
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && pres) { silenceCageVoice(); pres.pause(); if (typeof Voice !== 'undefined') Voice.sync(pres.current); }
+  if (pres) vAudit('visibility', { hidden: document.hidden });
+  if (document.hidden && pres) { pres.pause(); if (typeof Voice !== 'undefined') Voice.reset('background'); }
 });
 $('stModal').addEventListener('pointerdown', onButton);
+$('stModal').addEventListener('click', e => {
+  if (!run || !resultShown) return;
+  const b = e.target.closest('button[data-id]');
+  if (!b) return;
+  e.stopPropagation();
+  press(b.dataset.id);
+});
+$('stModal').addEventListener('keydown', e => {
+  if (!run || !resultShown) return;
+  /* Keep focus inside the question and let native buttons activate. The
+     game's global Enter and jump shortcuts must not consume these keys. */
+  if (e.key === 'Escape') return;
+  e.stopPropagation();
+  if (e.key !== 'Tab') return;
+  const buttons = $('stmBtns').querySelectorAll('button');
+  const first = buttons[0], last = buttons[buttons.length - 1];
+  if (!first) return;
+  const active = document.activeElement;
+  if (!Array.from(buttons).includes(active) || (e.shiftKey ? active === first : active === last)) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  }
+});
+
 addEventListener('keydown', e => {
   if (!run || e.repeat || e.target.tagName === 'INPUT') return;
-  if (e.key === 'Enter') { e.preventDefault(); primary(); }
+  if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); primary(); }
 });
 
 window.StoryPlay = {

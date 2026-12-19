@@ -1,0 +1,16 @@
+PASS A44 live plain URL flags {"story":true,"extra_reactions":false,"palm":false,"second_attack":false,"flyers":false,"mole":false,"hot_spring":false,"wall_breach":false,"rumble":false,"rebellion":true}
+PASS A44 explicit all optional off {"story":true,"extra_reactions":false,"palm":false,"second_attack":false,"flyers":false,"mole":false,"hot_spring":false,"wall_breach":false,"rumble":false,"rebellion":false}
+PASS A44 OFF runner: repeated confirmed slam events cannot schedule rebel scene {"stage":"none","detour":false,"seq":["I1","G1","C01_N08"],"swaps":[]}
+PASS A44 ordinary defaults: same events schedule cage {"stage":"warned","detour":false,"seq":["I1","G1","RB_N01","RB_N02"],"swaps":["cage"]}
+PASS A44 forced-on and flyers query controls vs story hidden force C01 / flyers true / STORY hidden
+PASS A44 gate rejects all optional cue IDs (presenter) 62 gated cues rejected
+PASS A33 local wrapper persists progress within document only C01 readable in same wrapper; fresh bootstrap loses it
+PASS A33 corrupt wrapper record and unrelated mode preference no throw; preference preserved in same document
+PASS embedded asset audio/voice/C01_G01.mp3 0a1bbc72b3a9bf1d2e25a79ca66284c4eae1ee83d4480c446bab4b310491665c
+PASS embedded asset audio/voice/C01_N01.mp3 d31b89ee2269a1b04e8c4c186f6feda24abf6dded74af0c3c29c3085444ef04d
+PASS embedded asset audio/voice/C01_N03.mp3 3567edfe5b63da96178190e31993a0f52d1423146867c1c2a3372154620cf411
+PASS embedded asset audio/voice/C01_N05.mp3 a5ae7d59fed081174c9e20c37f4e609425898b24bb41c32bbb9c82e1892490a1
+PASS embedded asset audio/voice/C01_N06.mp3 5b2362d85048ebe40dca57c6ead95ef066efc1578a983fc79c5dd51dd3aabb71
+PASS embedded asset audio/voice/C01_N07.mp3 da59d000234a8d8d28100a28a08c6840e11d7b85763d29e3c56369761c540c28
+PASS embedded asset audio/music/i-think-therefore-i-tank.mp3 bab0b4778e2f0b3dcad8739a0ecf4ef95c873e6c5e6f3fadd44124ac315884cb
+PASS A45 absent local audio returns not ok (not playback) 

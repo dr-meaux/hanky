@@ -62,13 +62,21 @@ const L = {
   east:    { x0: 75, x1: 88, z0: 81, z1: 83 },              /* Gary's: on and down */
   cave:    { x0: 30, x1: 45, z0: 76, z1: 89, y0: 33, y1: 37 },
   ramp:    { x0: 34, x1: 37, z0: 76, z1: 87 },              /* top 34 at z87, up one every two, the ground at z75 */
+  /* One repeated, worn-stone frame: flush jambs on the chamber's west
+     opening and the two edges of an existing step on the daylight ramp.
+     The blocks replace solid ground: no new collision or stairs. */
+  frames: [
+    { posts: [[53, 78], [53, 82]], y: 31, band: [[53, 34, 78], [53, 34, 82]] },
+    { posts: [[34, 83], [37, 83]], y: 33, band: [[34, 35, 83], [37, 35, 83]] }
+  ],
   camp:    { x: 64.5, z: 40.5, r: 8 },                      /* by the head of the cutting */
   hanky:   { x: 64.5, z: 35.5 },
   tready:  { x: 60.5, z: 41.5 },
   gary:    { x: 68.5, z: 41.5 },
   things:  [[62.5, 52.5], [65.5, 55.5], [63.5, 58.5]],      /* "a little later": in the passage, in sight of its head */
   /* where the ▼ goes for each goal: over the fall, the chest, the way west */
-  marks:   { mouth: [64.5, 35.6, 71.5], chest: [64.5, 32.8, 86.5], next: [47, 35.4, 80.5] },
+  marks:   { mouth: [64.5, 35.6, 71.5], chest: [64.5, 32.8, 86.5], next: [47, 35.4, 80.5],
+             chamber: [64.5, 33.6, 80.5], caveDoor: [45.5, 35.6, 80.5] },
   stock: 10
 };
 const MOUNDS = [
@@ -97,7 +105,7 @@ function surface(S, x, z) {
 
 function build(S) {
   const vox = new Uint8Array(S.SX * S.SY * S.SZ);
-  const SOIL = 1, DIRT = 2, STONE = 3, DEEP = 4, ROCK = 5, PILLAR = 7;
+  const SOIL = 1, DIRT = 2, STONE = 3, DEEP = 4, ROCK = 5, SLAB = 6, PILLAR = 7;
   const set = (x, y, z, m) => { vox[S.idx(x, y, z)] = m; };
   const air = (x0, x1, y0, y1, z0, z1) => {
     for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) set(x, y, z, 0);
@@ -139,6 +147,17 @@ function build(S) {
     const t = rampTop(z);
     fill(P.x0, P.x1, V.y0, t - 1, z, z, DIRT);
     if (t + 2 > V.y1) air(P.x0, P.x1, t, top, z, z);              /* no head room under the roof: open to the sky */
+  }
+  /* The same silhouette on the west opening and the ramp, in the stone
+     palette already used by the chest stubs. The chamber jambs replace
+     solid wall; the ramp posts are inlaid into the existing rise. */
+  for (const f of L.frames) {
+    for (const [x, z] of f.posts) {
+      fill(x, x, f.y, f.y + 1, z, z, PILLAR);
+      set(x, f.y + 2, z, SLAB);
+    }
+    const [a, b] = f.band;
+    fill(a[0], b[0], a[1], b[1], a[2], b[2], SLAB);
   }
   /* given the blocks, the sim buries nothing else: this one chest, no moles */
   const w = S.createWorld({ mode: 'story', seed: 3, vox });
@@ -392,14 +411,28 @@ Runner.prototype = {
     const v = { obj: '', hint: '', buttons: [], modal: null, mark: '' };
     const dig = t ? 'C01_H15' : 'C01_H14';
     if (this.step === 'EXPLORE') {
-      if (!f.oldChestOpened) v.obj = f.lowerReached || f.nextReached ? 'C03_H02' : 'C03_H01';
-      else v.obj = 'C03_H03';
-      if (!f.lowerReached && !f.oldChestOpened) { v.mark = 'mouth'; if (at.cutting) v.hint = dig; }
-      else if (!f.oldChestOpened) { v.mark = 'chest'; if (at.lower) v.hint = dig; }
-      else if (!f.nextReached) v.mark = 'next';
+      if (!f.lowerReached && (f.oldChestOpened || f.nextReached)) {
+        /* Direct excavation and cave-first exploration may leave the
+           chamber itself unseen. Name only the missing discovery. On the
+           surface use A; from the cave point back through its real exit. */
+        v.obj = 'C03_H09';
+        v.mark = at.next ? 'caveDoor' : at.surface || at.cutting ? 'mouth' : 'chamber';
+        if (at.cutting) v.hint = dig;
+      } else if (!f.lowerReached) {
+        v.obj = 'C03_H01'; v.mark = 'mouth';
+        if (at.cutting) v.hint = dig;
+      } else if (!f.oldChestOpened) {
+        v.obj = 'C03_H02'; v.mark = at.next ? 'caveDoor' : 'chest';
+        if (at.lower) v.hint = dig;
+      } else {
+        v.obj = 'C03_H03'; v.mark = 'next';
+      }
     } else if (this.step === 'RETURN') {
-      v.obj = 'C03_H06';
-      v.mark = 'camp';
+      /* Gary's arrow through a solid roof is not a route. Underground the
+         old stone and daylight are the landmark; once outside Gary is
+         the destination. Returning through A or a self-dug route works. */
+      v.obj = at.surface ? 'C03_H10' : 'C03_H06';
+      v.mark = at.surface ? 'camp' : '';
     } else if (this.step === 'DONE') {
       v.obj = 'C03_H07';
       v.hint = 'M01_H09';

@@ -1,0 +1,10 @@
+/home/agent/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome false
+System Chromium executable absent
+node:internal/modules/cjs/loader:1580
+  throw err;
+  ^
+
+Error: Cannot find module 'ws'
+Require stack:
+- /workspace/scratch/f14c538f3003/candidate53/hanky/server/index.js
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1576:15)

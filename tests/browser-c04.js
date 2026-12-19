@@ -71,7 +71,7 @@ const DONE_C03 = JSON.stringify({ schemaVersion: 1, campaignRevision: 'x', compl
 const R1_TEXT = ["TREADY Where's the other entrance?", 'NARRATOR Higher up. I covered it.', 'TREADY You covered it?', 'NARRATOR When I put the ground in.',
                  'TREADY You made the world?', 'NARRATOR The top bit.', "TREADY You're GOD?", 'GOD Yes.', 'TREADY Who made the rest?',
                  "GOD I don't know. It was already there."];
-const RECAP = 'GOD made the surface. The old entrance is higher up.';
+const RECAP = "GOD made the surface. He doesn't know who made the rest. The old entrance is higher up.";
 
 (async () => {
   const browser = await chromium.launch({ args: ARGS });

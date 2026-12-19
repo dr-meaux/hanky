@@ -1,0 +1,7 @@
+All files: ['game/c03.js', 'tests/story-c03.test.js', 'game/c04.js', 'game/cues.js', 'docs/story/HANKY-Cues.csv', 'docs/story/HANKY-Cue-Manifest.json', 'tests/story-c04.test.js', 'tests/browser-c04.js', 'sw.js', 'game/c05.js', 'game/c05play.js', 'tests/story-c05.test.js', 'tests/browser-c05.js']
+git apply --check HANKY-4.3.patch 0 
+git apply /workspace/scratch/cd6418e16035/dev-package43/HANKY-4.3.patch HANKY-4.3.patch 0 
+PASS HANKY-4.3.patch 8 files match candidate byte-for-byte; patch bytes 26150
+git apply --check HANKY-4.1-4.3.patch 0 
+git apply /workspace/scratch/cd6418e16035/dev-package43/HANKY-4.1-4.3.patch HANKY-4.1-4.3.patch 0 
+PASS HANKY-4.1-4.3.patch 13 files match candidate byte-for-byte; patch bytes 60718

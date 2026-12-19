@@ -1,5 +1,5 @@
 /* HANKY service worker — bump VERSION to ship a new build. */
-const VERSION = 'v43-theme-song';
+const VERSION = 'v48-hanky-integrated-review';
 const CACHE = 'hanky-' + VERSION;
 const ASSETS = [
   './',
@@ -9,6 +9,7 @@ const ASSETS = [
   './game/sim.js',
   './game/mesh.js',
   './game/render.js',
+  './game/perf.js',
   './game/input.js',
   './game/net.js',
   './game/sound.js',

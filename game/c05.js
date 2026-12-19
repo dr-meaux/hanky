@@ -9,8 +9,8 @@
    either order; a tunnel of his own into the shaft is not B. Then down: the
    ledges in the shaft, the junction under it, a stair, and the wide old
    chamber at the bottom, where three walkers and a hopper are. Only once
-   they are beaten is Gary put at his anchor, in a niche off the chamber,
-   and he is found when Hanky stands next to him now. The reunion, and the
+   they are beaten is Gary put near the mouth of his niche off the chamber,
+   and he is found when Hanky stands next to him with a clear sightline. The reunion, and the
    chapter is done. Like c04.js this is the thin layer and no more: no DOM,
    no WebGL, no timers; it runs in Node too, which is how the tests drive
    it.
@@ -69,7 +69,8 @@ const L = {
   deep:     { x0: 54, x1: 74, z0: 88, z1: 104, y0: 31, y1: 35 },           /* the old chamber */
   niche:    { x0: 47, x1: 53, z0: 97, z1: 99, y0: 31, y1: 33 },
   hanky:    { x: 64.5, z: 67.5 },                                          /* on the high ground, B ahead: where chapter 04 ended */
-  anchor:   { x: 50.5, z: 98.5, stand: 31 },                               /* Gary: in the niche */
+  anchor:   { x: 50.5, z: 98.5, stand: 31 },                               /* Gary: canonical reset for C06 */
+  reunion:  { x: 53.5, z: 98.5, stand: 31 },                               /* C05 only: visible just inside the niche mouth */
   c06:      { x: 54.5, z: 98.5, stand: 31 },                               /* chapter 06: Hanky next to him */
   /* the fights' spots, in order; the spare ones are for when one is taken */
   spawns: {
@@ -171,6 +172,15 @@ const onSurface = p => !!p && !!p.onGround && p.y >= L.ground - 0.01 && !inside(
 /* next to Gary, now */
 const near = (a, b) => !!a && !!b && Math.hypot(a.x - b.x, a.z - b.z) < 3 && Math.abs(a.y - b.y) < 1.5;
 
+/* Near, with a real sightline from tank to tank. Do not require a camera
+   angle or a prescribed route; a player-created wall must not count as
+   having met someone through it. Only short rays, after the near check. */
+function canMeet(S, w, a, b) {
+  if (!near(a, b)) return false;
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz);
+  return len < 1e-6 || !S.raycast(w, a.x, a.y + S.PH * 0.75, a.z, dx / len, dy / len, dz / len, len);
+}
+
 /* One sim step, read: what happened, out of the story log (which is
    emptied), and where things stand now. */
 function observe(S, w, o) {
@@ -188,7 +198,7 @@ function observe(S, w, o) {
   const left = Shaft.capLeft(S, w, L);
   ev.push({ type: 'now', epoch: ep, open: Shaft.openNow(S, w, L),
             inside: up && inside(h), deep: up && inDeep(h), junction: up && inJunction(h), surface: up && onSurface(h),
-            nearGary: up && near(h, g), grounded: up && !!h.onGround, broken: left > 0 && left < W * W });
+            nearGary: up && canMeet(S, w, h, g), grounded: up && !!h.onGround, broken: left > 0 && left < W * W });
   return ev;
 }
 
@@ -274,7 +284,9 @@ Runner.prototype = {
       if (e.epoch !== this.epoch) { this.stale++; continue; }
       this.handle(e, out);
     }
-    this.settle(out);
+    /* A confirmed restart owns this batch. Never award a reunion on the
+       previous position while its checkpoint restoration is pending. */
+    if (!out.some(f => f.do === 'restore')) this.settle(out);
     return out;
   },
   dispatch(e) { return this.batch([Object.assign({ epoch: this.epoch }, e)]); },
@@ -320,7 +332,7 @@ Runner.prototype = {
         else this.error = 'M01_H17';
         return;
       case 'build':
-        if (e.ok) return;
+        if (e.ok || this.step === 'DONE') return;
         if (e.reason === 'material') this.say('M01_H05');
         else if (e.reason === 'obstructed') this.say('M01_H06');
         return;
@@ -373,13 +385,17 @@ Runner.prototype = {
         this.cpWant = 'fight';               /* before anything spawns */
         return;
       case 'FIND':
-        out.push({ do: 'gary' });            /* only now: the fight is over */
+        /* Retire fight/approach presentation; the actual world remains
+           live. A confirmation the player opened is still their choice. */
+        this.note = ''; this.noteT = 0;
+        out.push({ do: 'hush' }, { do: 'gary' });   /* only now: the fight is over */
         return;
       case 'DONE':
         f.garyFound = true;
         f.garyStatus = 'found';
         f.chapterComplete = true;
-        out.push({ do: 'complete' });
+        this.note = ''; this.noteT = 0;
+        out.push({ do: 'hush' }, { do: 'complete' });
         this.cue(out, 'reunion');
         return;
     }
@@ -424,8 +440,9 @@ Runner.prototype = {
           this.go('FIND', out);
         }
       }
-      /* Gary is there, and Hanky is next to him now: found (A22) */
-      if (this.step === 'FIND' && f.garyShown && n.nearGary && !this.down) this.go('DONE', out);
+      /* Gary is there, and Hanky can actually meet him now. Do not play
+         a greeting underneath the player's unresolved restart question. */
+      if (this.step === 'FIND' && f.garyShown && n.nearGary && !this.down && !this.confirm && !this.error) this.go('DONE', out);
       if (this.step === was) break;
     }
     if (this.cpWant && n.grounded && !this.down && this.step !== 'DONE') {
@@ -450,7 +467,7 @@ Runner.prototype = {
       this.step = this.saved.step;
       if (this.step === 'FIGHT') this.enc = freshEnc();
     }
-    this.stepT = 0; this.coverT = 0;
+    this.stepT = 0; this.coverT = 0; this.note = ''; this.noteT = 0;
     return [];
   },
 
@@ -489,7 +506,7 @@ Runner.prototype = {
         break;
       case 'FIND': v.obj = 'C05_H05'; if (f.garyShown) v.mark = 'gary'; break;
     }
-    if (this.noteT > 0 && this.note) v.hint = this.note;
+    if (this.step !== 'DONE' && this.noteT > 0 && this.note) v.hint = this.note;
     if (this.step !== 'DONE' && !this.failed) {
       if (this.saved) v.buttons.push({ id: 'restart', cue: 'M00_H09' });
       v.buttons.push({ id: 'controls', cue: 'M00_H06' });
@@ -527,8 +544,9 @@ const face = (p, q) => { p.yaw = Math.atan2(q.x - p.x, q.z - p.z); };
 
 /* Gary at his anchor, or as near it as is safe: in the niche or the
    chamber, on its floor, with room, not on top of Hanky, no enemy close */
-function garySpot(S, w) {
-  const a = L.anchor, h = S.getPlayer(w, HANKY), y = a.stand;
+function garySpot(S, w, a) {
+  a = a || L.anchor;                        /* keep the C06 reset unchanged */
+  const h = S.getPlayer(w, HANKY), y = a.stand;
   for (let r = 0; r <= 3; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
     const x = a.x + dx, z = a.z + dz, p = { x, y, z };
@@ -640,7 +658,7 @@ Stage.prototype = {
         }
         case 'despawn': w.enemies = w.enemies.filter(e => f.ids.indexOf(e.id) < 0); break;
         case 'gary': {
-          let s = garySpot(S, w);
+          let s = garySpot(S, w, L.reunion) || garySpot(S, w);
           if (this.faults.gary > 0) { this.faults.gary--; s = null; }
           if (s) { const g = actor(S, w, GARY); place(g, s.x, s.y, s.z); if (h) face(g, h); this.hook('gary', g); }
           this.apply(run.dispatch({ type: 'gary', ok: !!s }));
@@ -652,6 +670,6 @@ Stage.prototype = {
   }
 };
 
-return { L, HANKY, GARY, TREADY, MAT, KINDS, ORDER, OPEN_HELP, STALL, voxels, build, actor, inside, inDeep, inJunction, onSurface, near,
+return { L, HANKY, GARY, TREADY, MAT, KINDS, ORDER, OPEN_HELP, STALL, voxels, build, actor, inside, inDeep, inJunction, onSurface, near, canMeet,
          observe, Runner, talk, roomAt, place, face, garySpot, spawnAt, snapshot, restoreSnap, Stage };
 });

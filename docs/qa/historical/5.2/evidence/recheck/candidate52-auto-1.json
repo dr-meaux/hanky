@@ -1,0 +1,297 @@
+{
+  "test": "Node mocked GL, no rasterization or real frame interval",
+  "mode": "auto",
+  "environment": {
+    "node": "v24.24.0",
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "viewport": [
+      1280,
+      800
+    ],
+    "dpr": 2
+  },
+  "scenes": {
+    "cage": {
+      "totalMs": {
+        "n": 15,
+        "median": 15.646,
+        "p95": 18.731,
+        "max": 18.731
+      },
+      "terrainMs": {
+        "n": 15,
+        "median": 4.138,
+        "p95": 4.792,
+        "max": 4.792
+      },
+      "rendererMs": {
+        "n": 15,
+        "median": 11.568,
+        "p95": 15.079,
+        "max": 15.079
+      },
+      "uploads": {
+        "n": 15,
+        "median": 122,
+        "p95": 122,
+        "max": 122
+      },
+      "uploadBytes": {
+        "n": 15,
+        "median": 178320,
+        "p95": 178320,
+        "max": 178320
+      },
+      "created": {
+        "n": 15,
+        "median": 122,
+        "p95": 122,
+        "max": 122
+      },
+      "deleted": {
+        "n": 15,
+        "median": 122,
+        "p95": 122,
+        "max": 122
+      },
+      "live": 126,
+      "liveBytes": 1503456
+    },
+    "wall": {
+      "totalMs": {
+        "n": 15,
+        "median": 15.42,
+        "p95": 17.715,
+        "max": 17.715
+      },
+      "terrainMs": {
+        "n": 15,
+        "median": 3.863,
+        "p95": 5.074,
+        "max": 5.074
+      },
+      "rendererMs": {
+        "n": 15,
+        "median": 11.47,
+        "p95": 13.006,
+        "max": 13.006
+      },
+      "uploads": {
+        "n": 15,
+        "median": 122,
+        "p95": 122,
+        "max": 122
+      },
+      "uploadBytes": {
+        "n": 15,
+        "median": 180048,
+        "p95": 180048,
+        "max": 180048
+      },
+      "created": {
+        "n": 15,
+        "median": 122,
+        "p95": 122,
+        "max": 122
+      },
+      "deleted": {
+        "n": 15,
+        "median": 122,
+        "p95": 122,
+        "max": 122
+      },
+      "live": 126,
+      "liveBytes": 1505184
+    },
+    "gap": {
+      "totalMs": {
+        "n": 15,
+        "median": 16.109,
+        "p95": 21.305,
+        "max": 21.305
+      },
+      "terrainMs": {
+        "n": 15,
+        "median": 4.015,
+        "p95": 4.787,
+        "max": 4.787
+      },
+      "rendererMs": {
+        "n": 15,
+        "median": 11.805,
+        "p95": 16.518,
+        "max": 16.518
+      },
+      "uploads": {
+        "n": 15,
+        "median": 128,
+        "p95": 128,
+        "max": 128
+      },
+      "uploadBytes": {
+        "n": 15,
+        "median": 177168,
+        "p95": 177168,
+        "max": 177168
+      },
+      "created": {
+        "n": 15,
+        "median": 128,
+        "p95": 128,
+        "max": 128
+      },
+      "deleted": {
+        "n": 15,
+        "median": 122,
+        "p95": 122,
+        "max": 122
+      },
+      "live": 132,
+      "liveBytes": 1502304
+    },
+    "normal": {
+      "totalMs": {
+        "n": 15,
+        "median": 15.287,
+        "p95": 17.128,
+        "max": 17.128
+      },
+      "terrainMs": {
+        "n": 15,
+        "median": 4.212,
+        "p95": 4.52,
+        "max": 4.52
+      },
+      "rendererMs": {
+        "n": 15,
+        "median": 11.247,
+        "p95": 12.69,
+        "max": 12.69
+      },
+      "uploads": {
+        "n": 15,
+        "median": 122,
+        "p95": 122,
+        "max": 122
+      },
+      "uploadBytes": {
+        "n": 15,
+        "median": 175920,
+        "p95": 175920,
+        "max": 175920
+      },
+      "created": {
+        "n": 15,
+        "median": 122,
+        "p95": 122,
+        "max": 122
+      },
+      "deleted": {
+        "n": 15,
+        "median": 128,
+        "p95": 128,
+        "max": 128
+      },
+      "live": 126,
+      "liveBytes": 1501056
+    }
+  },
+  "retryCycles": [
+    {
+      "live": 126,
+      "liveBytes": 1503456,
+      "created": 9756,
+      "deleted": 9630,
+      "uploaded": 9756,
+      "uploadedBytes": 15375360
+    },
+    {
+      "live": 126,
+      "liveBytes": 1503456,
+      "created": 10000,
+      "deleted": 9874,
+      "uploaded": 10000,
+      "uploadedBytes": 15732000
+    },
+    {
+      "live": 126,
+      "liveBytes": 1503456,
+      "created": 10244,
+      "deleted": 10118,
+      "uploaded": 10244,
+      "uploadedBytes": 16088640
+    },
+    {
+      "live": 126,
+      "liveBytes": 1503456,
+      "created": 10488,
+      "deleted": 10362,
+      "uploaded": 10488,
+      "uploadedBytes": 16445280
+    },
+    {
+      "live": 126,
+      "liveBytes": 1503456,
+      "created": 10732,
+      "deleted": 10606,
+      "uploaded": 10732,
+      "uploadedBytes": 16801920
+    },
+    {
+      "live": 126,
+      "liveBytes": 1503456,
+      "created": 10976,
+      "deleted": 10850,
+      "uploaded": 10976,
+      "uploadedBytes": 17158560
+    },
+    {
+      "live": 126,
+      "liveBytes": 1503456,
+      "created": 11220,
+      "deleted": 11094,
+      "uploaded": 11220,
+      "uploadedBytes": 17515200
+    },
+    {
+      "live": 126,
+      "liveBytes": 1503456,
+      "created": 11464,
+      "deleted": 11338,
+      "uploaded": 11464,
+      "uploadedBytes": 17871840
+    },
+    {
+      "live": 126,
+      "liveBytes": 1503456,
+      "created": 11708,
+      "deleted": 11582,
+      "uploaded": 11708,
+      "uploadedBytes": 18228480
+    },
+    {
+      "live": 126,
+      "liveBytes": 1503456,
+      "created": 11952,
+      "deleted": 11826,
+      "uploaded": 11952,
+      "uploadedBytes": 18585120
+    }
+  ],
+  "camera": {
+    "n": 640,
+    "eyeInSolid": 0,
+    "aimStartInSolid": 0,
+    "selfHidden": 212,
+    "minEyeDistance": 0.14110382809517902,
+    "examples": []
+  },
+  "shaftRenderCallCpuMs": {
+    "n": 640,
+    "median": 0.042,
+    "p95": 0.157,
+    "max": 4.3
+  }
+}

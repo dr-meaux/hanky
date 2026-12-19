@@ -1,0 +1,65 @@
+PASS W2: the cap is one layer of slab over the whole 2×2 opening
+PASS W2: closed to begin with, in a quiet story world
+PASS W2: Hanky up top; OPEN THE OLD ENTRANCE, Remove the ground covering the old entrance., the cap marked
+PASS W2: five ledges, 30 to 38, two apart, each next to the last, with room to jump; the ground two above the top one
+PASS W2: the passage is one by two, over the end of the fourth ledge and the start of the top one, from under the cap to two over the ground
+PASS W2: and nothing is in it but two blocks of the cap
+PASS W3: the cap is one layer of slab over the whole 3×3 opening
+PASS W3: closed to begin with, in a quiet story world
+PASS W3: Hanky up top; OPEN THE OLD ENTRANCE, Remove the ground covering the old entrance., the cap marked
+PASS W3: five ledges, 30 to 38, two apart, each next to the last, with room to jump; the ground two above the top one
+PASS W3: the passage is one by two, over the end of the fourth ledge and the start of the top one, from under the cap to two over the ground
+PASS W3: and nothing is in it but two blocks of the cap
+PASS W4: the cap is one layer of slab over the whole 4×4 opening
+PASS W4: closed to begin with, in a quiet story world
+PASS W4: Hanky up top; OPEN THE OLD ENTRANCE, Remove the ground covering the old entrance., the cap marked
+PASS W4: five ledges, 30 to 38, two apart, each next to the last, with room to jump; the ground two above the top one
+PASS W4: the passage is one by two, over the end of the fourth ledge and the start of the top one, from under the cap to two over the ground
+PASS W4: and nothing is in it but two blocks of the cap
+PASS W2: from the anchor to the ground up top, no blocks, the pea shooter (3.5 s, 6 jump presses)
+PASS W2: nothing built, nothing dug on the way
+PASS W3: from the anchor to the ground up top, no blocks, the pea shooter (4.2 s, 6 jump presses)
+PASS W3: nothing built, nothing dug on the way
+PASS W4: from the anchor to the ground up top, no blocks, the pea shooter (5.0 s, 6 jump presses)
+PASS W4: nothing built, nothing dug on the way
+PASS W2: with only the passage open and the rest of the cap still on, the climb gets out
+PASS W2: with half of it still capped, it does not
+PASS W3: with only the passage open and the rest of the cap still on, the climb gets out
+PASS W3: with half of it still capped, it does not
+PASS W4: with only the passage open and the rest of the cap still on, the climb gets out
+PASS W4: with half of it still capped, it does not
+PASS one real dig from the lip takes a block out of the cap
+PASS and the rest of the old cap gives way
+PASS open, not yet in: ENTER THE OLD PASSAGE
+PASS in: the opening is done, "Yes. That's the one.", a checkpoint; FOLLOW THE OLD PASSAGE
+PASS at the bottom: REACH THE SURFACE, and the blocks set to 0 for the climb
+PASS REACH THE SURFACE · Use the ledges, double jump or build a way up.
+PASS up top with the opening clear: done
+PASS the climb, counted: 6 jumps, no double, 0 built, 0 dug, started with 0
+PASS and summed up for the result
+PASS into the chamber by a tunnel of his own: the shaft reached, the opening not
+PASS the goal stays on the marked cap: no opening claimed
+PASS reached first, opened second, from below: one block, the cap goes, the opening is done
+PASS one commit for it
+PASS a slam on the cap breaks some of it (3 of 9) and the rest gives way
+PASS he goes down with it: opened, once
+PASS one dig under his own feet
+PASS the cap goes, he falls in with it, the opening is done
+PASS once: one commit, one "Yes. That's the one."
+PASS the slab goes, the brick stays — and, out of the passage, it is in no one's way
+PASS shots break into the cap too, and it goes
+PASS opened and in
+PASS a block built back where the cap was, off the way out: still open
+PASS one built into the passage: not clear, at once
+PASS it was open once — that stays a fact, and is not the same as open now
+PASS the way back with the opening blocked: CLEAR THE EXIT OPENING, the block marked
+PASS up top, but no way out claimed while the opening is blocked
+PASS dig it out again, from the lip
+PASS the opening clear and Hanky up top: done
+PASS W2: opened, checkpoint taken
+PASS RESTART CHECKPOINT asks first, with its warning
+PASS the ground as it was after the opening: what was built since is gone
+PASS the facts and the step from the checkpoint, a new epoch
+PASS an event from before the restore is dropped
+PASS W4: a restart before any opening is the arena as authored
+PASS thirty seconds: no wave, no vent, no heart

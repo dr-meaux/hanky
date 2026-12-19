@@ -1,0 +1,1 @@
+45 unique original IDs, exact original scenario/expectation text and all authored NOT_RUN statuses preserved. All 45 have target, setup, actual, status, evidence, owner and remaining check/scope. Original source snapshot (excluding installed dependency) byte-equal to supplied ZIP. S SHA-256 unchanged. Counts: 11 VERIFIED_SCRIPTED, 32 PARTIAL, 1 FAIL, 1 N/A.
