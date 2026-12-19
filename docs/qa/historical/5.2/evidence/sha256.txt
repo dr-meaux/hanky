@@ -1,0 +1,6 @@
+d3c0c9e5178e9950f635000b92b4ed9400201932ae183cdf3a8fcf2e613151cf  play/HANKY-5.2-control.html
+5aa43fbee8b9430b33536f393422831df89797ec4f6ccf887aadfd02cf23660b  play/HANKY-5.2.html
+2c8480b1f66eed5b2637fd5a35219fd594b9cd972bdbb0f8bd19cd398c6c1e2f  HANKY-5.2-camera-only.patch
+8efdbb4f400fffe421b993ef8859edc9934a9cf4fcb683e8fcf3257bdbf6453a  HANKY-5.2.patch
+e1c0c678af94787d147dc8154143f61484ace8ffb2acd562a12f518587f4b755  candidate/hanky/game/render.js
+4ec4c4227c16d6da2ba64e5e14367cc12b3b2673bc0f15530a0b0eca4e0257a6  comparison/hanky/game/render.js

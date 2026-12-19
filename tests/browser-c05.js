@@ -130,8 +130,8 @@ const RECAP = 'Gary found the other end of the passage. Clear the way back.';
   ok(await until(page, () => HANKY.story.step === 'FIND' && !!HANKY.story.gary, null, 3000), 'all four: Gary is there now');
   ok(await says(page, 'FIND GARY', 1000), 'FIND GARY');
   s = await st(page);
-  ok(Math.hypot(s.gary.x - 50.5, s.gary.z - 98.5) < 0.01 && s.view.mark === 'gary', 'at his anchor in the niche, marked');
-  await put(page, 56.5, 31, 98.5);
+  ok(Math.hypot(s.gary.x - 53.5, s.gary.z - 98.5) < 0.01 && s.view.mark === 'gary', 'near the niche mouth, marked');
+  await put(page, 57.5, 31, 98.5);
   await look(page, Math.PI / 2, 0.3);              // forward is (-sin yaw, -cos yaw): towards -x
   await sleep(700);
   await page.screenshot({ path: OUT + 'c05-4-gary.png' });
@@ -141,6 +141,10 @@ const RECAP = 'Gary found the other end of the passage. Clear the way back.';
   const met = await until(page, () => HANKY.story.step === 'DONE', null, 3000);
   await page.keyboard.up('w');
   ok(met, 'W towards him: found');
+  ok(await page.evaluate(() => HANKY.story.facts.garyFound && HANKY.story.gary &&
+     !document.querySelector('#story .obj,#story .left,#story .hint,#story .keys') &&
+     document.getElementById('stModal').hidden),
+     'the reunion clears old objective, combat count, hints and help; no result modal over the greeting');
   const said = await lines(page, REUNION[REUNION.length - 1], 30000);
   ok(said.join(' / ') === REUNION.join(' / '), 'the reunion in order, GARY and GOD (' + said.length + ' lines)');
   await sleep(300);
@@ -156,6 +160,8 @@ const RECAP = 'Gary found the other end of the passage. Clear the way back.';
   /* ---- replayed, everything skipped ---- */
   await page.click('#stModal button[data-id="replay"]');
   ok(await until(page, () => HANKY.story && HANKY.story.chapter === 'C05' && HANKY.story.step === 'OPEN' && !HANKY.story.result, null, 3000), 'REPLAY CHAPTER: from the top');
+  if (await page.evaluate(() => Sound.on)) await page.click('#mute');
+  ok(await page.evaluate(() => !Sound.on), 'silent replay: SOUND OFF using the in-game control');
   await put(page, 64.5, 49, 73.5); await sleep(300); await digCap(page);
   await until(page, () => HANKY.story.step === 'DESCEND', null, 4000);
   await put(page, 64.5, 31, 92.5);
@@ -201,6 +207,16 @@ const RECAP = 'Gary found the other end of the passage. Clear the way back.';
   ok((await tp.textContent('#bSolo')) === 'CONTINUE STORY' && (await tp.evaluate(() => document.getElementById('chapters').hidden)), 'STORY is chapter 05, nothing before it done');
   await tp.click('#bSolo');
   ok(await until(tp, () => HANKY.story && HANKY.story.chapter === 'C05' && HANKY.story.step === 'OPEN', null, 3000), 'and plays it');
+  if (await tp.evaluate(() => Sound.on)) await tp.click('#mute');
+  await put(tp, 64.5, 49, 73.5); await sleep(300); await digCap(tp);
+  await until(tp, () => HANKY.story.step === 'DESCEND', null, 4000);
+  await put(tp, 64.5, 31, 92.5); await until(tp, () => HANKY.story.enc && HANKY.story.enc.state === 'ACTIVE', null, 5000);
+  await put(tp, 51.5, 31, 98.5);
+  ok(await tp.evaluate(() => HANKY.story.step === 'FIGHT' && !HANKY.story.gary), 'fresh C05, early at niche: no reunion during combat');
+  await killAll(tp);
+  ok(await says(tp, 'Hello again.', 4000) && await tp.evaluate(() => !Sound.on), 'fresh C05 with sound off: greeting subtitle, no practice required');
+  await tp.click('#story button[data-id="skipTalk"]');
+  ok(await until(tp, () => HANKY.story.result, null, 4000) && (await modal(tp)).includes(RECAP), 'fresh C05 with sound off and skipped greeting: same return goal');
   ok(!terr.length, 'no errors' + (terr.length ? ': ' + terr.join(' | ') : ''));
   await tctx.close();
 

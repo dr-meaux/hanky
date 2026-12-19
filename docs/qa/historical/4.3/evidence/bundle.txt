@@ -1,0 +1,4 @@
+PASS 28 bundled game scripts parse; only the 3 intended script parts differ from 4.2
+PASS actual bundled C05Play + real sim, silent/stubbed DOM: clear fight UI, 1.25s quiet beat, caption, return goal and save without any C01 receipt
+PASS skip during silence reaches same result without false greeting delivery; C06 handoff and session stop work
+NOTE Renderer, DOM, storage and sound are stubs. Setup uses teleports and staged kills. This is not a browser or player trial.

@@ -17,6 +17,8 @@ const edge = { jump: false, act1: false, act2: false, slot: -1, cycle: 0, swap: 
 const lookAcc = { dx: 0, dy: 0, zoom: 0 };
 const keys = new Set();
 let stickX = 0, stickY = 0;
+let resetGestures = () => {};
+let resetTouchHands = () => {};
 
 function press(key) { if (!state[key]) edge[key] = true; state[key] = true; }
 function release(key) { state[key] = false; }
@@ -51,6 +53,16 @@ function clear() {
   for (const k in held) held[k] = false;
   state.act1 = state.act2 = false; edge.act1 = edge.act2 = false;
   lookAcc.dx = lookAcc.dy = lookAcc.zoom = 0;
+  edge.slot = -1; edge.cycle = edge.swap = 0;
+  resetGestures();                            /* release captured touch IDs too */
+}
+
+/* A slot tap must not reinterpret a still-held thumb as the other tool.
+   Keep the aim drag alive until the finger lifts. Keyboard/mouse stays as is. */
+function releaseTouchHands() {
+  resetTouchHands();
+  if (!state.act1) edge.act1 = false;
+  if (!state.act2) edge.act2 = false;
 }
 
 /* With a mouse the game takes the pointer, the way every block game does:
@@ -143,21 +155,40 @@ function attach() {
   /* ---- the buttons ---- */
   const button = (id, down, up, steers) => {
     const el = document.getElementById(id);
-    const on = e => {
-      if (e.cancelable) e.preventDefault();
-      el.classList.add('on'); down();
-      if (steers && e.changedTouches) for (const t of e.changedTouches) lookStart(t);
+    const touches = new Set();
+    let mouse = false;
+    const syncButton = () => {
+      const active = mouse || touches.size > 0;
+      el.classList.toggle('on', active);
+      if (active) down(); else up();
     };
-    const off = e => { if (e && e.cancelable) e.preventDefault(); el.classList.remove('on'); up(); };
-    el.addEventListener('touchstart', on, { passive: false });
+    el.addEventListener('touchstart', e => {
+      if (e.cancelable) e.preventDefault();
+      for (const t of e.changedTouches) {
+        touches.add(t.identifier);
+        if (steers) lookStart(t);
+      }
+      syncButton();
+    }, { passive: false });
+    const off = e => {
+      if (e.cancelable) e.preventDefault();
+      for (const t of e.changedTouches) touches.delete(t.identifier);
+      syncButton();
+    };
     el.addEventListener('touchend', off, { passive: false });
     el.addEventListener('touchcancel', off);
-    el.addEventListener('mousedown', on);
-    addEventListener('mouseup', () => { if (el.classList.contains('on')) off(); });
+    el.addEventListener('mousedown', e => { if (e.cancelable) e.preventDefault(); mouse = true; syncButton(); });
+    addEventListener('mouseup', () => { if (mouse) { mouse = false; syncButton(); } });
+    return all => {
+      touches.clear();
+      if (all) mouse = false;
+      syncButton();
+    };
   };
-  button('bJump', () => press('jump'), () => release('jump'), false);
-  button('bAct1', () => { held.touch1 = true; sync(); }, () => { held.touch1 = false; sync(); }, true);
-  button('bAct2', () => { held.touch2 = true; sync(); }, () => { held.touch2 = false; sync(); }, true);
+  const resetJump = button('bJump', () => press('jump'), () => release('jump'), false);
+  const reset1 = button('bAct1', () => { held.touch1 = true; sync(); }, () => { held.touch1 = false; sync(); }, true);
+  const reset2 = button('bAct2', () => { held.touch2 = true; sync(); }, () => { held.touch2 = false; sync(); }, true);
+  resetTouchHands = () => { reset1(false); reset2(false); };
 
   /* ---- keyboard: WASD walks, the arrows look, space jumps, F and R are
      the two hands, 1 to 5 pick from the hotbar, Q swaps between fighting
@@ -183,8 +214,21 @@ function attach() {
     if (k === 'f') { held.key1 = false; sync(); }
     if (k === 'r') { held.key2 = false; sync(); }
   });
+  resetGestures = () => {
+    stickStop();
+    looks.clear();
+    md = false;
+    resetJump(true); reset1(true); reset2(true);
+  };
   addEventListener('blur', clear);
+  /* Rotating halfway through a drag can strand its identifier on mobile.
+     A new orientation requires a new gesture, never an inherited shot. */
+  addEventListener('orientationchange', clear);
+  const orientation = matchMedia('(orientation: landscape)');
+  if (orientation.addEventListener) orientation.addEventListener('change', clear);
+  else if (orientation.addListener) orientation.addListener(clear);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
 }
 
-return { state, attach, takeEdges, takeLook, clear, lock, unlock, locked };
+return { state, attach, takeEdges, takeLook, clear, releaseTouchHands, lock, unlock, locked };
 });

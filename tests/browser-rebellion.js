@@ -109,16 +109,32 @@ async function replay(page) {
   const errors = [];
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
-  await page.addInitScript(() => {
-    window.__spoken = [];
-    window.__speechCancels = 0;
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: function (text) { this.text = text; } });
+  /* A voice may be installed. Even enumeration would make this path
+     dependent on the device. Count every contact with the provider. */
+  function speechProbe(local) {
+    window.__speech = [];
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: function () { __speech.push('new'); } });
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
-      getVoices: () => [{ lang: 'en-GB', localService: true }],
-      speak: line => window.__spoken.push(line.text),
-      cancel: () => { window.__speechCancels++; }
+      getVoices() { __speech.push('voices'); return local ? [{ lang: 'en-GB', localService: true }] : []; },
+      speak() { __speech.push('speak'); },
+      cancel() { __speech.push('cancel'); }
     } });
-  });
+  }
+  for (const [local, muted] of [[false, false], [true, false], [true, true]]) {
+    const normal = await browser.newPage();
+    await normal.addInitScript(speechProbe, local);
+    if (muted) await normal.addInitScript(() => localStorage.setItem('bb.sound', 'off'));
+    await startStory(normal, URL);
+    ok(await intoCage(normal), 'ordinary Story: two slams reach the cage, local voice=' + local + ', muted=' + muted);
+    ok(await until(normal, () => document.getElementById('story').innerText.includes("There. I've made it simpler."), null, 5000),
+      'ordinary Story: RB_N03 is readable');
+    ok(await normal.evaluate(() => !Voice.playing && !Music.playing), 'the cage caption has no audio or theme');
+    ok(await until(normal, () => HANKY.story.talk.heard.includes('RB_N03'), null, 6000), 'the caption finishes in silence');
+    await normal.click('#quit');
+    ok(await normal.evaluate(() => __speech.length === 0), 'zero speech calls through exit, local voice=' + local);
+    await normal.close();
+  }
+  await page.addInitScript(speechProbe, true);
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
@@ -151,12 +167,9 @@ async function replay(page) {
   clearInterval(watch);
   ok(![...seen].some(t => t.includes('Personal space.')), 'never "Personal space." over the warning');
   ok(await until(page, () => document.getElementById('story').innerText.includes("There. I've made it simpler."), null, 2500), 'NARRATOR "There. I\'ve made it simpler."');
-  ok(await page.evaluate(() => __spoken.includes("There. I've made it simpler.") &&
-    document.getElementById('story').innerText.includes("There. I've made it simpler.")),
-    'the cage line is spoken with its caption');
-  const cancelsBeforeMute = await page.evaluate(() => __speechCancels);
+  ok(await page.evaluate(() => !Voice.playing && !__speech.length), 'shortcut: caption only, no device speech');
   await page.keyboard.press('m');
-  ok(await until(page, cancels => __speechCancels > cancels, cancelsBeforeMute, 1000), 'muting cancels the voice audition');
+  ok(await page.evaluate(() => !__speech.length && HANKY.story.talk.line === 'RB_N03'), 'mute leaves the cage caption intact');
   await page.keyboard.press('m');
   const sw = await page.evaluate(() => window.__swaps[0]);
   ok(sw && sw.load + sw.mesh < 150, 'the swap: ' + sw.load.toFixed(1) + ' ms to build, ' + sw.mesh.toFixed(1) + ' ms to mesh');
@@ -255,6 +268,44 @@ async function replay(page) {
   await sleep(3500);
   ok(await page.evaluate(() => HANKY.story.reb.stage === 'done' && HANKY.story.talk.log.filter(e => e.name === 'RB_N02' && e.type === 'start').length === 1),
      'two more slams: no way back into it this run');
+
+  /* Story 2.2: recovery coverage only. As above, slam(page) repositions
+     Hanky next to Gary. These are NOT unassisted escapes; browser-wall.js
+     covers the tunnel, fall, reset and bridge by real input. */
+  async function detour(stage) {
+    await startStory(page, URL + '?rebellion=on');
+    if (!await intoCage(page)) throw new Error('could not enter cage');
+    for (const next of ['wall', 'gap']) {
+      if (stage === 'cage') break;
+      if (!await slam(page) || !await until(page, next => HANKY.story.reb.stage === next, next, 3000))
+        throw new Error('could not enter ' + next);
+      if (next === stage) break;
+    }
+  }
+  for (const stage of ['wall', 'gap']) {
+    await detour(stage);
+    ok(await page.evaluate(stage => HANKY.story.reb.stage === stage, stage), 'repositioned recovery: ' + stage);
+    const before = await page.evaluate(() => JSON.stringify(HANKY.story.facts));
+    await page.click('#story button[data-id="returnPractice"]');
+    ok(await until(page, () => HANKY.story.reb.stage === 'done', null, 1500) &&
+      await page.evaluate(before => JSON.stringify(HANKY.story.facts) === before && HANKY.story.step === 'SHOOT' && HANKY.story.reb.outcome === 'returned', before), stage + ' RETURN TO PRACTICE restores the yard, exactly the prior facts');
+  }
+  await detour('gap');
+  await page.keyboard.down('f');
+  ok(await until(page, () => HANKY.story.facts.shotKoGary, null, 7000), 'gap: hold F from spawn, the real shot knockout');
+  await page.keyboard.up('f');
+  ok(await until(page, () => HANKY.story.reb.stage === 'done', null, 5500) && await page.evaluate(() => {
+    const f = HANKY.story.facts;
+    return HANKY.story.step === 'TERRAIN' && HANKY.story.reb.outcome === 'shot' && f.shotKoGary && f.slamHitGary && !f.digCollected && !f.reachedClearing && !f.chapterComplete;
+  }), 'gap shot route: yard restored, shot and slam real, no invented dig/clearing');
+  await detour('gap');
+  await page.click('#quit');
+  ok(await until(page, () => HANKY.phase === 'name' && !StoryPlay.active, null, 2000), 'menu exits during pending narration: story session stopped');
+  await page.click('#bSolo');
+  ok(await until(page, () => HANKY.story && HANKY.story.reb.stage === 'none', null, 2000) && await page.evaluate(() => {
+    const d = HANKY.story;
+    return !d.facts.shotKoGary && !d.facts.slamHitGary && !d.facts.digCollected && !d.facts.reachedClearing && !d.talk.log.some(e => /^RB_/.test(e.name));
+  }), 'new Story after menu: no late rebellion line and no carried facts');
 
   /* ---- switched off (?rebellion=off): none of it ---- */
   await startStory(page, URL);

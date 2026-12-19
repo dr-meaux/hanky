@@ -1,0 +1,8 @@
+checking file game/main.js
+checking file game/storyplay.js
+checking file game/style.css
+checking file game/voice.js
+checking file index.html
+checking file sw.js
+checking file tests/browser-audition.js
+checking file tests/voice-audition.test.js

@@ -1,0 +1,115 @@
+PASS the base: open ground at 40
+PASS the shelf: three up all along it, 28 wide
+PASS its face, three high
+PASS the walk round: up one at a time from the ground to the shelf (40 40 40 40 41 41 42 42 43)
+PASS platform one: slab at 45, nothing under it
+PASS platform two (the wide one, 9×8): slab at 47, nothing under it
+PASS a block of air before each: shelf to one, one to two, two to the top
+PASS two up each time
+PASS the terraces: a step at a time from the shelf to the top (43 44 44 45 45 46 46 47 47 48 48 49 49)
+PASS the top: at 49, six over the shelf
+PASS B: a 3×3 of old slab, flush, solid under it here
+PASS four stubs at its corners, two old-stone blocks and a pale cap
+PASS the capped landmark is in direct tank-height sight from the wide platform and upper terrace
+PASS the original entrance marker is just over the new cap profile, in air
+PASS nothing buried, nobody about, no vents
+PASS from the first frame: REACH THE OLD ENTRANCE, and the ▼ over B
+PASS what R1 tells is known before a word of it; shown, not yet
+PASS Hanky at the base with Tready; R1 asked for
+PASS Tready at the base, nobody's target
+PASS Gary is still away (chapter 03's ending)
+PASS R1 in order: 10 lines
+PASS NARRATOR until "You're GOD?"; GOD from "Yes." (TREADY NARRATOR TREADY NARRATOR TREADY NARRATOR TREADY GOD TREADY GOD)
+PASS the label public when "Yes." has been shown, not before (after line 8)
+PASS heard in full: no recap needed
+PASS the goal still up; nothing from GOD early
+INFO skip 1/10: C04_T01, t=0.02s, public before=false, public after=true, recap=C04_H01
+INFO skip 2/10: C04_N01, t=1.87s, public before=false, public after=true, recap=C04_H01
+INFO skip 3/10: C04_T02, t=4.20s, public before=false, public after=true, recap=C04_H01
+INFO skip 4/10: C04_N02, t=6.05s, public before=false, public after=true, recap=C04_H01
+INFO skip 5/10: C04_T03, t=8.53s, public before=false, public after=true, recap=C04_H01
+INFO skip 6/10: C04_N03, t=10.73s, public before=false, public after=true, recap=C04_H01
+INFO skip 7/10: C04_T04, t=12.78s, public before=false, public after=true, recap=C04_H01
+INFO skip 8/10: C04_D01, t=14.68s, public before=false, public after=true, recap=C04_H01
+INFO skip 9/10: C04_T05, t=16.53s, public before=true, public after=true, recap=C04_H01
+INFO skip 10/10: C04_D02, t=18.53s, public before=true, public after=true, recap=C04_H01
+PASS skip at each of the 10 lines: at once the recap, the label public, the goal and ▼ still there, nothing more said (ok ok ok ok ok ok ok ok ok ok)
+PASS walk off the base mid-reveal: R1 is cut off, the recap at once, the label public
+PASS and nothing more of it is said
+PASS R1 cannot be played: the recap and the label all the same
+PASS up with a double jump, onto platform one, "The invention of upstairs." heard in this campaign: "Upstairs."
+PASS on a platform while the reveal is still being said: cut off, the recap, and no "Upstairs."
+PASS nor later: it is for the first platform only
+PASS never heard the setup: no callback
+PASS extra_reactions on, up without a double jump: "Oh. That works too.", and then no "Upstairs."
+PASS extra_reactions on, up with the double jump: only "Upstairs."
+PASS extra_reactions off, up without a double jump: "Upstairs." all the same
+PASS to the foot of the shelf
+PASS one jump does not make it (up to 42.22)
+PASS a double jump does: up on the shelf
+PASS the double jump seen; up, the jump hint gone
+PASS a running jump onto platform one
+PASS and one onto the wide one
+PASS and one up to the top: not at B yet, so not done
+PASS by the platforms; with flyers off, nothing came
+PASS at B: done, once
+PASS B reached, the chapter complete, GOD public
+PASS after the failed one, five jump presses: the double, three singles (5)
+PASS then GOD: "There was an opening here." "I should have looked underneath."
+PASS back to B again: nothing more
+PASS done: the card clears for the result
+PASS round by the slope and up the terraces to B: no jump, no block (0 jumps)
+PASS climbed, without a double jump
+PASS "Oh. That works too." is extra_reactions, off: not said
+PASS immediate sprint: leaving the base cancels R1, shows the honest recap, and does not stop movement
+PASS sprint cancellation: no GOD speaker flash before the intentional recap, B still marked
+PASS immediate sprint: fast platform route completes without waiting for dialogue or any flyers
+PASS fast route: five jump presses, Gary remains separated, optional encounter off
+INFO sprint: cancellation at 2.05s; physical B reached at 12.83s, scripted inputs, no camera timing
+PASS skip the entrance lines too: same final facts
+PASS slow-reader stress: all ten R1 cues in order, first GOD label at Yes, no premature recap
+PASS low-stick route: no precision jumping, building stock or mandatory enemies required
+INFO slower read: first GOD line at 23.82s, delivered at 26.62s; walking at 55% input took 19.55 simulated s, not a human/touch/camera result
+PASS recap preserves the identity, the limit of his creation and the still-unknown origin, plus the route
+PASS the longer recap has at least its normal reading-time budget without freezing movement
+PASS after skip the whole recap is still available almost to the end of its budget
+PASS then the recap yields to the usual climb hint while the objective stays
+PASS skip cannot invent Gary reunion or combat
+PASS STAIRS in front of the shelf: nine blocks, from 10
+PASS walked up them onto the shelf, no jump
+PASS no hint while the reveal is said, up to GOD's "Yes."
+PASS 7.5 s after it, still on the ground: still none
+PASS 8 s with no progress: "Space · Press again in the air"
+PASS on a phone: "Tap JUMP again in the air."
+PASS single jumps that come back down are no progress: at 15 s, "Try STAIRS or FLOOR, or find another route." (7 jumps)
+PASS up: no hint
+PASS back down: the count starts again
+PASS a build note stands in for the hint: "Not enough blocks. Dig for more."
+PASS the recap replaces it
+PASS and a note does not replace the recap
+PASS the package's switches are all off (chapter 01's slam branch aside)
+PASS standing on the wide platform: no flyers
+PASS the chapter done with nothing spawned, no H06/H07, nothing gated said
+PASS in the air over the wide platform: nothing yet
+PASS feet down on it: a checkpoint, then two flyers
+PASS CLEAR THE PLATFORM, 2 left, no ▼ meanwhile
+PASS at B with them still about: not done
+PASS one beaten: 1 left
+PASS both beaten, standing at B: done
+PASS beaten on the platform: C04_H07, and the ▼ again
+PASS knocked out: KNOCKED OUT, RETRY, held down
+PASS RETRY: the checkpoint back as one (the ground, the blocks, health), a new epoch
+PASS standing there again: two new flyers
+PASS an event from before the retry is ignored
+PASS up by the terraces first: bypassed
+PASS then onto the wide platform: no late flyers
+PASS and B is done as usual
+PASS sequence R1 is asked for
+PASS sequence responsibility is asked for
+PASS all 22 C04 cues are bound (12 through sequences)
+PASS gated: C04_D03 C04_H06 C04_H07
+PASS chapter 04 is installed, and shut at first
+PASS chapters 01 and 02 done: still shut
+PASS chapter 03 done: chapter 04 is next
+PASS chapter 04 done: chapter 05 is next
+PASS its name in the chapter row: 04 UPPER MANAGEMENT

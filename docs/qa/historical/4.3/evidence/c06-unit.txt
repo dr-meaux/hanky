@@ -1,0 +1,78 @@
+PASS a quiet story world: no chests, no moles, no hearts
+PASS the section loads first, then the chapter starts
+PASS Hanky next to Gary in the chamber: full health, 10 blocks, the pea-shooter
+PASS Gary at his anchor in the niche, never a target; nobody else
+PASS B open as authored, the ledges in place
+PASS what chapter 05 settled holds; nothing of this chapter done yet
+PASS REACH THE EXIT PASSAGE, the stair marked, and the reset notice
+PASS the notice says what he has (10 blocks) and that what changed before is not kept
+PASS GARY: "I'll head up when it's clear."
+PASS a checkpoint at once; RESTART CHECKPOINT, RESET SECTION, CONTROLS
+PASS the notice goes after 10 s; the goal stays
+PASS nothing comes while he stands there, and Gary stays where he is: no escort, no timer
+PASS along the chamber, up the stair, into the junction on foot: the exit fight
+PASS it comes
+PASS beaten: the way up
+PASS A39: up the ledges and out with no blocks and the pea-shooter (4.8 s, 6 jump presses)
+PASS nothing built, nothing dug, no double jump
+PASS into the junction while Gary is still talking: his line goes
+PASS the checkpoint before the fight first, nothing spawned yet
+PASS then exactly its four: two walkers, a hopper and a brute, registered
+PASS out of the tunnel side, on the junction floor
+PASS CLEAR THE EXIT AREA · 4 LEFT
+PASS C06_S01: nothing said while they fight
+PASS one beaten: 3 LEFT
+PASS all four: the exit area clear, the way up next
+PASS a checkpoint before the climb
+PASS GOD: "You know the way now."; REACH THE SURFACE, the exit marked, no hint yet
+PASS 15 s without getting higher: "Use the ledges, double jump or build a way up."
+PASS onto the first ledge: progress, the hint goes
+PASS up top without going through the junction (put there): no way out, the exit fight not even started
+PASS up top with the fight still on: no way out, CLEAR THE EXIT AREA
+PASS a block put back in B: CLEAR THE EXIT OPENING, what is in the way marked
+PASS up top all the same (put there): no way out while B is blocked
+PASS taken out again, and still up top: out
+PASS a brute going down in the shaft takes no ledge and no floor: old stone (18 blocks)
+PASS up top, B clear, the fight over, Gary found: out, "A little later..."
+PASS the three of them on the high ground by the old entrance: Hanky, Gary, Tready with the crown
+PASS B open as authored, nothing about
+PASS Gary back and the campaign complete, saved once
+PASS nothing to do: no goal, no buttons
+PASS a beat first
+PASS E1: TREADY "Who found the way out?", GARY "I did." "Hanky helped.", GOD "Well done, Gary."
+PASS then E2: GOD "In the beginning, there was nothing.", GARY "There was.", GOD "Yes." "In the beginning of this particular bit..."
+PASS E2 after E1, never over it
+PASS no palm: one ending (its switch is off)
+PASS and nothing after: no wave, no new goal
+PASS an anchor taken: "This scene could not load…", and nothing counted
+PASS and nothing said
+PASS RETRY: it stands; the campaign complete, once
+PASS SKIP DIALOGUE in E1: the rest of the ending goes; the campaign complete all the same
+PASS the last kill and a knockout in the same step: KNOCKED OUT, not cleared
+PASS no RESET SECTION or RESTART CHECKPOINT under it: RETRY or MAIN MENU
+PASS RETRY: the checkpoint before the fight back as one: the ground, full health, Gary still in his niche
+PASS and the fight again, with four new ones
+PASS a kill from before the retry does not count in it
+PASS RESTART CHECKPOINT asks first
+PASS yes: back where the climb began, B clear again, the fight still over
+PASS B sealed over: CLEAR THE EXIT OPENING
+PASS RESET SECTION asks first, and says what goes
+PASS BACK: nothing changes
+PASS yes: the section again, as a new attempt; the fight to do again
+PASS B open, the stair clear, 10 blocks, Hanky by Gary again
+PASS and the notice again
+PASS what was seen before the reset counts for nothing
+PASS Gary's line is not asked for twice; the start's checkpoint again
+PASS the section would not load: "This scene could not load…"; nothing to do yet
+PASS nothing said, nothing started
+PASS RETRY: there it is
+PASS one of four came: cleared away and tried again, never half counted
+PASS E1 and E2 are asked for
+PASS all 21 C06 cues outside the palm coda are bound (9 through E1 and E2)
+PASS the palm coda: behind its switch, off, never asked for
+PASS the recap: "Hanky and Gary made it back to the surface."
+PASS chapter 06 is installed, and shut at first
+PASS chapters 01 to 04 done: still shut
+PASS chapter 05 done: chapter 06 is next
+PASS its name in the chapter row: 06 THE WAY OUT; six chapters
+PASS all six done: the campaign

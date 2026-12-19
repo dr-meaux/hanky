@@ -37,11 +37,13 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
 
   /* ---- the menu ---- */
   ok(await page.evaluate(() => !document.getElementById('bSoloStory').hidden && document.getElementById('bSoloStory').textContent === 'STORY'), 'STORY is on the menu');
-  await page.click('#bSoloStory');
+  ok(await page.evaluate(() => document.querySelector('#bSoloStory.sel') && document.getElementById('bSolo').textContent === 'PLAY' &&
+    localStorage.getItem('bb.solo') === null), 'fresh menu offers STORY and PLAY without saving a mode');
   const note = await page.textContent('#soloNote');
   ok(note.includes('THE FIRST DAY') && note.includes('The first upright tank. His name was Hanky.'), 'it says what it is: ' + note);
   await page.click('#bSolo');
   await until(page, () => HANKY.phase === 'play' && HANKY.story);
+  ok(await page.evaluate(() => HANKY.Sound.state === 'running' && !Music.playing), 'PLAY alone wakes audio and ends menu music');
   let s = await st(page);
   ok(s && s.step === 'MEET', 'PLAY starts chapter 01: MEET');
   let c = await card(page);
@@ -224,8 +226,11 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   const said = Array.from(saw).join('\n');
   ok(said.includes('Is that all of them?') && said.includes("That's all of those."), '"Is that all of them?" — "That\'s all of those."');
   const m3 = await modal(page);
-  ok(m3.includes('CHAPTER 01 COMPLETE · STILL STANDING') && m3.includes('Continue from wave 2 in this arena. Your fort stays.') && m3.includes('CONTINUE SURVIVING') && m3.includes('MAIN MENU'), 'CHAPTER 01 COMPLETE · STILL STANDING, CONTINUE SURVIVING, MAIN MENU');
-  ok(m3.includes('CONTINUE STORY') && await page.evaluate(() => document.querySelector('#stModal button.pri').dataset.id === 'next'), 'CONTINUE STORY: chapter 02 is installed, and it comes first');
+  ok(m3.includes('CHAPTER 01 COMPLETE · STILL STANDING') && m3.includes('Wave 2 · Keep this arena and any terrain changes.') && m3.includes('CONTINUE SURVIVING') && m3.includes('MAIN MENU'), 'CHAPTER 01 COMPLETE · STILL STANDING, CONTINUE SURVIVING, MAIN MENU');
+  ok(m3.includes('CONTINUE STORY') && m3.includes('Chapter 2 · Fresh arena. Terrain changes are not carried over.') &&
+    await page.evaluate(() => !document.querySelector('#stModal button.pri')), 'CONTINUE STORY: chapter 02 is installed; neither destination is preselected');
+  await page.keyboard.press('Enter');
+  ok(await page.evaluate(() => HANKY.story && HANKY.story.result), 'Enter without a focused result button does not start another round');
   const prog = await page.evaluate(() => JSON.parse(localStorage.getItem('hanky.story')));
   ok(prog && prog.schemaVersion === 1 && prog.completedChapterIds.join() === 'C01', 'progress saved: C01 complete');
   await page.screenshot({ path: OUT + 's5-result.png' });
@@ -249,6 +254,8 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   await page.click('#quit');
   await until(page, () => HANKY.phase === 'name');
   await page.click('#bSoloStory');
+  await page.reload();
+  ok(await page.evaluate(() => HANKY.solo === 'story' && localStorage.getItem('bb.solo') === 'story'), 'remember story across reload');
   const row = await page.evaluate(() => { const c = document.getElementById('chapters'); return c.hidden ? '' : c.innerText; });
   ok(row.includes('01 · THE FIRST DAY') && row.includes('02 · THE KING OF SOMEWHERE'), 'chapter 01 done: both chapters in a row');
   ok((await page.textContent('#bSolo')) === 'CONTINUE STORY' && (await page.textContent('#soloNote')).includes('THE KING OF SOMEWHERE'), 'chapter 02 picked: CONTINUE STORY');
@@ -278,12 +285,16 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
 
   /* ---- the normal modes are what they were ---- */
   await page.click('#bSoloCoop');
+  await page.reload();
+  ok(await page.evaluate(() => HANKY.solo === 'coop' && localStorage.getItem('bb.solo') === 'coop'), 'remember coop across reload');
   await page.click('#bSolo');
   await until(page, () => HANKY.phase === 'play');
   ok(await page.evaluate(() => HANKY.world.mode === 'coop' && HANKY.world.log === null && HANKY.world.chests.length > 0 && !HANKY.story), 'WAVES: co-op, chests, no story');
   ok(await until(page, () => HANKY.wave && HANKY.wave.n === 1, null, 7000), 'WAVES starts at wave 1');
   await page.click('#quit');
   await page.click('#bSoloFree');
+  await page.reload();
+  ok(await page.evaluate(() => HANKY.solo === 'free' && localStorage.getItem('bb.solo') === 'free'), 'remember free across reload');
   await page.click('#bSolo');
   await until(page, () => HANKY.phase === 'play');
   ok(await page.evaluate(() => HANKY.world.mode === 'free' && HANKY.world.players.length === 4 && HANKY.world.log === null), 'FREE: three dummies, no story');
@@ -292,11 +303,32 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   ok(!errors.length, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await ctx.close();
 
+  /* A test URL or an unknown preference must not opt anyone into Story. */
+  const menu = await browser.newPage();
+  await menu.goto(URL + '?chapter=c02');
+  ok(await menu.evaluate(() => HANKY.solo === 'coop' && localStorage.getItem('bb.solo') === null), 'chapter shortcut still waits for a mode choice');
+  const progress = JSON.stringify({ schemaVersion: 1, completedChapterIds: ['C01'], receipts: [] });
+  await menu.evaluate(data => {
+    localStorage.setItem('hanky.story', data);
+    localStorage.setItem('bb.solo', 'unknown');
+  }, progress);
+  await menu.goto(URL);
+  ok(await menu.evaluate(() => HANKY.solo === 'coop' && localStorage.getItem('bb.solo') === 'unknown'), 'unknown mode keeps the WAVES fallback');
+  await menu.evaluate(() => localStorage.removeItem('bb.solo'));
+  await menu.reload();
+  ok(await menu.evaluate(data => document.getElementById('bSolo').textContent === 'CONTINUE STORY' &&
+    document.querySelector('#chapters .sel').dataset.ch === 'C02' && localStorage.getItem('hanky.story') === data &&
+    localStorage.getItem('bb.solo') === null, progress), 'existing progress without a mode offers chapter 02 without writing');
+  await menu.close();
+
   /* ---- switched off ---- */
   const off = await browser.newPage();
+  await off.addInitScript(() => localStorage.setItem('bb.solo', 'story'));
   await off.goto(URL + '?story=0');
   await off.waitForFunction(() => window.HANKY);
   ok(await off.evaluate(() => document.getElementById('bSoloStory').hidden), '?story=0: no STORY button');
+  await off.click('#bSolo');
+  ok(await until(off, () => HANKY.phase === 'play' && HANKY.world.mode === 'coop' && !HANKY.story), '?story=0 overrides saved Story');
   await off.close();
 
   /* ---- on a phone ---- */
@@ -306,9 +338,9 @@ const modal = page => page.evaluate(() => { const m = document.getElementById('s
   ph.on('pageerror', e => perr.push(String(e)));
   await ph.goto(URL);
   await ph.waitForFunction(() => window.HANKY);
-  await ph.tap('#bSoloStory');
+  ok(await ph.evaluate(() => !!document.querySelector('#bSoloStory.sel') && localStorage.getItem('bb.solo') === null), 'phone: STORY selected before any tap');
   await ph.tap('#bSolo');
-  await until(ph, () => HANKY.story && HANKY.story.step === 'MEET');
+  ok(await until(ph, () => HANKY.story && HANKY.story.step === 'MEET' && HANKY.world.players[1].name.startsWith('GARY')), 'phone: first tap on PLAY meets Gary');
   c = await card(ph);
   ok(c.includes('Left stick to move · Drag the right side to look') && !c.includes('ENTER'), 'phone: touch controls in the card, no keys');
   await ph.screenshot({ path: OUT + 's6-phone.png' });

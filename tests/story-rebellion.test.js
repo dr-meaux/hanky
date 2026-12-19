@@ -144,6 +144,50 @@ function into(t, stage) {
   ok(!v2.r.reb.parting && !v2.r.cueOk('RB_N02'), 'R04 RETURN TO PRACTICE calls the line off');
 }
 
+/* Story 2.2: an entrance is only relevant while the obstacle is still
+   in front of Hanky. Exercise the real presenter, including the case where
+   the line was queued behind a parting line, not merely requested. */
+{
+  const { Presenter } = require('../game/presenter.js');
+  const presenter = () => new Presenter({ cues: Cues, features: Story.FEATURES, dwell: Story.dwell });
+  for (const stage of REB.SCENES) {
+    const name = REB.ENTER[stage];
+    const t = mk(); into(t, stage);
+    const p = presenter();
+    p.play('C01_N08');
+    ok(p.play(name, Story.talk(t.r, { name, front: true }, p.rows(name))), '2.2 ' + stage + ': entrance waits behind the current line');
+    t.ev('escaped', { how: stage === 'wall' ? 'under' : '' });
+    p.skip(); p.tick(1);
+    ok(!p.played.has(name) && p.log.some(e => e.name === name && e.type === 'cancelled'), '2.2 ' + stage + ': fast escape cancels queued entrance');
+    const u = mk(); into(u, stage);
+    const q = presenter();
+    q.play(name, Story.talk(u.r, { name }, q.rows(name))); q.tick(0.5);
+    ok(q.current && q.current.id === name, '2.2 ' + stage + ': slow route shows the entrance normally');
+    u.ev('escaped', { how: '' }); q.tick(DT);
+    ok(!q.current && q.log.some(e => e.name === name && e.type === 'cancelled'), '2.2 ' + stage + ': escape stops active entrance on next presenter tick');
+    u.ui('resetStage');
+    ok(!u.r.reb.escaped && !u.r.reb.wallRoute && !q.current, '2.2 ' + stage + ': reset clears scene-local crossing, not presentation history');
+  }
+  const t = mk(); t.slam(); t.slam();
+  const p = presenter(); p.play('RB_N02', Story.talk(t.r, { name: 'RB_N02' }, p.rows('RB_N02'))); p.tick(0.5);
+  t.ev('ko', { who: 'hanky' }); p.tick(DT);
+  ok(!p.current && !t.r.cueOk('RB_N02') && !t.r.reb.pending, '2.2 cancelled cage swap stops its parting line');
+  const u = mk(); into(u, 'cage');
+  u.ev('escaped', { how: '' }); u.slam();
+  ok(!u.r.cueOk('RB_N04') && !u.r.cueOk('RB_N05') && !u.r.cueOk('RB_N03'), '2.2 a real next refusal silences old cage commentary before the wall swap');
+  const g = mk(); into(g, 'gap'); g.ev('gapFall');
+  ok(!g.r.reb.escaped && g.r.cueOk('RB_N09') && !g.log.seq.includes('RB_N10'), '2.2 falling is not an escape and never earns the arrival line');
+  g.ev('build', { ok: false, piece: 'floor' });
+  ok(g.r.cueOk('RB_N09'), '2.2 a failed build alone does not invalidate the gap description');
+  g.ev('build', { ok: true, piece: 'floor' });
+  ok(!g.r.cueOk('RB_N09') && !g.r.reb.escaped && !g.r.reb.pending && !g.log.seq.includes('RB_N10'), '2.2 a placed floor silences the empty-gap description, but earns no arrival');
+  g.ev('escaped', { how: '' });
+  ok(g.r.reb.escaped && g.log.seq.includes('RB_N10'), '2.2 actual arrival still earns its own response after building');
+  const epoch = g.r.epoch; g.ui('resetStage');
+  g.take(g.r.batch([{ type: 'escaped', how: '', epoch }]));
+  ok(!g.r.reb.gapBuilt && !g.r.reb.escaped && g.r.stale === 1, '2.2 reset clears construction and crossing context; old crossing cannot revive it');
+}
+
 /* ---------------- R05: one attack, one count ---------------- */
 {
   const t = mk();
@@ -454,6 +498,20 @@ function play() {
 }
 const C = Rebellion.CAGE;
 const inCage = (x, z) => x > C.inside.x0 && x < C.inside.x1 && z > C.inside.z0 && z < C.inside.z1;
+
+/* 2.2: real sim, not just synthetic runner events. The first swing from
+   spawn misses; one later contact followed by a shot KO is normal practice.
+   The contact fixture repositions Hanky next to Gary, as play() documents. */
+{
+  const T = play(), { h, g, r } = T;
+  T.step(0.5);
+  T.aim(g.x, g.y + 0.8, g.z); h.ps = true; T.step(1.3);
+  ok(g.hp === S.HP_MAX && !r.facts.slamHitGary && r.reb.stage === 'none', '2.2 real miss at spawn leaves Gary and refusal count alone');
+  T.slamGary(); T.step(0.3);
+  ok(r.reb.stage === 'warned' && r.facts.slamHitGary && !r.reb.pending, '2.2 first real contact only warns after the miss');
+  T.step(5, () => { T.aim(g.x, g.y + 0.8, g.z); h.in.fire = !r.facts.shotKoGary; });
+  ok(r.facts.shotKoGary && r.step === 'TERRAIN' && !T.stages.length && !T.said.includes('RB_N02') && !T.said.includes('RB_N13'), '2.2 real shot KO after one slam continues normal practice, never the cage');
+}
 
 /* ---- into the cage, from real slams ---- */
 {
@@ -801,4 +859,35 @@ const inCage = (x, z) => x > C.inside.x0 && x < C.inside.x1 && z > C.inside.z0 &
   ok(spawned.length === 9 && new Set(spawned).size === 9 && w.enemies.every(e => !S.bodySolid(w, e) && Math.hypot(e.x - h.x, e.z - h.z) >= 3), 'all arrivals fit, even with Hanky on an authored spawn');
   const flyer = w.enemies.find(e => e.kind === 'flyer');
   ok(flyer.y === Story.groundAt(S, w, flyer.x, flyer.z) + 5, 'the flyer starts airborne');
+}
+
+/* 2.3 injected encounter races: a lost actor is irrecoverable for this
+   attempt, a repeated spawn receipt cannot remove active actors and an
+   abandoned partial spawn's resolutions never carry into the retry. */
+{
+  const t = mk(true), r = t.r;
+  into(t, 'gap'); t.slam(); t.talked('gap_reply'); t.tick(1);
+  function start() { t.ui('ready'); t.ev('checkpoint', { ok: true }); t.ui('now'); t.tick(0.1); }
+  start();
+  const ids = Array.from({length: 9}, (_, i) => 500+i);
+  t.ev('spawned', { ids });
+  const before = t.log.fx.length;
+  t.ev('spawned', { ids: ids.concat(999) });
+  ok(t.log.fx.slice(before).filter(f => f.do === 'despawn').every(f => f.ids.every(id => !ids.includes(id))) &&
+    t.log.fx.slice(before).some(f => f.do === 'despawn' && f.ids.includes(999)), '2.3 duplicate spawn receipt cannot despawn registered enemies');
+  t.ev('lost', { id: ids[8] });
+  ids.forEach(id => t.ev('resolved', {id}));
+  ok(!r.facts.chapterComplete && r.enc.lost && r.view().left === 1 && r.step === 'WAVE_1', '2.3 late resolution of a lost actor cannot clear or show zero remaining');
+  t.ui('restart'); t.ui('yes'); r.restored(); t.ui('now'); t.tick(0.1);
+  t.ev('resolved', { id: ids[0] }); t.ev('spawned', { ids: ids.slice(0, 3) });
+  t.ev('spawned', { ids });
+  ok(r.enc.state === 'ACTIVE' && r.enc.resolved.length === 0, '2.3 rejected partial spawn cannot lend an early resolution to the complete roster');
+  const epoch = r.epoch;
+  t.ui('restart'); t.ui('yes'); r.restored(); t.ui('now'); t.tick(0.1);
+  t.ev('lost', { id: ids[8] }); t.ev('resolved', { id: ids[8] }); t.ev('spawned', { ids });
+  ids.slice(0,8).forEach(id => t.ev('resolved', { id }));
+  ok(r.epoch > epoch && r.enc.lost && !r.facts.chapterComplete && r.view().left === 1, '2.3 loss during registration is not a kill or false clear');
+  t.ui('restart'); t.ui('yes'); r.restored(); t.ui('now'); t.tick(0.1);
+  t.ev('spawned', { ids: [] }); t.ev('spawned', { ids: ids.slice(0,1) });
+  ok(r.enc.state === 'FAILED' && !r.facts.chapterComplete && ids.every(id=>!r.enc.resolved.includes(id)) && r.view().buttons.some(b=>b.id==='normalTutorial'), '2.3 bounded failed spawn has no result and a normal exit');
 }

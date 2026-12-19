@@ -1,0 +1,45 @@
+PASS free mode: 100 health, lives without end
+PASS one shot from ten blocks hits for 10 (90)
+PASS the hit is on the wire: who, where, by whom, how much
+PASS held for a second: five more shots land (40)
+PASS nobody shoots themselves
+PASS the shooter turns to face the shot
+PASS ten hits and B is down
+PASS A gets the knockout
+PASS the knockout is on the wire
+PASS a down player cannot be hurt
+PASS back after 2.5 s, healed, somewhere new
+PASS and safe for a moment
+PASS a shot in that moment does nothing (100)
+PASS a built block stands five shots (5)
+PASS and its going is on the wire
+PASS shooting the ground digs it out, two shots a soil block (3 blocks)
+PASS bedrock takes any number of shots
+PASS a wall in between takes the shot
+PASS and the shot is gone
+PASS fifty blocks is out of range (shots fly 41)
+PASS the slam hurts who is in front (30), not who is behind
+PASS and throws them: away and up (vx 14.6, vy 8.5)
+PASS the throw is on the wire, so a predicting client can follow it
+PASS B flies 5.2 blocks
+PASS a crater in front of A, the ground under A untouched
+PASS the slam has a wait
+PASS a slam asked for deep in the wait is dropped
+PASS after the wait it slams again
+PASS a slam can knock out, and counts
+PASS versus: 3 lives
+PASS three knockouts and B is out for the round
+PASS two left standing: not over yet
+PASS one left: over, and A wins
+PASS then whoever lasted longest
+PASS kills: 3 for A (who took B), none for a fall with nobody to blame
+PASS walking into a heart heals 35
+PASS a heart in the air falls to the ground (40)
+PASS built over, it sits on top (41)
+PASS hearts turn up on their own
+PASS a dummy is grey and runs itself
+PASS health, lives, down, protected and dummy ride in the snapshot
+PASS shots in flight ride along
+PASS and hearts
+PASS and what happened since the last one
+PASS out of the round reads as -1

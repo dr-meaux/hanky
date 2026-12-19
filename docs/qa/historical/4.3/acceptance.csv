@@ -1,0 +1,11 @@
+Check,Scenario,Technical status,Evidence,Remaining
+A21,Alternate chamber with B covered,PASS_SIM,c05-unit.txt,Real browser
+A22,Early arrival then safe reunion with current sightline and once-only completion,PASS_SIM,c05-unit.txt and comparison.txt,Real browser and human response
+A36,Alternate tunnel with cap intact keeps opening goal,PASS_SIM,c05-unit.txt,Real browser
+A37,Cap removed then replaced with built blockage; actual exit recheck,PASS_SIM,c05-unit.txt and c06-unit.txt,Real browser
+A38,Either order of reach and current opening,PASS_SIM,c05-unit.txt,Real browser
+4.3-skip,No false practice memory; same next goal,PASS_SIM_STUB_DOM,bundle.txt,Actual browser
+4.3-muted,Audio-independent subtitle and recap,PASS_SIM_STUB_DOM,bundle.txt,Actual muted device
+4.3-retry,Restart prompt suppresses greeting and restore takes precedence,PASS_SIM,comparison.txt and c05-unit.txt,Actual browser
+4.3-field,Player describes relief rather than stalled game,NOT_RUN,field-observations.csv,New players including real phone
+4.3-installed,Served SW upgrade and offline,PENDING,Cache version updated,Actual installed browser

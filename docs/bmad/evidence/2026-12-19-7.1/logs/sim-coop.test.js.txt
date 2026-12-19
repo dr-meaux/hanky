@@ -1,0 +1,70 @@
+PASS ten chests are buried (10)
+PASS every chest is sealed in the ground, so nothing shows it
+PASS and they are spread out
+PASS four moles asleep in the earth
+PASS each wholly underground, well down
+PASS a sleeping mole is not on the wire
+PASS a few seconds to get ready before the first wave
+PASS wave 1 arrives
+PASS four of them for one player (4)
+PASS spawned at a distance, 16 to 26 blocks (18,22,20,22)
+PASS and two hearts with it
+PASS they come for you (20.5 → 10.2 blocks)
+PASS enemies and the wave ride in the snapshot
+PASS co-op: a knockout keeps you down longer (6)
+PASS four kills and a cleared wave: 4 × 120 + 250 (730)
+PASS and brings back whoever was down
+PASS then a break to build in (7.9 s)
+PASS wave 2: seven for two players (7)
+PASS and the moles were topped up in the break (4)
+PASS a walker bumping into you takes 8 and shoves you
+PASS and not again for a moment
+PASS five shots drop a walker, worth 120, credited to you
+PASS your score and kills go up
+PASS each hit is reported
+PASS a slam takes 30 off a brute and throws it
+PASS a brute going down craters the ground (18 blocks)
+PASS coop: shots and slams pass your team by (100)
+PASS free: shots and slams hurt each other (60)
+PASS co-op: you start next to your team (2.2 away)
+PASS one down: carry on
+PASS both down: the run is over, with a result
+PASS a teammate comes back next to whoever is still up (3.2 away)
+PASS a wall three high stops a walker
+PASS for a while: then it digs through (x 67.0)
+PASS a walker down a pit deeper than a jump claws its way out
+PASS a hopper hops (1.8 up)
+PASS a flyer comes at you through the air
+PASS a sleeping mole ignores somebody up on the surface
+PASS come down into the earth near it and it wakes
+PASS it comes through the earth at you and breaks cover (1.6 away)
+PASS leaving a tunnel (20 blocks)
+PASS dig out its earth and it wakes too
+PASS standing on a chest opens it
+PASS a SCATTERGUN with 22 shots
+PASS five pellets a shot, one ammo
+PASS in a fan
+PASS run it dry and you are back to the pea-shooter
+PASS something to wear (horns)
+PASS knocked out: the gun goes, the horns stay
+PASS what you wear is on the wire
+PASS DRILL BITS go through three blocks in a row (3)
+PASS the SLUGGER takes a bite out of it (7 blocks)
+PASS a RICOCHET comes back off the wall
+PASS the RIVETER fires fourteen a second (15 in one)
+PASS a shaft dug to the bedrock opens something (lava, this time)
+PASS in the shaft, with its lip at the ground
+PASS and it is on the wire
+PASS a moment before it bites
+PASS it carries you up the shaft to the lip (feet got to 43.5)
+PASS burning on the way, but you live (16)
+PASS it burns enemies standing at the lip too
+PASS and it dies down
+PASS tentacles hurt and grab
+PASS held: going nowhere
+PASS then it lets go and you walk off
+PASS the portal puts you over a high slab (y 62)
+PASS the hot spring heals (72)
+PASS the palm does nothing, on purpose
+PASS never two close together, nor two at once (1)
+PASS co-op: no hearts out of nowhere — the waves bring them

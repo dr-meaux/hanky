@@ -48,7 +48,8 @@ const L = {
   camp:  { x: 64, z: 58, r: 12 },                            /* close enough to be in the camp */
   hanky:  { x: 64.5, z: 47.5 },
   tready: { x: 61.5, z: 56.5 },
-  gary:   { x: 67.5, z: 56.5 },
+  gary:   { x: 67.5, z: 56.5 },  // regroup and comparison
+  scout:  { x: 56.5, z: 62.5 },  // west of the patch, beyond the dig line
   /* two blocks of earth over it, under a patch of loose dirt */
   chest:  { id: 'C02_CHEST', x: 58, y: 39, z: 61, item: 'scatter' },
   spawns: [[58.5, 108.5], [62.5, 110.5], [66.5, 110.5], [70.5, 108.5]],
@@ -62,7 +63,12 @@ const MOUNDS = [
 const inBox = Story.inBox;
 
 /* the first air above the ground in each column */
-function top(S, x, z) {
+// Story 3.2. The level supplies the approach. Combat still uses ordinary voxels.
+function top(S, x, z, original = false) {
+  if (!original) {
+    if (x === 66 && inBox(L.ditch, x, z)) return L.ground;
+    if (z === 67 && x >= 64 && x <= 66) return L.ground + 1;
+  }
   if (inBox(L.knoll, x, z)) return L.knoll.top;
   if (inBox(L.apron, x, z)) return L.apron.top;
   if (inBox(L.ditch, x, z)) return L.ditch.top;
@@ -74,14 +80,17 @@ function top(S, x, z) {
   return S.SURFACE + Math.round(h);
 }
 
-function build(S) {
+function build(S, original = false) {
   const vox = new Uint8Array(S.SX * S.SY * S.SZ);
   const SOIL = 1, DIRT = 2, STONE = 3, DEEP = 4, ROCK = 5;
   for (let z = 0; z < S.SZ; z++) for (let x = 0; x < S.SX; x++) {
-    const t = top(S, x, z);
+    const t = top(S, x, z, original);
     for (let y = 0; y < t; y++)
       vox[S.idx(x, y, z)] = y < S.BEDROCK ? ROCK : y >= t - 1 ? SOIL : y >= t - 4 ? DIRT : y >= 18 ? STONE : DEEP;
   }
+  // Exposed dirt gives the crossing a continuous, diggable surface.
+  if (!original) for (let z = 64; z <= L.ditch.z1; z++)
+    vox[S.idx(66, top(S, 66, z) - 1, z)] = DIRT;
   /* loose dirt over the chest, so it can be found by looking */
   const c = L.chest, t = top(S, c.x, c.z);
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) vox[S.idx(c.x + dx, t - 1, c.z + dz)] = DIRT;
@@ -456,7 +465,8 @@ function talk(run, f) {
    the browser (c02play.js) and in the Node tests. What is shown or said is
    the session's: hooks.say(cue), seq(name), hush(), puff(player, gold),
    restored(), complete(). */
-function Stage(S, w, run, hooks) {
+function Stage(S, w, run, hooks, options = {}) {
+  this.scouting = !options.oldGary;
   this.S = S; this.w = w; this.run = run; this.hooks = hooks || {};
   this.snap = null;
   this.wasInCamp = false;
@@ -475,12 +485,32 @@ Stage.prototype = {
     if (!h) h = S.addPlayer(w, { id: HANKY, name: 'HANKY', color: 'red', home: { x: L.hanky.x, z: L.hanky.z } });
     this.place(h, L.hanky.x, L.hanky.z);
     h.yaw = 0; h.inv = L.stock; h.gun = ''; h.ammo = 0; h.hp = S.HP_MAX;
-    for (const [id, a] of [[TREADY, L.tready], [GARY, L.gary]]) {
+    for (const [id, a] of [[TREADY, L.tready], [GARY, this.scouting ? L.scout : L.gary]]) {
       const p = actor(S, w, id);
       this.place(p, a.x, a.z);
       p.yaw = Math.PI;                           /* looking back at Hanky */
     }
+    this.lookAtCamp(0);
     return h;
+  },
+  // Turn toward the find, then glance back at Hanky. Only the real, unopened
+  // marked chest can draw Gary's attention. No delayed action survives pickup.
+  lookAtCamp(dt) {
+    const h = this.hanky, g = this.gary, t = this.tready;
+    if (!h) return;
+    if (t) t.yaw = Math.atan2(h.x - t.x, h.z - t.z);
+    if (!g) return;
+    const c = L.chest;
+    const searching = this.scouting && this.run.step === 'CHEST' &&
+      this.S.voxAt(this.w, c.x, c.y, c.z) === this.S.CHEST &&
+      this.w.chests.some(q => q.id === c.id && q.x === c.x && q.y === c.y && q.z === c.z);
+    const look = searching && this.run.stepT % 4.4 >= 1.1;
+    const yaw = look ? Math.atan2(c.x + .5 - g.x, c.z + .5 - g.z)
+                     : Math.atan2(h.x - g.x, h.z - g.z);
+    const delta = yaw - g.yaw;
+    g.yaw = searching && dt > 0
+      ? g.yaw + Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-9 * dt))
+      : yaw;
   },
   place(p, x, z, y) {
     p.x = x; p.z = z; p.y = y != null ? y : Story.groundAt(this.S, this.w, x, z);

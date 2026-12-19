@@ -15,17 +15,24 @@ const GOLD = [0.94, 0.73, 0.16], GREY = [0.6, 0.6, 0.64], RED = '#e8172a';
 
 let ctx = null;             /* what main.js lends: play, menu, chapter (start one), slot, touchy */
 let world = null, run = null, stage = null, progress = null, pres = null;
+let cancelChest = null;
+function clearChest() {
+  if (cancelChest) cancelChest();
+  cancelChest = null;
+}
 let resultShown = false, resultT = 0, saveNote = '', showKeys = false, drawn = '', markT = 0;
 
 /* ---------------- start and stop ---------------- */
 
 function start(c) {
   ctx = c;
-  world = C02.build(S);
+  world = C02.build(S, new URLSearchParams(location.search).get('ditch') === 'original');
   progress = new Story.Progress(storage());
   run = new C02.Runner({ touch: ctx.touchy, runId: Date.now() % 100000, receipts: new Set(progress.data.receipts) });
   pres = new Presenter.Presenter({ cues: Cues, features: Story.FEATURES, dwell: Story.dwell });
-  stage = new C02.Stage(S, world, run, hooks);
+  stage = new C02.Stage(S, world, run, hooks, {
+    oldGary: new URLSearchParams(location.search).get('gary') === 'original'
+  });
   stage.setUp();
   resultShown = false; resultT = 0; saveNote = ''; showKeys = false; drawn = ''; markT = 0;
   ctx.play(world);
@@ -42,6 +49,7 @@ function start(c) {
 
 function stop() {
   if (!run) return;
+  clearChest();
   if (world) world.log = null;
   run = null; world = null; stage = null; pres = null;
   $('story').hidden = true;
@@ -67,6 +75,10 @@ const hooks = {
 function afterStep(w) {
   if (!run || w !== world) return;
   stage.step();
+  if (run.step !== 'CHEST' && cancelChest) {
+    clearChest();
+    stage.lookAtCamp(0);
+  }
 }
 
 /* things main.js knows and the log does not: what building came to */
@@ -80,11 +92,7 @@ function frame(dt, me, slot) {
   const h = hanky();
   stage.apply(run.tick(dt, { buildSlot: slot > 0, offensive: stage.offensive, quiet: !pres.busy && !pres.optional }));
   stage.offensive = false;
-  /* Tready and Gary look at Hanky */
-  for (const id of [C02.GARY, C02.TREADY]) {
-    const p = S.getPlayer(world, id);
-    if (p && h) p.yaw = Math.atan2(h.x - p.x, h.z - p.z);
-  }
+  stage.lookAtCamp(dt);
   for (const e of pres.tick(dt))
     if (e.type === 'presented' && e.name === 'C01_N13') progress.receipt('C01_N13');   /* said once per campaign, and now it has been */
   /* the chest, marked until it is open: rising and fading, again and again */
@@ -92,7 +100,8 @@ function frame(dt, me, slot) {
   markT -= dt;
   if (v.mark === 'chest' && markT <= 0) {
     markT = 1.1;
-    Render.pop(L.chest.x + 0.5, C02.top(S, L.chest.x, L.chest.z) + 1.6, L.chest.z + 0.5, '▼', RED, 1.1, true);
+    clearChest();
+    cancelChest = Render.pop(L.chest.x + 0.5, C02.top(S, L.chest.x, L.chest.z) + 1.6, L.chest.z + 0.5, '▼', RED, 1.1, true);
   }
   /* the attack is beaten: the result once the lines are said (or skipped) */
   if (run.step === 'DONE') {

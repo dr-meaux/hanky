@@ -1,0 +1,25 @@
+
+> hanky@1.0.0 test
+> node tests/run.js
+
+ok   cue sheet  1 passed
+ok   mesh.test.js  1 passed
+ok   music.test.js  38 passed
+ok   sim-coop.test.js  70 passed
+ok   sim-dig.test.js  39 passed
+ok   sim-fight.test.js  45 passed
+ok   story-c02.test.js  86 passed
+ok   story-c03.test.js  73 passed
+ok   story-c04.test.js  89 passed
+ok   story-c05.test.js  68 passed
+ok   story-c06.test.js  78 passed
+ok   story-finale.test.js  70 passed
+ok   story-ledge.test.js  7 passed
+ok   story-rebellion.test.js  239 passed
+ok   story-runner.test.js  103 passed
+ok   story-shaft.test.js  65 passed
+ok   story-sim.test.js  43 passed
+ok   story-talk.test.js  73 passed
+ok   voice.test.js  67 passed
+
+1255 passed, 0 failed, 10.3s

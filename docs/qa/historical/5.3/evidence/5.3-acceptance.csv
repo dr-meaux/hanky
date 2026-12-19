@@ -1,0 +1,10 @@
+Check,Observed,Status,Remaining
+Cue list,"Exact current text, take status, file duration, delays, allowed interruption and caption fallback documented",PREPARED,"Confirm subjective fit with human listeners"
+N02 N04 RB_N03,"No corresponding asset in provided source or earlier zipped copies",BLOCKED,"Approved suitable takes needed for coherent voiced I1/cage comparison; no generation in 5.3"
+Slow A/B,"Actual adapter and mock handles: same 8 primary captions/timestamps; six vs zero starts",PROBE_PASS,"Real WebAudio sources and listener speakers/headphones"
+Fast hit and skip,"Actual simulated damage, movement and recap; no stale intro voice",PROBE_PASS,"Actual keyboard/touch, browser and human observation"
+Cage,"Actual assisted Sim slams; correct RB_N03 caption, no recorded clip",PROBE_PASS,"Real-input field route; preference untested"
+Mute and music handoff,"Mock handle stop, muted progress, and stub handoff verified",PARTIAL,"Real menu fade, speaker/headphone mute replay"
+Speaker identity and timing,"File measurements only; no human speaker attribution",NOT_RUN,"Unprompted retells and perception on speakers/headphones; counterbalance order"
+Full silent campaign 4.5,"Not reviewed or accepted in this workspace",OPEN,"Review 4.5 continuous field evidence before production"
+Overall,"Trial prepared; no new generation, purchases or deployment",OPEN,"Owner hears A/B and records decision"

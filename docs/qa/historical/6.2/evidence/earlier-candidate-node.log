@@ -1,0 +1,25 @@
+ok   cue sheet  1 passed
+ok   mesh.test.js  1 passed
+FAIL music.test.js  10 passed, 1 failed
+PASS a real MP3: 7661 frames at 48000 Hz
+FAIL Error: connect ECONNREFUSED 127.0.0.1:30039
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2083:16)
+ok   sim-coop.test.js  70 passed
+ok   sim-dig.test.js  39 passed
+ok   sim-fight.test.js  45 passed
+ok   story-c02.test.js  86 passed
+ok   story-c03.test.js  73 passed
+ok   story-c04.test.js  89 passed
+ok   story-c05.test.js  68 passed
+ok   story-c06.test.js  78 passed
+ok   story-finale.test.js  70 passed
+ok   story-rebellion.test.js  239 passed
+ok   story-result-choice.test.js  30 passed
+ok   story-runner.test.js  103 passed
+ok   story-shaft.test.js  65 passed
+ok   story-sim.test.js  43 passed
+ok   story-talk.test.js  73 passed
+ok   voice.test.js  67 passed
+
+1250 passed, 1 failed, 9.0s
+failing: music.test.js

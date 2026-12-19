@@ -1,0 +1,63 @@
+Chromium 158.0.8127.0; file URL; software WebGL; no physical device
+PASS A02 normal modes before story + offline scope "Waves and Free, JOIN disabled"
+PASS fresh plain PLAY enters C01; keyboard movement during intro (A04) {"pos":[64.5,41.5],"now":[64.75171739037152,44.95194862222698]}
+FAIL A01 ten Story enter/exit cycles incl intro, countdown, KO; visible state only page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#quit')
+    - locator resolved to <button id="quit" class="pill">MENU</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div id="stModal" data-k="{"title":"M00_H11","text":"","buttons":[{"id":"retry","cue":"M00_H12","primary":true},{"id":"rework","cue":"M01_H19"},{"id":"menu","cue":"M00_H14"}]}">…</div> intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div id="stModal" data-k="{"title":"M00_H11","text":"","buttons":[{"id":"retry","cue":"M00_H12","primary":true},{"id":"rework","cue":"M01_H19"},{"id":"menu","cue":"M00_H14"}]}">…</div> intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    56 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <div id="stModal" data-k="{"title":"M00_H11","text":"","buttons":[{"id":"retry","cue":"M00_H12","primary":true},{"id":"rework","cue":"M01_H19"},{"id":"menu","cue":"M00_H14"}]}">…</div> intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+
+FAIL A02 modes after Story page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#quit')
+    - locator resolved to <button id="quit" class="pill">MENU</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div id="stModal" data-k="{"title":"M00_H11","text":"","buttons":[{"id":"retry","cue":"M00_H12","primary":true},{"id":"rework","cue":"M01_H19"},{"id":"menu","cue":"M00_H14"}]}">…</div> intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div id="stModal" data-k="{"title":"M00_H11","text":"","buttons":[{"id":"retry","cue":"M00_H12","primary":true},{"id":"rework","cue":"M01_H19"},{"id":"menu","cue":"M00_H14"}]}">…</div> intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    55 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <div id="stModal" data-k="{"title":"M00_H11","text":"","buttons":[{"id":"retry","cue":"M00_H12","primary":true},{"id":"rework","cue":"M01_H19"},{"id":"menu","cue":"M00_H14"}]}">…</div> intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+
+PASS A44 ordinary shipping defaults: controlled position + actual R twice {"stage":"cage","epoch":2,"voice":"","card":"SHOOT GARY\nSelect FIGHT · Hold left mouse button or F\nNARRATOR There. I've made it simpler.\nRETURN TO PRACTICE\nRESET STAGE\nCONTROLS"}
+PASS A44 all optional OFF: actual R twice with controlled position {"stage":"none","epoch":1,"step":"SHOOT","card":"KNOCK OUT GARY\nSelect FIGHT · Hold left mouse button or F\nNARRATOR And here is the second.\nSKIP PRACTICE\nCONTROLS"}
+PASS A33 staged completion available same document, lost on reload {"saved":null,"done":false}
+PAGE_ERRORS []
+PASS A31 touch emulation portrait/landscape (not hardware) [{"width":393,"height":851,"x":16,"y":112,"right":377,"bottom":277,"hotbarBottom":89,"text":"MEET GARY\nLeft stick to move · Drag the right side to look\nNARRATOR In the beginning, there was nothing.\nGARY Try it on me.\nSKIP INTRO\nSKIP PRACTICE\nCONTROLS"},{"width":851,"height":393,"x":227.1640625,"y":112,"right":623.8359375,"bottom":257.5,"hotbarBottom":89,"text":"MEET GARY\nLeft stick to move · Drag the right side to look\nNARRATOR In the beginning, there was nothing.\nGARY Try it on me.\nSKIP INTRO\nSKIP PRACTICE\nCONTROLS"}]
+END failures=2

@@ -1,0 +1,3 @@
+PASS desktop: neutral keyboard focus, same world, normal Wave 2
+PASS touch 320×568: no invented fort; C02 starts
+PASS touch 568×320: no invented fort; C02 starts

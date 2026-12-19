@@ -1,0 +1,3800 @@
+{
+  "version": 1,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "results": [
+    {
+      "route": "fresh",
+      "seed": 1,
+      "tactic": "fixed",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 1,
+        "stock": [
+          21
+        ],
+        "health": [
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            74.5,
+            40,
+            104.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 23.23,
+      "rest2": 15.23,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 23.23,
+          "roster": {
+            "hopper": 2,
+            "walker": 3
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 8
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 15.23,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 34.65,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.42,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 8.18
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 34.65,
+      "kills": 9,
+      "score": 1640,
+      "hp": [
+        88
+      ],
+      "wallRemaining": 8,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "fresh",
+      "seed": 1,
+      "tactic": "adapt",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 1,
+        "stock": [
+          21
+        ],
+        "health": [
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            74.5,
+            40,
+            104.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 19.27,
+      "rest2": 11.27,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 19.27,
+          "roster": {
+            "hopper": 2,
+            "walker": 3
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 8
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 11.27,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 25.52,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.42,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 5.42,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": null,
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 25.52,
+      "kills": 9,
+      "score": 1640,
+      "hp": [
+        100
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "fresh",
+      "seed": 2,
+      "tactic": "fixed",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 1,
+        "stock": [
+          21
+        ],
+        "health": [
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            72.5,
+            40,
+            98.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 23.87,
+      "rest2": 15.87,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 23.87,
+          "roster": {
+            "hopper": 1,
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 6
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 15.87,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 35.28,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.65,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 8.28
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 35.28,
+      "kills": 9,
+      "score": 1610,
+      "hp": [
+        24
+      ],
+      "wallRemaining": 6,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "fresh",
+      "seed": 2,
+      "tactic": "adapt",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 1,
+        "stock": [
+          21
+        ],
+        "health": [
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            72.5,
+            40,
+            98.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 18.67,
+      "rest2": 10.67,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 18.67,
+          "roster": {
+            "hopper": 1,
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 10.67,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 24.6,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.65,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 5.65,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 8.53
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 24.6,
+      "kills": 9,
+      "score": 1610,
+      "hp": [
+        100
+      ],
+      "wallRemaining": 5,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "fresh",
+      "seed": 3,
+      "tactic": "fixed",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 1,
+        "stock": [
+          21
+        ],
+        "health": [
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            69.5,
+            41,
+            92.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 24.43,
+      "rest2": 16.43,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 24.43,
+          "roster": {
+            "hopper": 1,
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 16.43,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.97,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 8.6
+      },
+      "firstKO": {
+        "actor": 1,
+        "t": 34.73,
+        "creditedPlayer": null,
+        "lastHit": {
+          "by": 0,
+          "damage": 8,
+          "t": 34.73
+        },
+        "nearbyEnemyKinds": [
+          "walker",
+          "walker",
+          "walker"
+        ],
+        "cause": "uncredited (enemy/environment not uniquely encoded)"
+      },
+      "koEvents": [
+        {
+          "actor": 1,
+          "t": 34.73,
+          "creditedPlayer": null,
+          "lastHit": {
+            "by": 0,
+            "damage": 8,
+            "t": 34.73
+          },
+          "nearbyEnemyKinds": [
+            "walker",
+            "walker",
+            "walker"
+          ],
+          "cause": "uncredited (enemy/environment not uniquely encoded)"
+        }
+      ],
+      "chest": null,
+      "outcome": "team KO",
+      "duration": 34.73,
+      "kills": 6,
+      "score": 1000,
+      "hp": [
+        0
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "fresh",
+      "seed": 3,
+      "tactic": "adapt",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 1,
+        "stock": [
+          21
+        ],
+        "health": [
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            69.5,
+            41,
+            92.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 19.27,
+      "rest2": 11.27,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 19.27,
+          "roster": {
+            "hopper": 1,
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 11.27,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 24.52,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.97,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 5.97,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 9.6
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 24.52,
+      "kills": 9,
+      "score": 1610,
+      "hp": [
+        100
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "fresh",
+      "seed": 4,
+      "tactic": "fixed",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 1,
+        "stock": [
+          21
+        ],
+        "health": [
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            41,
+            87.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 23.83,
+      "rest2": 15.83,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 23.83,
+          "roster": {
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 8
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 15.83,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 6.02,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 8.62
+      },
+      "firstKO": {
+        "actor": 1,
+        "t": 32.07,
+        "creditedPlayer": null,
+        "lastHit": {
+          "by": 0,
+          "damage": 8,
+          "t": 32.07
+        },
+        "nearbyEnemyKinds": [
+          "walker",
+          "walker",
+          "walker"
+        ],
+        "cause": "uncredited (enemy/environment not uniquely encoded)"
+      },
+      "koEvents": [
+        {
+          "actor": 1,
+          "t": 32.07,
+          "creditedPlayer": null,
+          "lastHit": {
+            "by": 0,
+            "damage": 8,
+            "t": 32.07
+          },
+          "nearbyEnemyKinds": [
+            "walker",
+            "walker",
+            "walker"
+          ],
+          "cause": "uncredited (enemy/environment not uniquely encoded)"
+        }
+      ],
+      "chest": null,
+      "outcome": "team KO",
+      "duration": 32.07,
+      "kills": 6,
+      "score": 970,
+      "hp": [
+        0
+      ],
+      "wallRemaining": 8,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "fresh",
+      "seed": 4,
+      "tactic": "adapt",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 1,
+        "stock": [
+          21
+        ],
+        "health": [
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            41,
+            87.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 18.27,
+      "rest2": 10.27,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 18.27,
+          "roster": {
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 8
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 10.27,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 23.52,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 6.02,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 6.02,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 9.12
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 23.52,
+      "kills": 9,
+      "score": 1580,
+      "hp": [
+        100
+      ],
+      "wallRemaining": 8,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "fresh",
+      "seed": 5,
+      "tactic": "fixed",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 1,
+        "stock": [
+          21
+        ],
+        "health": [
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            63.5,
+            40,
+            81.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 30.23,
+      "rest2": 22.23,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 30.23,
+          "roster": {
+            "hopper": 2,
+            "walker": 3
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 22.23,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 6.12,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 8.75
+      },
+      "firstKO": {
+        "actor": 1,
+        "t": 41.73,
+        "creditedPlayer": null,
+        "lastHit": {
+          "by": 0,
+          "damage": 8,
+          "t": 41.73
+        },
+        "nearbyEnemyKinds": [
+          "walker",
+          "walker"
+        ],
+        "cause": "uncredited (enemy/environment not uniquely encoded)"
+      },
+      "koEvents": [
+        {
+          "actor": 1,
+          "t": 41.73,
+          "creditedPlayer": null,
+          "lastHit": {
+            "by": 0,
+            "damage": 8,
+            "t": 41.73
+          },
+          "nearbyEnemyKinds": [
+            "walker",
+            "walker"
+          ],
+          "cause": "uncredited (enemy/environment not uniquely encoded)"
+        }
+      ],
+      "chest": null,
+      "outcome": "team KO",
+      "duration": 41.73,
+      "kills": 7,
+      "score": 1150,
+      "hp": [
+        0
+      ],
+      "wallRemaining": 6,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "fresh",
+      "seed": 5,
+      "tactic": "adapt",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 1,
+        "stock": [
+          21
+        ],
+        "health": [
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            63.5,
+            40,
+            81.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 18.05,
+      "rest2": 10.05,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 18.05,
+          "roster": {
+            "hopper": 2,
+            "walker": 3
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 8
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 10.05,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 23.7,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 6.12,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 6.12,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 9.42
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 23.7,
+      "kills": 9,
+      "score": 1640,
+      "hp": [
+        100
+      ],
+      "wallRemaining": 8,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "fresh",
+      "seed": 6,
+      "tactic": "fixed",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 1,
+        "stock": [
+          21
+        ],
+        "health": [
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            60.5,
+            40,
+            75.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 23.47,
+      "rest2": 15.47,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 23.47,
+          "roster": {
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 15.47,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.98,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 8.58
+      },
+      "firstKO": {
+        "actor": 1,
+        "t": 33.6,
+        "creditedPlayer": null,
+        "lastHit": {
+          "by": 0,
+          "damage": 8,
+          "t": 33.6
+        },
+        "nearbyEnemyKinds": [
+          "walker",
+          "walker",
+          "walker",
+          "walker"
+        ],
+        "cause": "uncredited (enemy/environment not uniquely encoded)"
+      },
+      "koEvents": [
+        {
+          "actor": 1,
+          "t": 33.6,
+          "creditedPlayer": null,
+          "lastHit": {
+            "by": 0,
+            "damage": 8,
+            "t": 33.6
+          },
+          "nearbyEnemyKinds": [
+            "walker",
+            "walker",
+            "walker",
+            "walker"
+          ],
+          "cause": "uncredited (enemy/environment not uniquely encoded)"
+        }
+      ],
+      "chest": null,
+      "outcome": "team KO",
+      "duration": 33.6,
+      "kills": 5,
+      "score": 850,
+      "hp": [
+        0
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "fresh",
+      "seed": 6,
+      "tactic": "adapt",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 1,
+        "stock": [
+          21
+        ],
+        "health": [
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            60.5,
+            40,
+            75.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 19.68,
+      "rest2": 11.68,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 19.68,
+          "roster": {
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 11.68,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 24.83,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.98,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 5.98,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": null,
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 24.83,
+      "kills": 9,
+      "score": 1580,
+      "hp": [
+        100
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "handoff",
+      "seed": 1,
+      "tactic": "fixed",
+      "start": {
+        "phase": "C01 clear → normal Wave 2",
+        "wave": 1,
+        "timer": -1,
+        "heads": 1,
+        "stock": [
+          22
+        ],
+        "health": [
+          100
+        ],
+        "score": 480,
+        "kills": 4,
+        "trialSeconds": 6.48,
+        "chests": 0,
+        "sleepingMoles": 0,
+        "wallCells": 7,
+        "dugCell": true,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            40,
+            66.5
+          ]
+        ]
+      },
+      "initialWaveAt": 8.02,
+      "wave2At": 8.02,
+      "rest2": 0.02,
+      "waves": [
+        {
+          "n": 2,
+          "t": 8.02,
+          "roster": {
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 0.02,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 21.43,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 9.13,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 11.82
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 21.43,
+      "kills": 9,
+      "score": 1580,
+      "hp": [
+        91
+      ],
+      "wallRemaining": 6,
+      "dugStillOpen": true,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "handoff",
+      "seed": 1,
+      "tactic": "adapt",
+      "start": {
+        "phase": "C01 clear → normal Wave 2",
+        "wave": 1,
+        "timer": -1,
+        "heads": 1,
+        "stock": [
+          22
+        ],
+        "health": [
+          100
+        ],
+        "score": 480,
+        "kills": 4,
+        "trialSeconds": 6.48,
+        "chests": 0,
+        "sleepingMoles": 0,
+        "wallCells": 7,
+        "dugCell": true,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            40,
+            66.5
+          ]
+        ]
+      },
+      "initialWaveAt": 8.02,
+      "wave2At": 8.02,
+      "rest2": 0.02,
+      "waves": [
+        {
+          "n": 2,
+          "t": 8.02,
+          "roster": {
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 0.02,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 14.07,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 9.13,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 9.13,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": null,
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 14.07,
+      "kills": 9,
+      "score": 1580,
+      "hp": [
+        100
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": true,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "handoff",
+      "seed": 2,
+      "tactic": "fixed",
+      "start": {
+        "phase": "C01 clear → normal Wave 2",
+        "wave": 1,
+        "timer": -1,
+        "heads": 1,
+        "stock": [
+          22
+        ],
+        "health": [
+          100
+        ],
+        "score": 480,
+        "kills": 4,
+        "trialSeconds": 6.48,
+        "chests": 0,
+        "sleepingMoles": 0,
+        "wallCells": 7,
+        "dugCell": true,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            40,
+            66.5
+          ]
+        ]
+      },
+      "initialWaveAt": 8.02,
+      "wave2At": 8.02,
+      "rest2": 0.02,
+      "waves": [
+        {
+          "n": 2,
+          "t": 8.02,
+          "roster": {
+            "hopper": 1,
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 0.02,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 9.25,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 11.87
+      },
+      "firstKO": {
+        "actor": 1,
+        "t": 21.47,
+        "creditedPlayer": null,
+        "lastHit": {
+          "by": 0,
+          "damage": 7,
+          "t": 21.47
+        },
+        "nearbyEnemyKinds": [
+          "hopper"
+        ],
+        "cause": "uncredited (enemy/environment not uniquely encoded)"
+      },
+      "koEvents": [
+        {
+          "actor": 1,
+          "t": 21.47,
+          "creditedPlayer": null,
+          "lastHit": {
+            "by": 0,
+            "damage": 7,
+            "t": 21.47
+          },
+          "nearbyEnemyKinds": [
+            "hopper"
+          ],
+          "cause": "uncredited (enemy/environment not uniquely encoded)"
+        }
+      ],
+      "chest": null,
+      "outcome": "team KO",
+      "duration": 21.47,
+      "kills": 8,
+      "score": 1210,
+      "hp": [
+        0
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": true,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "handoff",
+      "seed": 2,
+      "tactic": "adapt",
+      "start": {
+        "phase": "C01 clear → normal Wave 2",
+        "wave": 1,
+        "timer": -1,
+        "heads": 1,
+        "stock": [
+          22
+        ],
+        "health": [
+          100
+        ],
+        "score": 480,
+        "kills": 4,
+        "trialSeconds": 6.48,
+        "chests": 0,
+        "sleepingMoles": 0,
+        "wallCells": 7,
+        "dugCell": true,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            40,
+            66.5
+          ]
+        ]
+      },
+      "initialWaveAt": 8.02,
+      "wave2At": 8.02,
+      "rest2": 0.02,
+      "waves": [
+        {
+          "n": 2,
+          "t": 8.02,
+          "roster": {
+            "hopper": 1,
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 0.02,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 19.15,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 9.25,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 9.25,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": null,
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 19.15,
+      "kills": 9,
+      "score": 1610,
+      "hp": [
+        100
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": true,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "handoff",
+      "seed": 3,
+      "tactic": "fixed",
+      "start": {
+        "phase": "C01 clear → normal Wave 2",
+        "wave": 1,
+        "timer": -1,
+        "heads": 1,
+        "stock": [
+          22
+        ],
+        "health": [
+          100
+        ],
+        "score": 480,
+        "kills": 4,
+        "trialSeconds": 6.48,
+        "chests": 0,
+        "sleepingMoles": 0,
+        "wallCells": 7,
+        "dugCell": true,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            40,
+            66.5
+          ]
+        ]
+      },
+      "initialWaveAt": 8.02,
+      "wave2At": 8.02,
+      "rest2": 0.02,
+      "waves": [
+        {
+          "n": 2,
+          "t": 8.02,
+          "roster": {
+            "hopper": 1,
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 0.02,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 24.83,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 11.23,
+        "kind": "hopper",
+        "reason": "near jumping enemy",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 7,
+        "t": 12.93
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 24.83,
+      "kills": 9,
+      "score": 1610,
+      "hp": [
+        68
+      ],
+      "wallRemaining": 6,
+      "dugStillOpen": true,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "handoff",
+      "seed": 3,
+      "tactic": "adapt",
+      "start": {
+        "phase": "C01 clear → normal Wave 2",
+        "wave": 1,
+        "timer": -1,
+        "heads": 1,
+        "stock": [
+          22
+        ],
+        "health": [
+          100
+        ],
+        "score": 480,
+        "kills": 4,
+        "trialSeconds": 6.48,
+        "chests": 0,
+        "sleepingMoles": 0,
+        "wallCells": 7,
+        "dugCell": true,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            40,
+            66.5
+          ]
+        ]
+      },
+      "initialWaveAt": 8.02,
+      "wave2At": 8.02,
+      "rest2": 0.02,
+      "waves": [
+        {
+          "n": 2,
+          "t": 8.02,
+          "roster": {
+            "hopper": 1,
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 0.02,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 16.87,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 11.23,
+        "kind": "hopper",
+        "reason": "near jumping enemy",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 11.23,
+        "kind": "hopper",
+        "reason": "near jumping enemy",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": null,
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 16.87,
+      "kills": 9,
+      "score": 1610,
+      "hp": [
+        100
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": true,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "handoff",
+      "seed": 4,
+      "tactic": "fixed",
+      "start": {
+        "phase": "C01 clear → normal Wave 2",
+        "wave": 1,
+        "timer": -1,
+        "heads": 1,
+        "stock": [
+          22
+        ],
+        "health": [
+          100
+        ],
+        "score": 480,
+        "kills": 4,
+        "trialSeconds": 6.48,
+        "chests": 0,
+        "sleepingMoles": 0,
+        "wallCells": 7,
+        "dugCell": true,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            40,
+            66.5
+          ]
+        ]
+      },
+      "initialWaveAt": 8.02,
+      "wave2At": 8.02,
+      "rest2": 0.02,
+      "waves": [
+        {
+          "n": 2,
+          "t": 8.02,
+          "roster": {
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 0.02,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 20.83,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 9.63,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 12.85
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 20.83,
+      "kills": 9,
+      "score": 1580,
+      "hp": [
+        100
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": true,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "handoff",
+      "seed": 4,
+      "tactic": "adapt",
+      "start": {
+        "phase": "C01 clear → normal Wave 2",
+        "wave": 1,
+        "timer": -1,
+        "heads": 1,
+        "stock": [
+          22
+        ],
+        "health": [
+          100
+        ],
+        "score": 480,
+        "kills": 4,
+        "trialSeconds": 6.48,
+        "chests": 0,
+        "sleepingMoles": 0,
+        "wallCells": 7,
+        "dugCell": true,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            40,
+            66.5
+          ]
+        ]
+      },
+      "initialWaveAt": 8.02,
+      "wave2At": 8.02,
+      "rest2": 0.02,
+      "waves": [
+        {
+          "n": 2,
+          "t": 8.02,
+          "roster": {
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 0.02,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 17.27,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 9.63,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 9.63,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": null,
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 17.27,
+      "kills": 9,
+      "score": 1580,
+      "hp": [
+        100
+      ],
+      "wallRemaining": 6,
+      "dugStillOpen": true,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "handoff",
+      "seed": 5,
+      "tactic": "fixed",
+      "start": {
+        "phase": "C01 clear → normal Wave 2",
+        "wave": 1,
+        "timer": -1,
+        "heads": 1,
+        "stock": [
+          22
+        ],
+        "health": [
+          100
+        ],
+        "score": 480,
+        "kills": 4,
+        "trialSeconds": 6.48,
+        "chests": 0,
+        "sleepingMoles": 0,
+        "wallCells": 7,
+        "dugCell": true,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            40,
+            66.5
+          ]
+        ]
+      },
+      "initialWaveAt": 8.02,
+      "wave2At": 8.02,
+      "rest2": 0.02,
+      "waves": [
+        {
+          "n": 2,
+          "t": 8.02,
+          "roster": {
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 0.02,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 21.03,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 12.77,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 12.13
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 21.03,
+      "kills": 9,
+      "score": 1580,
+      "hp": [
+        100
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": true,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "handoff",
+      "seed": 5,
+      "tactic": "adapt",
+      "start": {
+        "phase": "C01 clear → normal Wave 2",
+        "wave": 1,
+        "timer": -1,
+        "heads": 1,
+        "stock": [
+          22
+        ],
+        "health": [
+          100
+        ],
+        "score": 480,
+        "kills": 4,
+        "trialSeconds": 6.48,
+        "chests": 0,
+        "sleepingMoles": 0,
+        "wallCells": 7,
+        "dugCell": true,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            40,
+            66.5
+          ]
+        ]
+      },
+      "initialWaveAt": 8.02,
+      "wave2At": 8.02,
+      "rest2": 0.02,
+      "waves": [
+        {
+          "n": 2,
+          "t": 8.02,
+          "roster": {
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 0.02,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 17.87,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 12.77,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 12.77,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 12.13
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 17.87,
+      "kills": 9,
+      "score": 1580,
+      "hp": [
+        91
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": true,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "handoff",
+      "seed": 6,
+      "tactic": "fixed",
+      "start": {
+        "phase": "C01 clear → normal Wave 2",
+        "wave": 1,
+        "timer": -1,
+        "heads": 1,
+        "stock": [
+          22
+        ],
+        "health": [
+          100
+        ],
+        "score": 480,
+        "kills": 4,
+        "trialSeconds": 6.48,
+        "chests": 0,
+        "sleepingMoles": 0,
+        "wallCells": 7,
+        "dugCell": true,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            40,
+            66.5
+          ]
+        ]
+      },
+      "initialWaveAt": 8.02,
+      "wave2At": 8.02,
+      "rest2": 0.02,
+      "waves": [
+        {
+          "n": 2,
+          "t": 8.02,
+          "roster": {
+            "hopper": 1,
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 0.02,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 19.65,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 10,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 7,
+        "t": 12.28
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 19.65,
+      "kills": 9,
+      "score": 1610,
+      "hp": [
+        53
+      ],
+      "wallRemaining": 6,
+      "dugStillOpen": true,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "handoff",
+      "seed": 6,
+      "tactic": "adapt",
+      "start": {
+        "phase": "C01 clear → normal Wave 2",
+        "wave": 1,
+        "timer": -1,
+        "heads": 1,
+        "stock": [
+          22
+        ],
+        "health": [
+          100
+        ],
+        "score": 480,
+        "kills": 4,
+        "trialSeconds": 6.48,
+        "chests": 0,
+        "sleepingMoles": 0,
+        "wallCells": 7,
+        "dugCell": true,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            40,
+            66.5
+          ]
+        ]
+      },
+      "initialWaveAt": 8.02,
+      "wave2At": 8.02,
+      "rest2": 0.02,
+      "waves": [
+        {
+          "n": 2,
+          "t": 8.02,
+          "roster": {
+            "hopper": 1,
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 0.02,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 15.7,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 10,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 10,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": null,
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 15.7,
+      "kills": 9,
+      "score": 1610,
+      "hp": [
+        100
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": true,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "coop",
+      "seed": 1,
+      "tactic": "fixed",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 2,
+        "stock": [
+          21,
+          30
+        ],
+        "health": [
+          100,
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            74.5,
+            40,
+            104.5
+          ],
+          [
+            72.5,
+            40,
+            107.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 23.43,
+      "rest2": 15.43,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 23.43,
+          "roster": {
+            "hopper": 2,
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 15.43,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 33.45,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.6,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 8.2
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 33.45,
+      "kills": 13,
+      "score": 2120,
+      "hp": [
+        45,
+        20
+      ],
+      "wallRemaining": 6,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "coop",
+      "seed": 1,
+      "tactic": "adapt",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 2,
+        "stock": [
+          21,
+          30
+        ],
+        "health": [
+          100,
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            74.5,
+            40,
+            104.5
+          ],
+          [
+            72.5,
+            40,
+            107.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 17.68,
+      "rest2": 9.68,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 17.68,
+          "roster": {
+            "hopper": 2,
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 8
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 9.68,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 22.23,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.6,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 5.6,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": null,
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 22.23,
+      "kills": 13,
+      "score": 2120,
+      "hp": [
+        100,
+        100
+      ],
+      "wallRemaining": 8,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "coop",
+      "seed": 2,
+      "tactic": "fixed",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 2,
+        "stock": [
+          21,
+          30
+        ],
+        "health": [
+          100,
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            72.5,
+            40,
+            98.5
+          ],
+          [
+            72.5,
+            40,
+            98.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 23.23,
+      "rest2": 15.23,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 23.23,
+          "roster": {
+            "hopper": 2,
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 15.23,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 33.85,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 7.95,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 8.93
+      },
+      "firstKO": {
+        "actor": 2,
+        "t": 31.72,
+        "creditedPlayer": null,
+        "lastHit": {
+          "by": 0,
+          "damage": 8,
+          "t": 31.72
+        },
+        "nearbyEnemyKinds": [
+          "walker",
+          "walker"
+        ],
+        "cause": "uncredited (enemy/environment not uniquely encoded)"
+      },
+      "koEvents": [
+        {
+          "actor": 2,
+          "t": 31.72,
+          "creditedPlayer": null,
+          "lastHit": {
+            "by": 0,
+            "damage": 8,
+            "t": 31.72
+          },
+          "nearbyEnemyKinds": [
+            "walker",
+            "walker"
+          ],
+          "cause": "uncredited (enemy/environment not uniquely encoded)"
+        }
+      ],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 33.85,
+      "kills": 13,
+      "score": 2120,
+      "hp": [
+        99,
+        100
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "coop",
+      "seed": 2,
+      "tactic": "adapt",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 2,
+        "stock": [
+          21,
+          30
+        ],
+        "health": [
+          100,
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            72.5,
+            40,
+            98.5
+          ],
+          [
+            72.5,
+            40,
+            98.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 19.48,
+      "rest2": 11.48,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 19.48,
+          "roster": {
+            "hopper": 2,
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 8
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 11.48,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 24.2,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 7.95,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 7.95,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": null,
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 24.2,
+      "kills": 13,
+      "score": 2120,
+      "hp": [
+        100,
+        100
+      ],
+      "wallRemaining": 8,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "coop",
+      "seed": 3,
+      "tactic": "fixed",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 2,
+        "stock": [
+          21,
+          30
+        ],
+        "health": [
+          100,
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            69.5,
+            41,
+            92.5
+          ],
+          [
+            70.5,
+            41,
+            94.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 24.23,
+      "rest2": 16.23,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 24.23,
+          "roster": {
+            "hopper": 3,
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 8
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 16.23,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 42.25,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.38,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 2
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 2,
+        "by": 0,
+        "damage": 8,
+        "t": 8.05
+      },
+      "firstKO": {
+        "actor": 2,
+        "t": 38.72,
+        "creditedPlayer": null,
+        "lastHit": {
+          "by": 0,
+          "damage": 7,
+          "t": 38.72
+        },
+        "nearbyEnemyKinds": [
+          "hopper",
+          "walker"
+        ],
+        "cause": "uncredited (enemy/environment not uniquely encoded)"
+      },
+      "koEvents": [
+        {
+          "actor": 2,
+          "t": 38.72,
+          "creditedPlayer": null,
+          "lastHit": {
+            "by": 0,
+            "damage": 7,
+            "t": 38.72
+          },
+          "nearbyEnemyKinds": [
+            "hopper",
+            "walker"
+          ],
+          "cause": "uncredited (enemy/environment not uniquely encoded)"
+        }
+      ],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 42.25,
+      "kills": 13,
+      "score": 2150,
+      "hp": [
+        95,
+        100
+      ],
+      "wallRemaining": 8,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "coop",
+      "seed": 3,
+      "tactic": "adapt",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 2,
+        "stock": [
+          21,
+          30
+        ],
+        "health": [
+          100,
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            69.5,
+            41,
+            92.5
+          ],
+          [
+            70.5,
+            41,
+            94.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 17.47,
+      "rest2": 9.47,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 17.47,
+          "roster": {
+            "hopper": 3,
+            "walker": 4
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 8
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 9.47,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 23.33,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.38,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 2
+      },
+      "firstChange": {
+        "t": 5.38,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 2,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": null,
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 23.33,
+      "kills": 13,
+      "score": 2150,
+      "hp": [
+        100,
+        100
+      ],
+      "wallRemaining": 5,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "coop",
+      "seed": 4,
+      "tactic": "fixed",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 2,
+        "stock": [
+          21,
+          30
+        ],
+        "health": [
+          100,
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            41,
+            87.5
+          ],
+          [
+            69.5,
+            42,
+            86.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 21.25,
+      "rest2": 13.25,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 21.25,
+          "roster": {
+            "hopper": 1,
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 13.25,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 30.68,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.53,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 2,
+        "by": 0,
+        "damage": 8,
+        "t": 7.98
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 30.68,
+      "kills": 13,
+      "score": 2090,
+      "hp": [
+        100,
+        79
+      ],
+      "wallRemaining": 6,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "coop",
+      "seed": 4,
+      "tactic": "adapt",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 2,
+        "stock": [
+          21,
+          30
+        ],
+        "health": [
+          100,
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            66.5,
+            41,
+            87.5
+          ],
+          [
+            69.5,
+            42,
+            86.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 17.87,
+      "rest2": 9.87,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 17.87,
+          "roster": {
+            "hopper": 1,
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 8
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 9.87,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 24.12,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.53,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 5.53,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": null,
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 24.12,
+      "kills": 13,
+      "score": 2090,
+      "hp": [
+        100,
+        100
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "coop",
+      "seed": 5,
+      "tactic": "fixed",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 2,
+        "stock": [
+          21,
+          30
+        ],
+        "health": [
+          100,
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            63.5,
+            40,
+            81.5
+          ],
+          [
+            61.5,
+            40,
+            83.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 21.43,
+      "rest2": 13.43,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 21.43,
+          "roster": {
+            "hopper": 2,
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 13.43,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 31.45,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.17,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 2,
+        "by": 0,
+        "damage": 8,
+        "t": 7.23
+      },
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 31.45,
+      "kills": 13,
+      "score": 2120,
+      "hp": [
+        72,
+        100
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "coop",
+      "seed": 5,
+      "tactic": "adapt",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 2,
+        "stock": [
+          21,
+          30
+        ],
+        "health": [
+          100,
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            63.5,
+            40,
+            81.5
+          ],
+          [
+            61.5,
+            40,
+            83.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 17.67,
+      "rest2": 9.67,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 17.67,
+          "roster": {
+            "hopper": 2,
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 5
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 9.67,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 22.53,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 5.17,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 5.17,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": null,
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 22.53,
+      "kills": 13,
+      "score": 2120,
+      "hp": [
+        100,
+        100
+      ],
+      "wallRemaining": 4,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "coop",
+      "seed": 6,
+      "tactic": "fixed",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 2,
+        "stock": [
+          21,
+          30
+        ],
+        "health": [
+          100,
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            60.5,
+            40,
+            75.5
+          ],
+          [
+            59.5,
+            40,
+            74.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 21.03,
+      "rest2": 13.03,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 21.03,
+          "roster": {
+            "hopper": 2,
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 7
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 13.03,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 37.65,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 7.1,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": null,
+      "firstHit": {
+        "actor": 1,
+        "by": 0,
+        "damage": 8,
+        "t": 8.08
+      },
+      "firstKO": {
+        "actor": 2,
+        "t": 34.8,
+        "creditedPlayer": null,
+        "lastHit": {
+          "by": 0,
+          "damage": 7,
+          "t": 34.8
+        },
+        "nearbyEnemyKinds": [
+          "hopper"
+        ],
+        "cause": "uncredited (enemy/environment not uniquely encoded)"
+      },
+      "koEvents": [
+        {
+          "actor": 2,
+          "t": 34.8,
+          "creditedPlayer": null,
+          "lastHit": {
+            "by": 0,
+            "damage": 7,
+            "t": 34.8
+          },
+          "nearbyEnemyKinds": [
+            "hopper"
+          ],
+          "cause": "uncredited (enemy/environment not uniquely encoded)"
+        }
+      ],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 37.65,
+      "kills": 13,
+      "score": 2120,
+      "hp": [
+        61,
+        100
+      ],
+      "wallRemaining": 7,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    },
+    {
+      "route": "coop",
+      "seed": 6,
+      "tactic": "adapt",
+      "start": {
+        "phase": "new normal Wave 1",
+        "wave": 0,
+        "timer": 4,
+        "heads": 2,
+        "stock": [
+          21,
+          30
+        ],
+        "health": [
+          100,
+          100
+        ],
+        "score": 0,
+        "kills": 0,
+        "trialSeconds": null,
+        "chests": 10,
+        "sleepingMoles": 4,
+        "wallCells": 9,
+        "dugCell": false,
+        "gary": false,
+        "storyLog": false,
+        "position": [
+          [
+            60.5,
+            40,
+            75.5
+          ],
+          [
+            59.5,
+            40,
+            74.5
+          ]
+        ]
+      },
+      "initialWaveAt": 4.02,
+      "wave2At": 19.38,
+      "rest2": 11.38,
+      "waves": [
+        {
+          "n": 1,
+          "t": 4.02,
+          "roster": {
+            "walker": 6
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 9
+        },
+        {
+          "n": 2,
+          "t": 19.38,
+          "roster": {
+            "hopper": 2,
+            "walker": 5
+          },
+          "chests": 10,
+          "sleepingMoles": 4,
+          "wallCells": 6
+        }
+      ],
+      "clears": [
+        {
+          "n": 1,
+          "t": 11.38,
+          "chests": 10,
+          "sleepingMoles": 4
+        },
+        {
+          "n": 2,
+          "t": 23.35,
+          "chests": 10,
+          "sleepingMoles": 4
+        }
+      ],
+      "firstThreat": {
+        "t": 7.1,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1
+      },
+      "firstChange": {
+        "t": 7.1,
+        "kind": "walker",
+        "reason": "enemy outside +z firing lane",
+        "actor": 1,
+        "action": "track nearest threat; retreat inside 3 blocks"
+      },
+      "firstHit": null,
+      "firstKO": null,
+      "koEvents": [],
+      "chest": null,
+      "outcome": "wave 2 cleared",
+      "duration": 23.35,
+      "kills": 13,
+      "score": 2120,
+      "hp": [
+        100,
+        100
+      ],
+      "wallRemaining": 6,
+      "dugStillOpen": null,
+      "voluntaryRetry": "not observed; script stops"
+    }
+  ]
+}

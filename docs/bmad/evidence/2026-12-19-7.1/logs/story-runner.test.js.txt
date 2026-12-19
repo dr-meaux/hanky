@@ -1,0 +1,103 @@
+PASS start: MEET, and Gary offers "Try it on me." at once
+PASS start twice: nothing the second time
+PASS walking up to Gary meets him; next: knock him out
+PASS a shot that hits is not yet a knockout
+PASS a knockout by a slam is not the shot knockout the step asks for
+PASS a knockout by somebody else does not count
+PASS Hanky's shot knocks him out: next, the slam
+PASS the offer has been taken up: it goes
+PASS a slam that bounces off (Gary just back) does not count
+PASS a real slam hit: next, the terrain
+PASS terrain: REACH THE OPEN GROUND, with the jump hint
+PASS one ordinary jump does not take the double-jump hint away
+PASS a double jump does
+PASS digging first is kept; the open ground is still wanted
+PASS both done, in either order: PREPARE YOUR DEFENCE
+PASS READY is offered, as the main button
+PASS SKIP PRACTICE is gone once the practice is
+PASS a slam before anything: Gary is met, the slam is kept, the shot is still wanted
+PASS with the slam, the ground and the dig done early, the shot knockout goes straight to PREPARE
+PASS every step committed once, in order
+PASS D01: the offer is there from the start, beside the intro
+PASS D01: a hit that bounces off takes nothing up
+PASS D01: the first real hit takes the offer up, and the intro gives way to its recap
+PASS D01: one hit is still not the knockout the step asks for
+PASS D01: only once
+PASS D01: a real slam does the same, and its own line still comes
+PASS D01: walking up to him keeps the offer up: he has not been hit
+PASS SKIP PRACTICE asks first
+PASS BACK leaves it be
+PASS confirmed: straight to PREPARE
+PASS no practice facts are made up
+PASS what was being said is dropped; who Gary is, said once anyway
+PASS and Gary no longer offers
+PASS practice events after the practice change nothing
+PASS READY: Gary away, Hanky mended, checkpoint asked for
+PASS READY again: nothing (once only)
+PASS no countdown before the checkpoint holds
+PASS checkpoint taken: ten seconds
+PASS WAVE 1 IN 10
+PASS and it counts down
+PASS START NOW: exactly four walkers asked for
+PASS START NOW again, and more time: no second spawn
+PASS a checkpoint that fails: no wave, back to preparing, and it says so
+PASS READY can be pressed again
+PASS three of four came: cleared away and tried again
+PASS all four: SURVIVE WAVE 1
+PASS a kill that came in before the spawn was acknowledged is kept
+PASS kills of strangers, and the same kill twice, are ignored
+PASS one of them gone without a kill: not counted, and "Restart checkpoint" is suggested
+PASS three of four: still on
+PASS the fourth: chapter complete, once
+PASS nothing after the result changes it
+PASS last kill then knockout in one step: no result
+PASS the other way round too
+PASS Hanky stays down until RETRY
+PASS KNOCKED OUT, with RETRY
+PASS RETRY puts the checkpoint back
+PASS a new attempt: new epoch, countdown again
+PASS facts as they were at the checkpoint
+PASS events from the old attempt are dropped
+PASS no rework during a live wave
+PASS rework asks for the pre-fight fort
+PASS preparation is untimed and clears the failed attempt
+PASS READY saves the revised fort
+PASS quick retry uses the new checkpoint
+PASS RESTART CHECKPOINT is offered during the wave
+PASS it says what it resets, first
+PASS and then puts the checkpoint back
+PASS not before there is a checkpoint
+PASS MEET: desktop and touch controls each get their own line
+PASS SHOOT: the right hint for the hands
+PASS six seconds with a build piece in hand: how to pick FIGHT
+PASS FIGHT picked: back to the step hint
+PASS fifteen seconds without progress: "Need help?"
+PASS progress resets it
+PASS not enough blocks: says so
+PASS something in the way: says so
+PASS nothing built after a while: "You can fight without building."
+PASS once something is built, that hint goes
+PASS in the wave with a build piece in hand: "Select FIGHT to shoot or slam."
+PASS a hit on something clears it
+PASS no RESET PRACTICE TARGET while Gary is where he should be
+PASS knocked out of reach: RESET PRACTICE TARGET
+PASS and it puts him back
+PASS an event from another epoch is dropped
+PASS a short line stays up the minimum 1.6 s
+PASS a long one, words / 2.8 plus a beat per stop
+PASS placeholders filled
+PASS a missing cue shows as a bug, not as silence
+PASS every cue id the code uses is in the sheet (59 used)
+PASS no cue behind a switched-off feature is used
+PASS every optional feature is off, but the slam branch, on at the owner's request
+PASS fresh: nothing done
+PASS completing C01 is written
+PASS completing it twice keeps one entry
+PASS and read back
+PASS other saves are left alone
+PASS stored as schemaVersion, campaignRevision, completedChapterIds
+PASS corrupt: starts blank, no crash
+PASS an unknown schema: starts blank
+PASS storage refused: not written, but kept for the session (and the game says so)
+PASS no storage at all: same
+PASS chapters 01 to 06 are installed, and no other

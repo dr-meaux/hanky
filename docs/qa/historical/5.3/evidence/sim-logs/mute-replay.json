@@ -1,0 +1,155 @@
+{
+  "schema": 1,
+  "build": "HANKY-5.3",
+  "condition": "existing",
+  "meta": {
+    "route": "mute replay",
+    "output": "mock",
+    "clock": "scripted"
+  },
+  "dropped": 0,
+  "events": [
+    {
+      "atMs": 0,
+      "type": "trial-start",
+      "sound": false
+    },
+    {
+      "atMs": 0,
+      "type": "chapter-start",
+      "chapter": "C01",
+      "musicBefore": {
+        "on": true,
+        "playing": true,
+        "paused": false,
+        "time": 2
+      }
+    },
+    {
+      "atMs": 0,
+      "type": "music-handoff",
+      "musicAfter": {
+        "on": true,
+        "playing": false,
+        "paused": true,
+        "time": 2
+      }
+    },
+    {
+      "atMs": 0,
+      "type": "gary-offer-enter",
+      "id": "C01_G02",
+      "who": "GARY",
+      "text": "Try it on me."
+    },
+    {
+      "atMs": 17,
+      "type": "presenter",
+      "event": "start",
+      "name": "I1",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 17,
+      "type": "presenter",
+      "event": "line",
+      "name": "C01_N01",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 17,
+      "type": "voice-request",
+      "id": "C01_N01",
+      "hasTake": true,
+      "condition": "existing",
+      "reason": "muted-or-unavailable"
+    },
+    {
+      "atMs": 17,
+      "type": "caption-enter",
+      "id": "C01_N01",
+      "who": "NARRATOR",
+      "text": "In the beginning, there was nothing."
+    },
+    {
+      "atMs": 1200,
+      "type": "intro-action",
+      "reason": "first-real-hit",
+      "introActive": true
+    },
+    {
+      "atMs": 1200,
+      "type": "presenter",
+      "event": "skipped",
+      "name": "I1",
+      "why": null,
+      "ids": [
+        "C01_N01",
+        "C01_N02",
+        "C01_N03",
+        "C01_N04",
+        "C01_N05"
+      ]
+    },
+    {
+      "atMs": 1200,
+      "type": "presenter",
+      "event": "start",
+      "name": "M00_H03",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 1200,
+      "type": "presenter",
+      "event": "line",
+      "name": "M00_H03",
+      "why": null,
+      "ids": null
+    },
+    {
+      "atMs": 1200,
+      "type": "voice-request",
+      "id": "M00_H03",
+      "hasTake": false,
+      "condition": "existing",
+      "reason": "missing-take"
+    },
+    {
+      "atMs": 1200,
+      "type": "caption-exit",
+      "id": "C01_N01"
+    },
+    {
+      "atMs": 1200,
+      "type": "caption-enter",
+      "id": "M00_H03",
+      "who": "HUD",
+      "text": "The first upright tank. His name was Hanky."
+    },
+    {
+      "atMs": 1200,
+      "type": "gary-offer-exit",
+      "id": "C01_G02"
+    },
+    {
+      "atMs": 1600,
+      "type": "caption-exit",
+      "id": "M00_H03"
+    },
+    {
+      "atMs": 1600,
+      "type": "chapter-exit",
+      "step": "SHOOT",
+      "epoch": 1,
+      "stage": "none"
+    },
+    {
+      "atMs": 1600,
+      "type": "trial-finish"
+    }
+  ],
+  "note": "Events record presenter/DOM and WebAudio handle state, not measured acoustic playback or listener testimony."
+}

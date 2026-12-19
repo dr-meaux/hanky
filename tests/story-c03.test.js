@@ -150,11 +150,11 @@ const lineIds = st => st.lines.slice();
   ok(go.to(64.5, 82.5, 10, { jumps: true }) && h.y === L.chamber.y0, 'a jump out of the hole it leaves, two deep');
   go.to(55, 80.5);
   ok(go.to(44, 80.5) && r.facts.nextReached && r.at.next, 'west and up, into the cave beyond');
-  ok(r.step === 'RETURN' && r.facts.explored && r.view().obj === 'C03_H06' && r.view().mark === 'camp', 'all three: RETURN TO THE SURFACE, Gary marked');
+  ok(r.step === 'RETURN' && r.facts.explored && r.view().obj === 'C03_H06' && r.view().mark === '', 'all three: RETURN TO THE SURFACE, no camp arrow through the roof');
   const j0 = go.jumps;
   go.to(35.5, 88.5);
   ok(go.to(35.5, 72.5, 30) && h.y >= L.ground && r.at.surface && go.jumps === j0, 'up the ramp, through the slot and out onto the ground: no jump, no dig');
-  ok(r.step === 'RETURN', 'up, but not back with them yet');
+  ok(r.step === 'RETURN' && r.view().obj === 'C03_H10' && r.view().mark === 'camp', 'up: RETURN TO GARY, Gary marked; not back with them yet');
   go.to(50, 41, 30);
   st.lines.length = 0;
   ok(go.to(62, 38, 30) && r.at.camp, 'back at the head of A');
@@ -192,17 +192,17 @@ const lineIds = st => st.lines.slice();
   /* the cave first, from the ground: down the slot of sky */
   put(h, 35.5, 72.5, 40); step(0.2);
   ok(go.to(35.5, 84.5, 20) && r.facts.nextReached && !r.facts.lowerReached && !r.facts.oldChestOpened, 'the cave first, down the ramp from the ground');
-  ok(r.view().obj === 'C03_H02', 'then OPEN THE BURIED CHEST is the goal');
+  ok(r.view().obj === 'C03_H09' && r.view().mark === 'caveDoor', 'cave first: REACH THE OLD CHAMBER, via the real passage');
   /* back up and to the camp: too soon */
   go.to(35.5, 72.5, 20); go.to(50, 41, 30); go.to(62, 38, 30);
-  ok(r.at.camp && r.step === 'EXPLORE' && !r.facts.returned && !r.facts.olderWorldRevealed && r.view().obj === 'C03_H02',
-     'back at the head of A with one of three: nothing happens, the goal is still the chest (no stale RETURN)');
+  ok(r.at.camp && r.step === 'EXPLORE' && !r.facts.returned && !r.facts.olderWorldRevealed && r.view().obj === 'C03_H09' && r.view().mark === 'mouth',
+     'back at the head of A with one of three: go to the missing chamber (no stale RETURN)');
   /* the chest before the chamber: dug to from beside it, under the chamber floor */
   S.setVoxel(w, 64, 29, 87, 0, false); S.setVoxel(w, 64, 30, 87, 0, false);
   put(h, 64.5, 87.5, 29);
   step(0.3);
   ok(r.facts.oldChestOpened && !r.facts.lowerReached && !r.at.lower, 'the chest opened from beside it, under the floor, before the chamber was ever entered');
-  ok(r.view().obj === 'C03_H03' && r.step === 'EXPLORE', 'EXPLORE THE LOWER AREA: still one to go, no RETURN');
+  ok(r.view().obj === 'C03_H09' && r.view().mark === 'chamber' && r.step === 'EXPLORE', 'REACH THE OLD CHAMBER: still one to go, no RETURN');
   put(h, 64.5, 80.5, 31); step(0.3);
   ok(r.facts.lowerReached && r.step === 'RETURN' && r.view().obj === 'C03_H06', 'the chamber last: now RETURN TO THE SURFACE, and nothing to dig again');
   /* the same, as bare events, in every order */
@@ -222,6 +222,99 @@ const lineIds = st => st.lines.slice();
     if (q.step !== 'REVEAL' || !q.facts.olderWorldRevealed) all = false;
   }
   ok(all, 'every order of the three: RETURN only after the last, REVEAL only on coming back after it');
+}
+
+/* ---- Story 4.1: same physics, both ways, one recognisable profile ---- */
+{
+  const { w } = setup();
+  const v = (x, y, z) => S.voxAt(w, x, y, z);
+  for (const [i, f] of L.frames.entries())
+    ok(f.posts.length === 2 && f.posts.every(([x, z]) => v(x, f.y, z) === 7 && v(x, f.y + 1, z) === 7 && v(x, f.y + 2, z) === 6),
+       'paired old-stone profile ' + i + ': two pillar blocks and a slab cap');
+  ok([78,79,80,81,82].every(z=>v(53,34,z)===6) &&
+     [34,35,36,37].every(x=>v(x,35,83)===6), 'the pale cap bands repeat across the doorway lintel and the existing step');
+  const W = L.west, P = L.ramp;
+  ok(L.frames[0].posts.every(([x, z]) => x === W.x1 && (z < W.z0 || z > W.z1)) &&
+     L.frames[1].posts.every(([x, z]) => (x === P.x0 || x === P.x1) && z >= P.z0 && z <= P.z1 && L.frames[1].y + 3 <= C03.rampTop(z)),
+     'frames are in existing wall and ramp-edge blocks, never fill any passage air');
+  // From a tank-height eye in the actual level, the near jamb of each frame is visible.
+  function hit(from, to) {
+    const d = to.map((n, i) => n - from[i]), len = Math.hypot(...d);
+    return S.raycast(w, ...from, ...d.map(n => n / len), len + 0.1);
+  }
+  for (const [i, eye] of [[0, [62.5, 32.2, 80.5]], [1, [44.5, 34.2, 80.5]]]) {
+    const f = L.frames[i];
+    const visible = f.posts.filter(([x,z]) => {
+      const h = hit(eye, [x+0.5, f.y+1.5, z+0.5]);
+      return h && h.x === x && h.z === z && h.y === f.y+1;
+    });
+    ok(visible.length >= 1, 'frame ' + i + ' has a direct tank-height sightline from the approach (' + visible.length + ' posts)');
+  }
+}
+{
+  // Cave-first, on the real terrain with movement, without any pose teleport.
+  // Sim has no sound renderer; skip every exchange as soon as possible.
+  const t = setup(), { w, h, r, step, pres, st } = t, go = walker(t);
+  const started = r.t;
+  ok(go.to(35.5, 39.5, 30) && go.to(35.5, 73.5, 30), 'cave-first: walk on the actual surface to the roof slot');
+  ok(go.to(35.5, 88.5, 30) && r.facts.nextReached && !r.facts.lowerReached, 'cave-first: descend the real ramp without a jump');
+  ok(r.view().obj === 'C03_H09' && r.view().mark === 'caveDoor', 'cave-first: the missing chamber and passage are explicitly indicated');
+  ok(go.to(42, 88.5) && go.to(44, 80.5) && go.to(56, 80.5) && r.facts.lowerReached, 'walk from cave through west doorway past the new stones, reaching the chamber');
+  ok(r.view().obj === 'C03_H02' && r.view().mark === 'chest', 'after entering the old chamber the remaining marked chest is the goal');
+  ok(go.to(64.5, 80.5) && go.to(64.5, 84.5) && dig(t, L.chest.x, L.chest.y+1, L.chest.z), 'chest-first reward is unmodified: excavate its loose earth once');
+  go.to(64.5, 86.5, 3); step(0.3);
+  ok(r.step === 'RETURN' && r.facts.rewardGranted && h.gun === 'drill' && h.ammo === 20, 'reverse route: all three facts credited, real drill held');
+  ok(go.to(64.5, 82.5, 12, {jumps:true}), 'leave the two-deep chest hole');
+  // Fire every actual drill bit into the chamber floor. Neither the route
+  // nor completion is gated on holding the special gun.
+  for(let i=0;i<20;i++) { h.in.ax=0;h.in.ay=1;h.in.az=0;S.shoot(w,h);step(0.36); }
+  ok(r.facts.specialSpent && !h.gun && h.ammo === 0, 'all 20 drill bits spent; return still active');
+  ok(go.to(55, 80.5) && go.to(44,80.5) && go.to(42,88.5) && go.to(35.5,88.5) &&
+     go.to(35.5,72.5,30) && r.at.surface, 'return to daylight on the original ramp after spending drill bits');
+  ok(r.view().mark === 'camp' && r.view().obj === 'C03_H10', 'surface now has a specific return-to-Gary goal');
+  ok(go.to(50,41,30) && go.to(62,38,30), 'return to Gary on real ground');
+  step(10,()=>{pres.skip();});
+  ok(r.step === 'DONE' && r.facts.garySeparated && r.facts.olderWorldRevealed && st.completes === 1 &&
+     r.view().obj === 'C03_H07' && r.view().hint === 'M01_H09', 'skip every remaining line: Gary separated, clear recap, next opening');
+  console.log('INFO reverse authored route: ' + (r.t-started).toFixed(1) + ' simulated seconds including skip wait; scripted waypoints, not a human navigation time');
+}
+{
+  // Direct shaft dug from the surface; the chamber is not locked behind A.
+  const t = setup(), { w,h,r,step,pres } = t, go=walker(t);
+  ok(go.to(76.5,35.5) && go.to(76.5,86.5,30) && go.to(64.5,86.5),
+     'direct tunnel: reach the ground above the marked chest without entering A');
+  const x=L.chest.x,z=L.chest.z;
+  let dug=0;
+  while (h.y>L.chamber.y0+0.2 && dug<12) {
+    const y=Math.floor(h.y-0.1);
+    if(!dig(t,x,y,z))break;
+    dug++;step(0.65);
+  }
+  ok(dug>0 && r.facts.lowerReached && !r.facts.oldChestOpened && h.y<=L.chamber.y0+0.2,
+     'direct tunnel: dig into the roof and fall into the actual chamber ('+dug+' blocks)');
+  ok(dig(t,x,L.chest.y+1,z),'direct tunnel: excavate loose earth over chest only once');
+  step(0.8);
+  ok(r.facts.oldChestOpened && r.facts.rewardGranted && h.gun==='drill' && r.view().obj==='C03_H03',
+     'direct tunnel: real chest credited without entering A');
+  ok(go.to(64.5,82.5,12,{jumps:true}) && go.to(55,80.5) && go.to(44,80.5) && r.step==='RETURN',
+     'direct tunnel: missing cave is reachable and only then return becomes active');
+  ok(go.to(35.5,88.5) && go.to(35.5,72.5,30) && r.at.surface &&
+     go.to(50,41,30) && go.to(62,38,30),'direct tunnel: same physical path to Gary after the discovery');
+  step(10,()=>pres.skip());
+  ok(r.facts.chapterComplete && r.facts.garySeparated, 'direct tunnel: separation is still reached with dialogue skipped');
+}
+
+{
+  // The missing optional chamber comment must not become a hidden gate.
+  const t = setup(); const q=t.r;
+  const seq=t.stage.hooks.seq;
+  t.stage.hooks.seq=n=>{if(n!=='C03_N01')seq(n);};
+  t.stage.apply(q.dispatch({type:'place',id:'next',v:true}));
+  t.stage.apply(q.dispatch({type:'place',id:'lower',v:true}));
+  t.stage.apply(q.dispatch({type:'loot',chest:L.chest.id,item:'drill',held:true}));
+  put(t.h,62,38,40);
+  t.step(10,()=>t.pres.skip());
+  ok(q.facts.garySeparated && !t.st.seqs.includes('C03_N01') && q.step==='DONE', 'optional chamber line absent: still completes with the same separation');
 }
 
 /* ---- only the designated chest counts, once ---- */

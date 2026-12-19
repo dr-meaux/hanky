@@ -1,0 +1,86 @@
+PASS a chest with an item gives exactly it, whatever the dice say (scatter:22 scatter:22 scatter:22 scatter:22)
+PASS the story log has who opened it, its id, and what came out
+PASS opened: gone from the ground and from the list
+PASS a skin by name works too
+PASS an ordinary chest is still a roll of the dice (119 guns, 81 skins)
+PASS and it says so: no id
+PASS the last shell: the pea-shooter, and an "empty" in the log
+PASS and the pea-shooter fires
+PASS WAVES: chests as they always were, no story log
+PASS a story world: its own mode and log, nothing under it, no hearts from the sky
+PASS one chest, the designated one, with the scattergun in it
+PASS no moles, no enemies, nothing lying about
+PASS the chest is two down, under loose dirt
+PASS a 3×3 patch of dirt on the grass marks it
+PASS Hanky on the open ground; Tready and Gary up on the knoll, two higher
+PASS Tready is blue, no crown yet; neither can be hurt or targeted
+PASS a step of one up the back of the knoll; the front drops two
+PASS the ditch in front: three deep, three wide
+PASS they start on the open ground, far side
+PASS behind the camp the ground is open: a way out without a wall
+PASS the same camp every time
+PASS the plan (K1) and DIG UP THE CHEST from the first frame, with the chest marked
+PASS the dig hint for the hands in use
+PASS no START ATTACK before the chest
+PASS walked up the back of the knoll into the camp
+PASS any other chest is just a chest: nothing counts
+PASS nor one with another id
+PASS the two blocks over it are dug, in reach
+PASS stepped onto it: open, and the scattergun with 22 shells really in hand
+PASS PREPARE YOUR DEFENCE; for now, SPECIAL AMMO IS LIMITED
+PASS the narrator gets W1 (optional; it may be dropped)
+PASS the same chest twice: counted once
+PASS then: Leave yourself a way out.
+PASS START ATTACK, the primary button
+PASS "Who buried that?" — "I don't know." once it is quiet, in the camp
+PASS the last shell: STANDARD WEAPON READY
+PASS and the pea-shooter fires
+PASS nothing else moves on
+PASS START ATTACK, three times: one attack, four walkers
+PASS Tready and Gary take cover
+PASS a checkpoint, with the gun and its shells in it
+PASS DEFEAT THE ATTACKERS · 4 LEFT; RESTART CHECKPOINT
+PASS all from the far side
+PASS they walk straight into the ditch (4 of 4)
+PASS and it holds them a while (6.0 s at most)
+PASS but not for ever: they dig out and come on
+PASS no harm done to Hanky here: he cannot be hurt in this test
+PASS knocked out: KNOCKED OUT, RETRY, held down
+PASS RETRY: the checkpoint, a new epoch, preparing again
+PASS the gun and its shells as they were at the checkpoint, no more
+PASS the fort still there; the chest still opened: no second helping
+PASS nobody about; START ATTACK again
+PASS nothing said twice
+PASS an event from the old attempt is dropped
+PASS a new checkpoint, the attack again
+PASS three down, one left
+PASS the last kill and a knockout in one step: a retry, not a win
+PASS all four beaten: exitPlanKnown and oldOpeningKnown at once, before a word is said
+PASS the chapter is saved as done, once
+PASS Tready and Gary are back; Tready wearing a crown
+PASS in the camp, where they stood, out of harm
+PASS then: "Well done.", the government, the way out (C02_N04 K2 K3)
+PASS every line, in order (C02_N04 C02_T03 C02_G03 C02_T04 C02_G04 C02_T05 C02_G05 C02_T06 C02_N05 C02_T07)
+PASS no goal and no buttons left: the result is the session's
+PASS the knoll dug away: no Tready, no Gary, no crown — the plan is known all the same
+PASS and neither K2 nor K3 is said without them
+PASS stairs in the camp: "The invention of upstairs."
+PASS not if the campaign has already heard it
+PASS out of blocks: Not enough blocks. Dig for more.
+PASS every optional feature is off by default
+PASS K1: nothing in it is behind a switch
+PASS W1: nothing in it is behind a switch
+PASS chest_question: nothing in it is behind a switch
+PASS K2: nothing in it is behind a switch
+PASS K3: nothing in it is behind a switch
+PASS the second attack (2b) is not built: none of C02_H08–H10 can show
+PASS one attack and done: no second one
+PASS every C02 cue not behind a switch is used by the chapter (26 bound, 3 gated)
+PASS the gated ones are 2b's three, behind second_attack
+PASS and the recap, the "no more chapters" line and the once-per-campaign stairs joke
+PASS new: chapter 01 only
+PASS chapter 01 done: chapter 02 is next
+PASS both done: chapter 03 is next
+PASS a receipt is written and read back
+PASS progress saved before receipts existed still loads
+PASS the chapters by name

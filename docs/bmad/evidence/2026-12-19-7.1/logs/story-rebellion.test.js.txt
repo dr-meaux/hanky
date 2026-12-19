@@ -1,0 +1,239 @@
+PASS R01 the shot knockout first: the shot step done, on to the slam
+PASS R01 then the slam: "Personal space.", as ever; nothing of the branch
+PASS R01 more slams after the shot: no warning, no scene, the practice goes on
+PASS R02 one real slam before the shot: the warning, "Shoot, Hanky. Not hit."
+PASS R02 and not "Personal space." over it
+PASS R02 the warning answers the slam at once (front, now)
+PASS R02 still the ordinary practice: SHOOT
+PASS R02 the ordinary buttons, no way "back": nothing has changed yet
+PASS R02 then the shot knockout: the shot step done, no scene ever
+PASS R02 no "Finally." either: there was nothing to be finally about
+PASS R02 the slam was real, so the slam step is done too: on to the terrain
+PASS R02 a slam after the shot: never the branch
+PASS R03 a slam for nothing, a shot, coming close: no warning
+PASS R03 the observer passes on only Hanky's hits on Gary (the one for nothing among them)
+PASS R03 somebody else's slam, a slam on somebody else, the world's: no count
+PASS R04 the second slam: "Right. I can fix this.", the cage asked for
+PASS R04 not in the same instant: the slam lands first
+PASS R04 nothing before 0.8 s
+PASS R04 0.8 s after the slam, the line still being said: one scene, the cage
+PASS R04 the cage stands
+PASS R04 "Right. I can fix this." goes on over the cage; nothing else from before it does
+PASS R04 and the cage's own line waits its turn behind it
+PASS R04 once said, it is over
+PASS R04 in a scene: RETURN TO PRACTICE and RESET STAGE, no SKIP
+PASS R04 the narrator explicitly asks for a shot (RB_H16)
+PASS R04 a line said quickly does not hurry the scene
+PASS R04 and nothing waits for it either: the cage at 0.8 s
+PASS R04 RETURN TO PRACTICE calls the line off
+PASS R05 two slam hits in one batch: one count, the warning only
+PASS R05 more slams while the scene is on its way: still one scene
+PASS R05 each line once
+PASS R05 in the cage, two slams before the swap: one step on, to the wall
+PASS R05 the knockout twice in a batch: one greeting, no scene
+PASS R06 the second slam and the shot knockout in one batch: the shot wins, no scene
+PASS R06 (into the cage)
+PASS R06 in the cage, a slam and the shot knockout in one batch: back to the yard, never the wall
+PASS R07 the scene stands: a new epoch (1 → 2)
+PASS R07 a slam and a knockout from the yard, arriving late: dropped, the cage stays
+PASS R07 RESET STAGE: the cage again, a new epoch again
+PASS R07 the same scene, built twice
+PASS R07 a slam from before the reset: dropped
+PASS R07 Hanky knocked out before the swap: no scene; the next slam can ask again
+PASS R07 and it does
+PASS R08 into the cage
+PASS R08 cage: the shot knockout, "Finally.", then the greeting
+PASS R08 cage: "Finally." at once
+PASS R08 cage: the yard waits for "Finally." to be said
+PASS R08 cage: then the yard, and what was waiting (the greeting) is still said
+PASS R08 cage: the branch is over for this run
+PASS R08 cage: only what was done: the shot, the slam; not the open ground, not a dig
+PASS R08 cage: the practice goes on at what is left (the terrain), SKIP back
+PASS R08 cage: slams after it: nothing
+PASS R08 into the wall
+PASS R08 wall: the shot knockout, "Finally.", then the greeting
+PASS R08 wall: "Finally." at once
+PASS R08 wall: the yard waits for "Finally." to be said
+PASS R08 wall: then the yard, and what was waiting (the greeting) is still said
+PASS R08 wall: the branch is over for this run
+PASS R08 wall: only what was done: the shot, the slam; not the open ground, not a dig
+PASS R08 wall: the practice goes on at what is left (the terrain), SKIP back
+PASS R08 wall: slams after it: nothing
+PASS R08 into the gap
+PASS R08 gap: the shot knockout, "Finally.", then the greeting
+PASS R08 gap: "Finally." at once
+PASS R08 gap: the yard waits for "Finally." to be said
+PASS R08 gap: then the yard, and what was waiting (the greeting) is still said
+PASS R08 gap: the branch is over for this run
+PASS R08 gap: only what was done: the shot, the slam; not the open ground, not a dig
+PASS R08 gap: the practice goes on at what is left (the terrain), SKIP back
+PASS R08 gap: slams after it: nothing
+PASS under the wall alone: no advance or line yet
+PASS slam after tunneling: one line, one advance
+PASS the gap 0.8 s after the slam, and the punchline is said on over it, whole
+PASS the gap's own line follows it
+PASS RESET STAGE in the gap calls the punchline off: the rebuilt scene starts quiet
+PASS R09 even without crossing evidence the slam moves on
+PASS R06 a shot KO before the swap takes priority over the escape
+PASS the slam at the gap: "Fine." first
+PASS the clearing 0.8 s after it, both lines said on over it
+PASS and over once said: nothing strands the player at the gap
+PASS R18 into the cage
+PASS R18 cage: SKIP is not on offer in a scene
+PASS R18 cage: RETURN TO PRACTICE: the yard, at once, nothing said over it
+PASS R18 cage: the branch is over for this run
+PASS R18 cage: the facts as they were: nothing given for going back
+PASS R18 cage: the ordinary instructions: SHOOT GARY
+PASS R18 cage: slams after it: no loop back into the branch
+PASS R18 cage: SKIP PRACTICE works again in the yard
+PASS R18 into the wall
+PASS R18 wall: SKIP is not on offer in a scene
+PASS R18 wall: RETURN TO PRACTICE: the yard, at once, nothing said over it
+PASS R18 wall: the branch is over for this run
+PASS R18 wall: the facts as they were: nothing given for going back
+PASS R18 wall: the ordinary instructions: SHOOT GARY
+PASS R18 wall: slams after it: no loop back into the branch
+PASS R18 wall: SKIP PRACTICE works again in the yard
+PASS R18 into the gap
+PASS R18 gap: SKIP is not on offer in a scene
+PASS R18 gap: RETURN TO PRACTICE: the yard, at once, nothing said over it
+PASS R18 gap: the branch is over for this run
+PASS R18 gap: the facts as they were: nothing given for going back
+PASS R18 gap: the ordinary instructions: SHOOT GARY
+PASS R18 gap: slams after it: no loop back into the branch
+PASS R18 gap: SKIP PRACTICE works again in the yard
+PASS R18 SKIP PRACTICE between the slam and the swap: no scene, the practice skipped
+PASS R18 (into the cage)
+PASS R18 RESET STAGE while the wall is on its way: ignored
+PASS R18 the wall comes
+PASS R18 a scene that cannot be built: the branch over, the practice as it was
+PASS R18 and the card says so: "That scene could not be built. Back to the practice."
+PASS R18 for a few seconds
+PASS R25 the switch is on in STORY (?rebellion=off turns it off)
+PASS R25 off: a slam first is "Personal space.", as it always was
+PASS R25 off: slam after slam, nothing of the branch
+PASS R25 off: the ordinary buttons
+PASS R25 off: the branch's buttons do nothing if pressed anyway
+PASS R25 every RB_ row of the sheet is behind "rebellion" (32)
+PASS R25 every RB_ cue the runner names is on the sheet: RB_N02 RB_N03 RB_N06 RB_N09 RB_N04 RB_N05 RB_N10 RB_N14 RB_N01 RB_N07 RB_N08 RB_N13 RB_H11 RB_H14 RB_H01 RB_H02 RB_H12 RB_H16 RB_H03 RB_H04 RB_H06 RB_H05 RB_H17
+PASS R25 off: the presenter will not say them either
+PASS the parting line is on screen
+PASS leave(keep): the parting line goes on into the new scene
+PASS and is said whole
+PASS then the new scene's own line
+PASS leave() with nothing kept still clears everything
+PASS the yard as a scene: both on the floor, in clear air
+PASS the yard, put back
+PASS block for block as the chapter built it
+PASS nothing loose left: no shots, no bits, no damage, no story log
+PASS Hanky where he started, still, whole, 30 blocks
+PASS nothing carried over: no stun, no slam held, no wait
+PASS no held movement, queued jump or fire on the new stage
+PASS Gary where he started, whole, ready to be shot
+PASS every chunk to be meshed again
+PASS a scene not known, from the yard: refused, not a block touched
+PASS a scene not known, from another scene: the yard instead
+PASS a scene that throws halfway: the yard, whole
+PASS a scene that would stand Hanky in the rock: the yard, and Hanky on its floor
+PASS Gary knocked out as the scene changes: left down, to come back at its spot
+PASS Hanky gets the scene's blocks
+PASS the real sim: one slam lands (Gary at 70), the warning
+PASS a second real slam, past the cooldown: "Right. I can fix this."
+PASS the swap, once: the cage stands
+PASS NARRATOR "There. I've made it simpler."
+PASS the cage asks for a shot
+PASS R14 Hanky on his mark, inside the cage, in clear air
+PASS R14 Gary on his slab, one up, in clear air, standing on it
+PASS R14 both whole; 30 blocks, as in the yard
+PASS R14 homes and the reset spot are the scene's
+PASS a cage of 187 built blocks, seven across inside, six high, open on top, empty inside
+PASS R11 the slit: five wide, one high, facing Gary, with wall under it and over it
+PASS R13 built blocks: five shots each, diggable; Gary's slab four (the sim's own numbers)
+PASS R12 the closest Hanky can stand to Gary inside is 7.85 blocks: no slam reaches (2.6)
+PASS R12 a slam at the front wall toward him: Gary untouched, still the cage
+PASS (into the cage)
+PASS R11 shots from 5 spots in the cage, at five heights on Gary: every one hits him, no block of the cage is touched (25/25)
+PASS R11 driving and jumping at the slit for 4 s: still inside (got to z 44.65, the wall is at 45)
+PASS a double jump rises 2.22 blocks; the walls are 6
+PASS shooting through the slit knocks him out: "Finally."
+PASS then the yard
+PASS no cage left in it
+PASS the shot and the slam done: on to the terrain
+PASS (into the cage)
+PASS a slam at the wall under the slit opens it to the floor (3 wide, two high with the slit)
+PASS nothing said while he is still in
+PASS he drives out: "That wasn't the idea." (no shot broke it)
+PASS getting out moves nothing on: only a slam on Gary does
+PASS out, he slams Gary on his slab: the wall is asked for
+PASS the wall takes the place of the cage, one line on entry
+PASS no cage left, both tanks back on their marks
+PASS KNOCK OUT GARY, still to do
+PASS (into the cage)
+PASS five shots break the block under the slit
+PASS out through it: "That was not the part you were supposed to shoot."
+PASS (into the cage)
+PASS STAIRS in the cage: nine blocks
+PASS up the stairs and a double jump over the wall: out, "That wasn't the idea."
+PASS and the slam on Gary moves it on, the same as any other way out
+PASS (into the cage)
+PASS (out, by a slam)
+PASS RESET STAGE: the cage whole again, Hanky in it on his mark, his blocks back
+PASS nothing said again for a reset
+PASS and it holds him again
+PASS (Gary knocked out, not by Hanky)
+PASS R14 back on his feet exactly on his slab
+PASS breaking a build inside the cage or in the slit does not earn the shot reaction
+PASS backing out of a tunnel and going over the top earns the alternate line
+PASS returning through the wall cannot change the first crossing
+PASS D04 slam Gary after the cage: the wall stands
+PASS R11 six-high rock all the way around with the same five-wide slit
+PASS R14 clear starts, the slab and full stock
+PASS D04 shooting is still the opening instruction
+PASS selecting a tool at the wall keeps the shooting instruction
+PASS waiting at the wall leaves the way out undisclosed
+PASS R13 repeated shots leave the rock untouched
+PASS R13 DIG cannot collect rock within reach
+PASS R12/R13 slamming the rock cannot break it or reach Gary
+PASS R08 fire through the wall slit: Finally, back to ordinary practice
+PASS no escape line or wall left behind
+PASS R15 the trench catches Hanky at the dirt ridge
+PASS R15 a reachable dirt block under the rock
+PASS R15 drove under and out the other side
+PASS one more block, only the real dig counts
+PASS on the far side: no more hint and no escape line until the slam
+PASS reset clears the crossing and does not repeat the wall line
+PASS reset restores terrain and stock while keeping real practice facts
+PASS R15 one jump out of the trench, beside Gary
+PASS tunnel then real slam: the ground line, just once
+PASS tunnel then slam brings up the gap
+PASS real practice facts survive the wall-to-gap transition
+PASS a fall lands on playable ground and explains reset
+PASS reset restores the pads and removes the recovery hint
+PASS waiting on the pad reveals only the shooting order
+PASS a selected tool earns no advice or reaction
+PASS insufficient stock: show how to recover
+PASS a legal three-wide FLOOR from the preceding surface at 44
+PASS a legal three-wide FLOOR from the preceding surface at 47
+PASS a legal three-wide FLOOR from the preceding surface at 50
+PASS a legal three-wide FLOOR from the preceding surface at 53
+PASS a legal three-wide FLOOR from the preceding surface at 56
+PASS five FLOORs cross the gap with two spare pieces; arrival alone does not advance
+PASS on the far pad the narrator still wants the shot
+PASS a real slam earns the advanced encounter
+PASS clearing ready without awarding the shot or chapter
+PASS R09 the stairs fit between Hanky and the wall
+PASS R09 stairs and double jump clear the rock without digging
+PASS standing on top of the wall is not reaching the clearing
+PASS over and slam: the alternate line only
+PASS either wall route reaches the gap
+PASS shoot across the gap from spawn to continue ordinary practice
+PASS full-speed double jump reaches at most 11.1 blocks beyond the near pad including body overlap; the gap is 15
+PASS one checkpoint for repeated advanced READY
+PASS the complete authored mix
+PASS an incomplete advanced roster is removed before retry
+PASS a lost enemy and an unrelated kill never clear the wave
+PASS knockout wins over simultaneous last kill
+PASS retry keeps the challenge and rejects old events
+PASS all nine resolved alive commit one result
+PASS all arrivals fit, even with Hanky on an authored spawn
+PASS the flyer starts airborne

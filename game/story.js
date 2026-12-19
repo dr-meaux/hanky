@@ -90,6 +90,7 @@ const C01 = {
   id: 'C01',
   yard:     { x0: 54, x1: 74, z0: 34, z1: 57, top: 37 },     /* floor: the first air is at y 37 */
   ledge:    { x0: 54, x1: 74, z0: 58, z1: 60, top: 39 },     /* two up from the yard, one under the open ground */
+  lip:      { x0: 63, x1: 65, y: 38, z: 58 },
   clearing: { x0: 46, x1: 82, z0: 61, z1: 92, top: 40 },     /* the open ground ahead, where the wave comes */
   hanky:  { x: 64.5, z: 41.5 },
   gary:   { x: 64.5, z: 52.5 },
@@ -103,8 +104,10 @@ const normalRoster = C01.spawns.map(([x, z]) => ({ kind: 'walker', x, z }));
 const advancedRoster = [
   ...normalRoster,
   { kind: 'walker', x: 74.5, z: 94.5 },
-  { kind: 'hopper', x: 48.5, z: 91.5 },
-  { kind: 'hopper', x: 80.5, z: 94.5 },
+  /* Keep the fast first pair in the forward lane at approximately the
+     same travel distances. The wider, slower roster still fans out. */
+  { kind: 'hopper', x: 56.5, z: 95.5 },
+  { kind: 'hopper', x: 72.5, z: 98.5 },
   { kind: 'flyer', x: 55.5, z: 101.5 },
   { kind: 'brute', x: 69.5, z: 105.5 }
 ];
@@ -171,6 +174,9 @@ function c01Vox(S) {
     for (let y = 0; y < t; y++)
       vox[S.idx(x, y, z)] = y < S.BEDROCK ? ROCK : y >= t - 1 ? SOIL : y >= t - 4 ? DIRT : y >= 18 ? STONE : DEEP;
   }
+  /* Expose a seam of dirt at the front edge. The player still cuts every step. */
+  const lip = C01.lip;
+  for (let x = lip.x0; x <= lip.x1; x++) vox[S.idx(x, lip.y, lip.z)] = DIRT;
   for (const [px, pz] of PILLARS) {
     const g = c01Top(S, px, pz);
     for (let y = g; y < g + 11; y++) for (let z = pz; z < pz + 2; z++) for (let x = px; x < px + 2; x++) vox[S.idx(x, y, z)] = PILLAR;
@@ -315,7 +321,7 @@ function freshFacts() {
 }
 
 function freshEncounter() {
-  return { state: 'IDLE', roster: [], resolved: [], early: [], tries: 0, lost: false, quietT: 0 };
+  return { state: 'IDLE', roster: [], resolved: [], early: [], earlyLost: [], lostIds: [], tries: 0, lost: false, quietT: 0 };
 }
 
 function Runner(opt) {
@@ -353,6 +359,8 @@ function Runner(opt) {
     disabled: false,            /* closed for this run: a shot knockout, RETURN TO PRACTICE, a failed build */
     pending: null,              /* { to, t, line, said, fired, hush }: a scene asked for, not yet standing */
     slam: false,                /* a real slam on Gary in this batch, judged once the batch is in */
+    escaped: false,             /* this scene's obstacle is behind Hanky, not a lesson fact */
+    gapBuilt: false,            /* the empty-gap description is stale after real construction */
     wallRoute: '',              /* under | other, once across. Changes the line only */
     parting: '',                /* the line he goes off with; it is said on over the scene he puts up */
     swaps: 0,                   /* scenes built, resets included */
@@ -404,18 +412,19 @@ Runner.prototype = {
       case 'trial_result': return this.step === 'RESULT';
       /* the branch: each line while its moment lasts */
       case 'RB_N01': return this.practice && !f.shotKoGary && !this.reb.disabled;
-      case 'RB_N02': return this.practice && !f.shotKoGary && !this.reb.disabled;
       /* said as he goes, and on over the next scene, until it is done or
          the branch is called off (shot, return, reset, Hanky down) */
-      case 'gap_reply': case 'RB_N07': case 'RB_N08': return this.reb.parting === name;
+      case 'RB_N02': case 'gap_reply': case 'RB_N07': case 'RB_N08': return this.reb.parting === name;
       case 'RB_N10': return this.reb.stage === 'gap' && !this.reb.pending;
       case 'RB_N13': return this.practice;
     }
     if (/^RB_/.test(name)) {
       const R = this.reb;
-      for (const s in REB.ENTER) if (REB.ENTER[s] === name) return R.stage === s && !R.disabled;
-      for (const s in REB.LEAVE) if (REB.LEAVE[s] === name) return !R.disabled;
-      for (const s in REB.ESCAPE) for (const k in REB.ESCAPE[s]) if (REB.ESCAPE[s][k] === name) return R.stage === s && !R.disabled;
+      /* Entry descriptions stop once the actual obstacle is behind Hanky,
+         even if the description was waiting behind a parting line. Escape
+         quips are no longer relevant once the next response is on its way. */
+      for (const s in REB.ENTER) if (REB.ENTER[s] === name) return R.stage === s && !R.disabled && !R.escaped && !R.pending && (s !== 'gap' || !R.gapBuilt);
+      for (const s in REB.ESCAPE) for (const k in REB.ESCAPE[s]) if (REB.ESCAPE[s][k] === name) return R.stage === s && !R.disabled && !R.pending;
     }
     return true;
   },
@@ -499,6 +508,7 @@ Runner.prototype = {
         if (this.reb.stage === 'gap' && !this.reb.pending) { this.note = 'RB_H11'; this.noteT = 5; }
         return;
       case 'escaped': {                              /* out of the scene: the narrator noticed (optional) */
+        if (this.detour) this.reb.escaped = true;
         if (this.reb.stage === 'wall' && !this.reb.pending && !this.reb.wallRoute)
           this.reb.wallRoute = e.how === 'under' ? 'under' : 'other';
         const E = this.detour && !this.reb.pending && REB.ESCAPE[this.reb.stage];
@@ -522,7 +532,10 @@ Runner.prototype = {
         return;
       case 'build':
         if (e.ok && e.piece === 'stairs' && (this.practice || this.step === 'PREPARE')) this.cue(out, 'C01_N13');
-        if (e.ok) { f.built++; this.idleT = 0; }
+        if (e.ok) {
+          f.built++; this.idleT = 0;
+          if (this.reb.stage === 'gap') this.reb.gapBuilt = true;
+        }
         else if (e.reason === 'material') { this.note = this.reb.stage === 'gap' ? 'RB_H11' : 'M01_H05'; this.noteT = 2.5; }
         else if (e.reason === 'obstructed') { this.note = 'M01_H06'; this.noteT = 2.5; }
         return;
@@ -550,13 +563,16 @@ Runner.prototype = {
       case 'resolved':                               /* an enemy beaten: by Hanky, or by the arena */
         if (this.enc.state === 'SPAWNING') { this.enc.early.push(e.id); return; }
         if (this.enc.state !== 'ACTIVE') return;
-        if (this.enc.roster.indexOf(e.id) < 0 || this.enc.resolved.indexOf(e.id) >= 0) return;
+        if (this.enc.roster.indexOf(e.id) < 0 || this.enc.resolved.indexOf(e.id) >= 0 || this.enc.lostIds.indexOf(e.id) >= 0) return;
         this.enc.resolved.push(e.id);
         this.enc.quietT = 0;
         return;
       case 'lost':                                   /* gone without being beaten: not a kill */
-        if (this.enc.state === 'ACTIVE' && this.enc.roster.indexOf(e.id) >= 0 && this.enc.resolved.indexOf(e.id) < 0)
+        if (this.enc.state === 'SPAWNING') { this.enc.earlyLost.push(e.id); return; }
+        if (this.enc.state === 'ACTIVE' && this.enc.roster.indexOf(e.id) >= 0 && this.enc.resolved.indexOf(e.id) < 0) {
+          if (this.enc.lostIds.indexOf(e.id) < 0) this.enc.lostIds.push(e.id);
           this.enc.lost = true;
+        }
         return;
     }
   },
@@ -646,10 +662,16 @@ Runner.prototype = {
 
   spawned(ids, out) {
     const E = this.enc, want = this.roster.length;
-    if (E.state !== 'SPAWNING') { if (ids.length) out.push({ do: 'despawn', ids }); return; }
+    if (E.state !== 'SPAWNING') {
+      /* Repeated acknowledgements must not remove actors of the live roster. */
+      const extra = ids.filter(id => E.roster.indexOf(id) < 0);
+      if (extra.length) out.push({ do: 'despawn', ids: extra });
+      return;
+    }
     if (ids.length !== want || new Set(ids).size !== want) {
       /* a partial spawn is cleared away and tried again, never half-counted */
       if (ids.length) out.push({ do: 'despawn', ids });
+      E.early = []; E.earlyLost = [];  /* discard events of the abandoned batch */
       if (++E.tries < SPAWN_TRIES) out.push({ do: 'spawn', roster: this.roster });
       else { E.state = 'FAILED'; this.error = 'M01_H17'; }
       return;
@@ -657,8 +679,10 @@ Runner.prototype = {
     E.roster = ids.slice();
     E.state = 'ACTIVE';
     E.quietT = 0;
-    for (const id of E.early) if (E.roster.indexOf(id) >= 0 && E.resolved.indexOf(id) < 0) E.resolved.push(id);
-    E.early = [];
+    E.lostIds = [...new Set(E.earlyLost.filter(id => E.roster.indexOf(id) >= 0))];
+    E.lost = E.lostIds.length > 0;
+    for (const id of E.early) if (E.roster.indexOf(id) >= 0 && E.resolved.indexOf(id) < 0 && E.lostIds.indexOf(id) < 0) E.resolved.push(id);
+    E.early = []; E.earlyLost = [];
     this.go('WAVE_1');
     if (this.advanced) this.cue(out, 'RB_N14');
   },
@@ -715,6 +739,8 @@ Runner.prototype = {
     const R = this.reb, out = [];
     this.epoch++;
     R.pending = null;
+    R.escaped = false;
+    R.gapBuilt = false;
     R.wallRoute = '';
     if (this.note === 'RB_H11') this.noteT = 0;
     this.idleT = 0;
@@ -762,7 +788,7 @@ Runner.prototype = {
     this.rebSettle(out);
     while (STEPS[this.step] && STEPS[this.step].done(this.facts) && this.step !== 'PREPARE') this.go(ORDER[ORDER.indexOf(this.step) + 1]);
     const E = this.enc;
-    if (this.step === 'WAVE_1' && E.state === 'ACTIVE' && !this.down &&
+    if (this.step === 'WAVE_1' && E.state === 'ACTIVE' && !this.down && !E.lost &&
         E.roster.length === this.roster.length && E.roster.every(id => E.resolved.indexOf(id) >= 0)) {
       E.state = 'CLEARED';
       this.facts.chapterComplete = true;

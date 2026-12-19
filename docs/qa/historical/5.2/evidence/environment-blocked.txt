@@ -1,0 +1,8 @@
+Chromium startup:
+- Playwright default executable /home/agent/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome: absent.
+- /usr/bin/chromium wrapper launches, but /usr/lib/chromium/chromium is missing.
+- Initial Playwright temp directory /tmp/create failed; moving TMPDIR into workspace got as far as missing binary.
+Server:
+- node server/index.js => Error: Cannot find module 'ws' (npm dependency not installed in this runtime).
+- npm test reproduces same connection-refused server/music check in original control and candidate.
+No browser screenshot, physical phone, measured browser rAF intervals, or real GPU profiling was available.

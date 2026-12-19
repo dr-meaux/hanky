@@ -160,16 +160,78 @@ button:disabled{opacity:.4;cursor:default;}
 #stModal p{font-size:13px;line-height:1.6;color:#45454a;margin-top:8px;}
 #stModal .row{justify-content:center;flex-wrap:wrap;}
 #stModal button{font-size:12px;padding:11px 12px;flex:1;}
-@media (pointer: coarse) { #story{top:calc(112px + env(safe-area-inset-top));} }
-/* The branch has three buttons. Keep the slit and the crosshair clear on
-   short phones, including landscape, without moving the hotbar. */
-@media (pointer: coarse) and (max-height: 700px) {
-  #story:has([data-id="resetStage"],[data-id="normalTutorial"]){top:calc(96px + env(safe-area-inset-top));padding:5px 7px;background:rgba(255,255,255,.82);}
-  #story:has([data-id="resetStage"],[data-id="normalTutorial"]) .say{font-size:12px;line-height:1.3;margin-top:3px;}
-  #story:has([data-id="resetStage"],[data-id="normalTutorial"]) .btns{gap:4px;margin-top:5px;}
-  #story:has([data-id="resetStage"],[data-id="normalTutorial"]) button{padding:6px;letter-spacing:.3px;}
+/* 5.1: keep the phone's aim ring and hand controls outside the story
+   surface. All text stays in the card; exceptionally long cards scroll.
+   The short landscape card is a left rail, not a smaller centered card. */
+@media (pointer: coarse) {
+  #btns{right:calc(16px + env(safe-area-inset-right));}
+  #hotbar .slot{min-height:44px;}
+  #story{
+    top:calc(100px + env(safe-area-inset-top));
+    max-height:calc(50vh - 124px - env(safe-area-inset-top));
+    max-height:calc(50dvh - 124px - env(safe-area-inset-top));
+    width:min(440px,calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    padding:6px 8px;
+    background:rgba(255,255,255,.92);
+    overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+    pointer-events:auto;
+    scrollbar-width:thin;
+  }
+  #story .obj{font-size:14px;letter-spacing:1px;position:sticky;top:0;z-index:1;background:#e9e9ea;}
+  #story .hint{font-size:12px;line-height:1.35;}
+  #story .say{font-size:13px;line-height:1.3;margin-top:4px;}
+  #story .btns{
+    position:sticky;bottom:0;z-index:1;gap:4px;margin-top:6px;
+    background:#e9e9ea;padding:3px 0;
+  }
+  #story button{min-height:36px;padding:5px 8px;letter-spacing:.3px;}
+  #stModal button{min-height:44px;}
 }
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
-  #story:has([data-id="resetStage"],[data-id="normalTutorial"]){left:calc(8px + env(safe-area-inset-left));width:min(310px,42vw);transform:none;}
+  #hotbar{
+    left:auto;right:calc(8px + env(safe-area-inset-right));transform:none;
+    width:min(360px,calc(50% - 12px - env(safe-area-inset-right)));
+    gap:3px;
+  }
+  #hotbar .slot{flex:1;min-width:0;width:auto;padding:5px 1px;letter-spacing:0;}
+  #hotbar .slot b{font-size:10px;}
+  #inv{min-width:40px;padding:0 2px;}
+  #story{
+    top:calc(48px + env(safe-area-inset-top));
+    left:calc(8px + env(safe-area-inset-left));transform:none;
+    width:min(310px,calc(50% - 32px - env(safe-area-inset-left)));
+    max-height:calc(100vh - 136px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height:calc(100dvh - 136px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    text-align:left;
+  }
+  #story .btns{justify-content:flex-start;}
+  #story button{min-height:36px;}
 }
+/* Safe centering: a tall menu or KO dialog starts at the scroll origin
+   rather than losing its top or bottom beyond a short viewport. */
+#overlay,#stModal{
+  display:flex;flex-direction:column;align-items:center;
+  overflow:auto;overscroll-behavior:contain;
+  padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right))
+    max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+}
+#overlay .panel,#stModal .card{flex:none;margin:auto 0;}
+#overlay.hide,#stModal[hidden]{display:none;}
 .modes button[hidden]+button{border-left:3px solid #141416;}
+
+/* Optional 5.2 evidence capture, never on the play HUD. */
+#perfPanel,#voicePanel{text-align:left;margin-top:12px;border-top:1px solid #8a8a90;padding-top:10px;}
+#perfPanel summary,#voicePanel summary{cursor:pointer;font-size:11px;letter-spacing:1px;font-weight:700;color:#45454a;padding:8px 0;}
+#perfPanel .fld,#voicePanel .fld{margin-top:8px;}
+#perfPanel .fld input,#perfPanel select,#voicePanel .fld input,#voicePanel select{padding:8px;font:inherit;width:100%;border:2px solid #141416;background:#e8e8e9;}
+#perfPanel .perfFields,#voicePanel .perfFields{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+#perfPanel .row,#voicePanel .row{margin-top:4px;}
+#perfPanel button,#voicePanel button{font-size:11px;letter-spacing:0;padding:10px 4px;}
+/* C01 result: two equally weighted destinations and a real stopping point.
+   Stack the buttons on narrow screens; keep even short/landscape cards usable. */
+#stModal[data-result="c01"]{grid-template-rows:minmax(0,1fr);padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));}
+#stModal[data-result="c01"] .card{max-height:100%;min-height:0;overflow-y:auto;touch-action:pan-y;}
+#stModal[data-result="c01"] .row{display:flex;flex-direction:column;flex-wrap:nowrap;gap:8px;margin-top:12px;}
+#stModal[data-result="c01"] button{width:100%;min-height:44px;flex:none;touch-action:manipulation;}
+#stModal[data-result="c01"] button .result-detail{display:block;font-size:12px;line-height:1.35;font-weight:400;letter-spacing:0;margin-top:4px;}
+#stModal[data-result="c01"] button:focus-visible{outline:3px solid #141416;outline-offset:2px;}

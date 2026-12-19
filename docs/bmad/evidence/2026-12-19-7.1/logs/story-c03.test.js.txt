@@ -1,0 +1,73 @@
+PASS a story world: its own mode and log, nothing under it, no hearts from the sky
+PASS one chest in the ground, the designated one, with the drill in it; no moles, no other chest
+PASS passage A: open to the sky, a step of one at a time, from the ground down to nine under it
+PASS at its foot the fall: loose earth to the height of a tank, a gap at the top to see through
+PASS the chamber: six high, roofed
+PASS the old chest, one block of loose earth over it, in the chamber floor
+PASS two worn stubs of something made, either side of it
+PASS the cave beyond: roofed
+PASS the ramp: up one every two, through a slot of sky, onto the ground
+PASS and the dark passage on, and down, the other way: Gary's
+PASS the same ground every time
+PASS Gary and Tready at the head of A, nobody's target
+PASS Hanky at the start: EXPLORE BELOW THE SURFACE
+PASS GARY: "You found the box. I'll find the way out."
+PASS down passage A on foot
+PASS no jump needed: nine under the ground, at the fall
+PASS the dig hint, and the ▼ over the fall
+PASS the fall stops a tank
+PASS four blocks dug through it
+PASS through, into the chamber
+PASS NARRATOR: "An excellent view of the inside of the ground." (asked for)
+PASS OPEN THE BURIED CHEST, marked, with the dig hint
+PASS across to it
+PASS the earth over it dug
+PASS stepped in: open, and DRILL BITS in hand, 20
+PASS EXPLORE THE LOWER AREA · SPECIAL AMMO IS LIMITED, the way on marked
+PASS two of three: not yet the way back
+PASS a jump out of the hole it leaves, two deep
+PASS west and up, into the cave beyond
+PASS all three: RETURN TO THE SURFACE, Gary marked
+PASS up the ramp, through the slot and out onto the ground: no jump, no dig
+PASS up, but not back with them yet
+PASS back at the head of A
+PASS back with Gary: the chest is the narrator's now, set there and then; Gary is off to look
+PASS O1, then Gary's departure, asked for in that order
+PASS Gary still there while they talk
+PASS in order: "Was that box there before us?" "Yes. I remember it." "Before the world?" "Before the surface." "I'll check the passage beyond that chamber. Meet you back here." (C03_G02 C03_N04 C03_G03 C03_N05 C03_G04 C03_T01)
+PASS then, the talk over: "A little later..."
+PASS Gary is gone; Tready is at the head of A
+PASS three walkers in passage A: the danger, there to be seen
+PASS Gary separated, the chapter complete, once
+PASS Hanky at the head of A, and for the scene nobody's target
+PASS ten seconds on: they stand where they are, and nobody is hurt
+PASS O2 asked for
+PASS Tready's scene in order: "Gary went down there." "Has he come back?" "No. Those things are in the way." … "We can try the old opening higher up." (C03_T01 C03_N06 C03_T02 C03_N07)
+PASS Gary can't get back… Reach the old entrance higher up · the narrator says this chest was here before the surface
+PASS the cave first, down the ramp from the ground
+PASS then OPEN THE BURIED CHEST is the goal
+PASS back at the head of A with one of three: nothing happens, the goal is still the chest (no stale RETURN)
+PASS the chest opened from beside it, under the floor, before the chamber was ever entered
+PASS EXPLORE THE LOWER AREA: still one to go, no RETURN
+PASS the chamber last: now RETURN TO THE SURFACE, and nothing to dig again
+PASS every order of the three: RETURN only after the last, REVEAL only on coming back after it
+PASS another chest: just a chest
+PASS the old chest: once
+PASS it gave something else: the scene says it is broken, and nothing is revealed
+PASS the last drill bit: STANDARD WEAPON READY
+PASS everything skipped: the same facts, set once
+PASS at most the first line of each exchange said (C03_G02 C03_G04 C03_T01)
+PASS the recap still says it all: Gary cannot get back, the old entrance is the way, the chest was before the surface; A full of them, shown
+PASS no fake real-time: Gary is simply not there, and nothing marches about
+PASS talk going on: "a little later" waits for it…
+PASS …but no longer than 40 s
+PASS the package's switches, mole and hot spring among them, are all off
+PASS no mole and no hot spring, before or after
+PASS nothing said, asked for or waited on about them
+PASS and the chapter completes without them
+PASS every C03 cue not behind a switch is used by the chapter (19 bound, 4 gated)
+PASS the gated ones are the mole's three and the spring's one
+PASS and the recap, the "no more chapters" line, and "A little later..." as a card
+PASS chapter 01 done: chapter 03 still shut
+PASS chapter 02 done: chapter 03 is next
+PASS all three done: chapter 04 is next

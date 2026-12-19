@@ -1,1 +1,5 @@
 node_modules/
+
+# Local observations and browser captures
+/private-playtests/
+/results/

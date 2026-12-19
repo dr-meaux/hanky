@@ -59,8 +59,9 @@ const hooks = {
   hush: () => pres.leave(),
   shake: () => Render.shake(0.25),
   held: () => Input.unlock(),
-  restored: () => { Render.setWorld(world); pres.leave(); },
-  gary: g => Render.burst(g.x, g.y + 0.8, g.z, [0.6, 0.6, 0.64], 12, 4, 0.14, 0.5, 2),
+  restored: () => { if(typeof HankyPerf !== 'undefined' && HankyPerf.active) HankyPerf.label('C05/checkpoint-restore'); Render.setWorld(world); pres.leave(); },
+  /* Gary is an actor to recognise, not another spawn effect. */
+  gary: () => { markT = 0; },
   complete: () => { saveNote = progress.complete('C05') ? '' : 'M01_H16'; resultT = 0; }
 };
 
@@ -79,6 +80,7 @@ function note(type, data) {
 
 function frame(dt) {
   if (!run) return null;
+  if (typeof HankyPerf !== 'undefined' && HankyPerf.active) HankyPerf.label('C05/'+run.step);
   const h = hanky();
   stage.apply(run.tick(dt));
   /* Gary looks at Hanky */
@@ -128,7 +130,7 @@ function draw() {
   const cur = pres.current;
   if (cur) { who = cur.who === 'HUD' ? '' : cur.who; text = cur.text; }
   if (saveNote && run.step === 'DONE' && !text) text = Story.say(saveNote);
-  const keys = showKeys ? controls() : '';
+  const keys = showKeys && run.step !== 'DONE' ? controls() : '';
   const html = (obj ? '<div class="obj">' + esc(obj) + '</div>' : '') +
     (left ? '<div class="left">' + esc(left) + '</div>' : '') +
     (hint ? '<div class="hint">' + esc(hint) + '</div>' : '') +

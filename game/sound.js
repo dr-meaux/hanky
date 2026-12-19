@@ -262,6 +262,8 @@ function clip(buffer, v) {
       if (done) return;
       done = true;
       const t = ctx.currentTime;
+      /* A suspended context cannot run a fade until the tab returns. */
+      if (document.hidden) { src.disconnect(); src.stop(); return; }
       g.gain.setTargetAtTime(0, t, 0.015);
       try { src.stop(t + 0.08); } catch (e) {}
     }

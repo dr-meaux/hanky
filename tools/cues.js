@@ -1,6 +1,6 @@
 /* Turns the story's cue sheet into game/cues.js, the one place the game
    gets its story words from. The sheet (docs/story/HANKY-Cues.csv) stays
-   the source: change a line there, run this, commit both.
+   the source: update matching manifest and recording rows before regenerating.
 
      node tools/cues.js           write game/cues.js
      node tools/cues.js --check   only check: the sheet is sound, and
@@ -65,6 +65,23 @@ function load() {
     for (const id of seq.order || []) if (!ids.has(id)) problems.push('sequence ' + name + ' names a missing cue ' + id);
     if (new Set(seq.order || []).size !== (seq.order || []).length) problems.push('sequence ' + name + ' names a cue twice');
   }
+  // The recording shortlist is editorial. An optional take need not exist.
+  const source = new Map(rows.map(r => [r.id, r]));
+  function compare(label, copy, expected) {
+    if (!Array.isArray(copy) || copy.length !== expected.length)
+      return problems.push(label + ' row count mismatch');
+    const seen = new Set();
+    copy.forEach((value,i) => {
+      const row = source.get(expected[i]);
+      if (!row || !value || seen.has(value.id) || Object.keys(row).some(k => row[k] !== value[k]))
+        problems.push(label + ' mismatch at ' + expected[i]);
+      if (value) seen.add(value.id);
+    });
+  }
+  compare('manifest', manifest.cues, rows.map(r => r.id));
+  const folder = path.join(ROOT, 'docs', 'story');
+  compare('recordings', parseCsv(fs.readFileSync(arg('recordings') || path.join(folder, 'HANKY-Opnamelijst.csv'), 'utf8')),
+    JSON.parse(fs.readFileSync(path.join(folder, 'recording-ids.json'), 'utf8')));
   problems.push(...checkTriggers(rows, manifest, ids));
   return { rows, manifest, problems };
 }
@@ -131,7 +148,7 @@ function render(rows, manifest) {
 const { rows, manifest, problems } = load();
 const text = render(rows, manifest);
 /* a copy is only ever checked: game/cues.js is written from the real sheet alone */
-if (process.argv.includes('--check') || arg('sheet') || arg('manifest')) {
+if (process.argv.includes('--check') || arg('sheet') || arg('manifest') || arg('recordings')) {
   if (!fs.existsSync(OUT)) problems.push('game/cues.js is missing: run node tools/cues.js');
   else if (fs.readFileSync(OUT, 'utf8') !== text) problems.push('game/cues.js has drifted from the sheet: run node tools/cues.js');
   if (problems.length) { for (const p of problems) console.log('FAIL ' + p); process.exit(1); }

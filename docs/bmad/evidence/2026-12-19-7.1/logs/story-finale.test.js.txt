@@ -1,0 +1,70 @@
+PASS a quiet story world: no chests, no moles, no hearts, no shafts
+PASS the ground at 40, the plateau with B at 44; in front of it a step three up and a stair two up
+PASS B: a 3×3 cap of slab, and the way out (1×2, as in P2) closed by two of it
+PASS the junction five high, the old chamber and the niche: on floors of old stone
+PASS the stair: one block a step, from the junction down to the chamber
+PASS the ledges up the shaft, 34 to 42, two apart, old stone; the two lowest are posts from the junction floor
+PASS every spawn spot, Gary's anchor and chapter 06's start have room
+PASS on the ground: REACH THE OLD ENTRANCE, "Space · Press again in the air", B marked
+PASS one double jump onto the step, a step up onto the plateau (1 jump, 1 double presses)
+PASS at B: "There was an opening here." "I should have looked underneath." "Try underneath that."
+PASS OPEN THE OLD ENTRANCE, the cap marked
+PASS on a phone the hint is "Tap JUMP again in the air."
+PASS or the other way: two single jumps up the stair, and no double
+PASS into the junction by a tunnel of his own: reached, not opened; the goal stays on the marked cap
+PASS reached first, opened second: one block, the cap goes, B is open
+PASS standing on the cap, one dig under his feet
+PASS the cap goes, he falls in: B open, "Yes. That's the one.", a checkpoint once he lands
+PASS FOLLOW THE OLD PASSAGE
+PASS across the junction and down the stair on foot: in the old chamber, CLEAR THE AREA
+PASS the pre-fight checkpoint first, nothing spawned yet
+PASS then exactly its four: three walkers and a hopper, registered
+PASS CLEAR THE AREA · 4 LEFT
+PASS A22: at Gary's anchor while they are alive: no Gary, no reunion
+PASS the four beaten: Gary is put at his anchor, now that it is safe
+PASS FIND GARY, and Gary marked: never hurt, never a target
+PASS A22: having been there before counts for nothing: found only when Hanky is next to him now
+PASS next to him: found, once, and the reunion plays
+PASS the chapter ends: GARY FOUND · RETURN TO THE SURFACE, the recap, and the reset said out loud
+PASS A23: chapter 06 starts from its section: 100 health, 30 blocks, the pea shooter
+PASS A23: the ground as authored, B open, what was built in chapter 05 gone
+PASS Gary waits at his anchor: "I'll head up when it's clear."
+PASS the facts carried: B opened, Gary found; REACH THE EXIT PASSAGE
+PASS and a checkpoint at the section's start
+PASS the last kill and a knockout in the same step: KNOCKED OUT, not cleared
+PASS RETRY: the pre-fight checkpoint, full health, nobody about
+PASS and the fight again, with four new ones
+PASS a kill from before the retry does not count in it
+PASS A25: up top before the exit fight: nothing
+PASS into the junction: CLEAR THE EXIT AREA
+PASS a checkpoint, then exactly its four: two walkers, a hopper, a brute
+PASS A25: out on top with them alive: nothing
+PASS A24: the brute's crater at the posts takes neither the posts, the ledges nor the floor
+PASS cleared: REACH THE SURFACE, "Use the ledges…", "You know the way now."
+PASS a checkpoint before the climb
+PASS A40: a block in the passage: CLEAR THE EXIT OPENING takes over, the block marked
+PASS A25: up top with B blocked: nothing
+PASS dig it out from the lip
+PASS up top, B clear now, the fight over, Gary found: the way out, then the epilogue, ready: CAMPAIGN COMPLETE
+PASS the epilogue: Hanky, Gary and Tready (blue, with the crown) on the plateau, nobody else
+PASS SKIP DIALOGUE, and nothing else to press
+PASS the result
+PASS A27: one ending, recorded once; twenty seconds on, no wave, nothing else
+PASS chapter 06 on its own: its section, B open, Gary waiting
+PASS the exit fight cleared
+PASS A39: from Gary's anchor to the top, no blocks, the pea shooter, single jumps (9.3 s, 6 jump presses)
+PASS nothing built, nothing dug, no double jump on the way
+PASS A24: a brute down on a ledge in the shaft: the ledges stand, and the climb out still works with nothing
+PASS the exit fight over, the checkpoint before the climb
+PASS A40: the passage bricked up: CLEAR THE EXIT OPENING, with RESTART CHECKPOINT and RESET SECTION on offer
+PASS RESTART CHECKPOINT asks first
+PASS restarted: B as it was after the fight, still clear of them
+PASS RESET SECTION asks first, and says what is lost
+PASS reset: the section as authored, B open, the exit fight to come again
+PASS A26: an anchor blocked: "This scene could not load…", RETRY; nothing returned, nothing complete
+PASS RETRY loads it again, the anchors hold: complete, once
+PASS live: no break, the banner and the recap, and chapter 06 carries straight on
+PASS the world as it was, what was built still there; Hanky where he stood, 41 health, 7 blocks: nothing topped up
+PASS a checkpoint of the live world; the start counted for the result
+PASS a walker two blocks from Gary and ten from Hanky goes for Hanky
+PASS thirty seconds on the ground: no wave, no vent, no heart

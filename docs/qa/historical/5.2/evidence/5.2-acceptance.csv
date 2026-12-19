@@ -1,0 +1,10 @@
+Check,Observed result,Status,Remaining evidence
+NO 3D startup,Null and thrown GL init; message and retry handler verified via VM,PROBE_PASS,Real browser including actual unsupported hardware
+Shaft camera,"112/640 baseline, 0/640 candidate per mode/trial; normalized aim and recovery verified",PROBE_PASS,"Inspect real pixels, near plane, aim and real passage"
+A30,Mock recorder excludes hidden time and retains visible hitch,PARTIAL,Actual pause/background countdown narration spawn
+A34,126 mock buffers and 1503456 owned mock bytes stable over ten same-scene swaps; alternate scenes also tested,PARTIAL,"10 actual retries + exits, real intervals/input and device memory"
+A39,"Shipping shaft geometry sampled, no zero-stock journey completed",PARTIAL,Real Gary anchor zero-stock tank-sized return path
+AUTO/LOW frame intervals,CPU-only proxy with three independent trials per mode/build; wall tail investigated via alternate order,BLOCKED,Real-device visible rAF metrics and paired route
+Input delivery,Logger counts consumed coalesced edges; unit tests passed,PARTIAL,"Compare actual input tally with outcomes, any lost input is failure"
+Full regression,"1266 pass, 1 pre-existing environment-dependent music server failure; control 1258 pass, 1 fail",PARTIAL,"npm ci, full browser suites, installed upgrade and offline reopen"
+Acceptance,"Candidate only, no deployment",OPEN,Physical-device tests and independent shared-rendering review

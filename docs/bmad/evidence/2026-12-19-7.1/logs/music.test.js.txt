@@ -1,0 +1,38 @@
+PASS the song is there: audio/music/i-think-therefore-i-tank.mp3
+PASS a real MP3: 7661 frames at 48000 Hz
+PASS three minutes and four seconds of it (183.9 s)
+PASS tags and cover art taken out (4.41 MB, no ID3)
+PASS on the page: after sound.js, before main.js
+PASS MUSIC beside SOUND on the first screen
+PASS music.js in the offline cache, the song not (4.4 MB)
+PASS the service worker leaves the song to the browser (it streams it), and only the song
+PASS a new cache VERSION
+PASS main.js: every menu says so (show), and so does every game (showGame)
+PASS served whole: 200, audio/mpeg, accept-ranges, its length
+PASS bytes=1000-1999: 206, those thousand bytes
+PASS bytes=n-: to the end
+PASS bytes=-300: the last 300
+PASS past the end: 416
+PASS a range past the end is cut to the file
+PASS the page as before, now with its length
+PASS a menu, but no tap yet: nothing plays, nothing is fetched
+PASS the first tap on a menu: it plays, looped, faded in to 0.45
+PASS through the game's own audio (Sound.media), so SOUND and the limiter cover it
+PASS a game starts: it fades out
+PASS and pauses once faded
+PASS the next menu: it carries on where it was (same element, 42 s in)
+PASS a menu that was already up: no second start
+PASS SOUND off: it stops
+PASS SOUND on: back
+PASS MUSIC off: it stops, and that is remembered
+PASS MUSIC on: back
+PASS the tab hidden: it stops
+PASS shown again: back
+PASS MUSIC off from before: a new page stays quiet
+PASS the browser refuses: not playing
+PASS and not asked again until another tap
+PASS the next tap: it plays
+PASS the first tap in a game: played silently once and paused (iOS needs that)
+PASS then the menu: it plays
+PASS no WebAudio: the element's own volume (0.45)
+PASS and to 0 as a game starts

@@ -1,0 +1,51 @@
+{
+  "commit": "0000000000000000000000000000000000000000",
+  "batch": 1,
+  "rows": [
+    {
+      "timed": 0,
+      "inputSeconds": 0,
+      "device": "desktop",
+      "menuCondition": "control",
+      "yard": "control",
+      "audio": "muted",
+      "route": "opening",
+      "menu": {
+        "n": 0,
+        "story": 0,
+        "waves": 0,
+        "free": 0,
+        "versus": 0,
+        "noChoice": 0
+      },
+      "unprompted": {
+        "n": 0,
+        "help": 0,
+        "gary": 0,
+        "terrain": 0,
+        "tactic": 0,
+        "consequence": 0,
+        "recovered": 0,
+        "retold": 0,
+        "switchMiss": 0,
+        "obscured": 0,
+        "blocked": 0,
+        "nextStory": 0,
+        "nextWaves": 0,
+        "nextMenu": 0,
+        "nextOther": 0,
+        "nextUnknown": 0
+      },
+      "demonstrated": {
+        "n": 0,
+        "attempted": 0,
+        "completed": 0
+      },
+      "directed": {
+        "n": 0,
+        "completed": 0,
+        "blocked": 0
+      }
+    }
+  ]
+}

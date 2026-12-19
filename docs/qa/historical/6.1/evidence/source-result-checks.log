@@ -1,0 +1,30 @@
+PASS ordinary roster resolves to result
+PASS truthful choice text in ordinary result
+PASS neutral destinations and menu exit
+PASS result focuses the dialog, not a destination
+PASS unfocused Enter does not make a choice
+PASS pointer down alone does not commit
+PASS one handoff, same world, no Gary or story log
+PASS wall, dug cell and inventory survive
+PASS exactly one normal wave 2, normal bonus, five enemies, chests
+PASS C01 saved and C02 offered after survival
+PASS advanced roster resolves to result
+PASS truthful choice text in advanced result
+PASS neutral destinations and menu exit
+PASS result focuses the dialog, not a destination
+PASS unfocused Enter does not make a choice
+PASS pointer down alone does not commit
+PASS one handoff, same world, no Gary or story log
+PASS wall, dug cell and inventory survive
+PASS exactly one normal wave 2, normal bonus, five enemies, chests
+PASS C01 saved and C02 offered after survival
+PASS no-build result does not invent a fort
+PASS CONTINUE STORY really loads a fresh C02 world
+PASS C01-specific dialog attributes cleared on transition
+PASS C01 replay starts fresh and unlock is retained
+PASS main menu ends run but preserves saved progress
+PASS storage denied: honest warning and current session can continue
+PASS denied storage does not prevent C02
+PASS uninstalled chapter is never promised
+PASS no-build survival is available even after corrupt save recovery
+PASS advanced result offers the real C02 destination too

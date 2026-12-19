@@ -119,8 +119,12 @@ async function begin(browser, soundOff) {
     await page.click('#bSoloStory'); await page.click('#bSolo');
     await until(page, () => HANKY.phase === 'play' && HANKY.story);
     ok(await until(page, () => Voice.playing === 'C01_N01', null, 2000), 'a second run: C01_N01 heard again (a new chapter run hears everything)');
-    await page.evaluate(() => StoryPlay.stop());
+    await page.click('#quit');
     ok(await until(page, () => Voice.playing === '', null, 300), 'the chapter is left mid-line: the voice stops');
+    await page.click('#bSolo');
+    ok(await until(page, () => Voice.playing === 'C01_N01' && Voice.count === 2, null, 3000),
+       'restart: a single fresh opening cue');
+    ok((await voices(page)).filter(e => e.ev === 'start').length === 2, 'two chapter starts, two actual voice sources');
     ok(errors.length === 0, 'no errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
     await ctx.close();
   }

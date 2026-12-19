@@ -1,0 +1,94 @@
+PASS a quiet story world: no chests, no moles, no hearts, nobody
+PASS chapter 04's ground exactly, with the old passage dug under B and nothing else changed (4230 blocks)
+PASS B as chapter 04 left it: the 3×3 of old slab between its stubs; the way out (1×2) closed by two of it
+PASS under the cap, the shaft: air, but for its ledges
+PASS the ledges, 39 to 47, two apart, old stone; the two lowest are posts from the junction floor; the top two under the top
+PASS the junction five high, the chamber and the niche: on floors of old stone
+PASS the stair: a block a step, from the junction down to the chamber
+PASS the chamber has a roof: the ground over it is whole
+PASS every spawn spot, Gary's anchor, chapter 06's start and the epilogue's spots have room
+PASS built open (for chapter 06): no cap, the way out clear
+PASS Hanky on the high ground, B ahead, as chapter 04 left him: 10 blocks, the pea shooter, nobody else
+PASS OPEN THE OLD ENTRANCE, the cap marked, no hint yet
+PASS GOD: "Try underneath that."
+PASS 15 s with B still covered: "Remove the ground covering the old entrance."
+PASS no checkpoint yet: CONTROLS only
+PASS standing on the cap, one dig under his feet
+PASS the rest of the old slab gives way at once
+PASS he falls in: in, and the way out clear: B open
+PASS a checkpoint once he lands
+PASS "Yes. That's the one."; FOLLOW THE OLD PASSAGE, the stair marked
+PASS RESTART CHECKPOINT from here
+PASS the cap dug from beside it, Hanky still up top: open, not in: ENTER THE OLD PASSAGE
+PASS in he goes: B open
+PASS A36: into the junction by a tunnel of his own: reached, not opened; the goal stays on the marked cap
+PASS A21: on down to the chamber with B shut: no fight, no Gary, still OPEN THE OLD ENTRANCE
+PASS A38: reached first, opened second: one block from the top ledge, the cap goes, B is open
+PASS the cap gone but a block of his own in the way, and in: not open — the check is of the way out now, not of the old slab
+PASS taken out again: open
+PASS across the junction and down the stair on foot: into the old chamber
+PASS the checkpoint before the fight first, nothing spawned yet
+PASS then exactly its four: three walkers and a hopper, registered
+PASS CLEAR THE AREA · 4 LEFT
+PASS "Yes. That's the one." on the way down
+PASS A22: at Gary's anchor while they are alive: no Gary, nothing found
+PASS one beaten: 3 LEFT
+PASS the four beaten: Gary is put at the niche mouth, now that it is safe
+PASS FIND GARY, at the niche mouth and marked: never hurt, never a target
+PASS A22: having been there before counts for nothing
+PASS careful safe approach: actually walk across the chamber into the niche
+PASS next to him now: found, the chapter complete and saved, the reunion asked for
+PASS the card clears for them
+PASS the reunion in order: "Hello again." … "That's the passage I covered." … "Shall we go up, then?"
+PASS Gary's lines as GARY, the narrator's as GOD
+PASS back next to him: nothing more
+PASS tank-eye sightlines to Gary: canonical anchor 3/6, reunion mouth 6/6 sampled chamber positions
+PASS C05 preferred spot has real room; default canonical anchor for C06 unchanged
+PASS near and visible meets Gary without any particular camera direction
+PASS distance alone cannot meet Gary through a player-built wall
+PASS edited mouth: fallback searches the original niche instead of spawning into blocks
+PASS careful descent: walk from spawn to B and really dig one block
+PASS careful descent: the cap gives way and the opening and physical reach both count
+INFO careful shaft descent: {"x":64.5,"y":37,"z":73.4938916404303,"centre":1,"step":"DESCEND"}
+PASS careful descent: the actual junction and stairs lead to the normal four-enemy fight
+PASS race to the niche using real movement while enemies live: no Gary and no reunion
+PASS last kill in the niche: safe, visible current reunion occurs exactly once
+PASS last combat/old warning is cleared; only the quiet reunion remains
+PASS movement live during the quiet beat, no forced camera/control lock in runner
+PASS Hello again arrives after the initial silence
+PASS fast approach: greeting follows the last kill by enough time for the 1.1s score pop to fade
+INFO fast clear to greeting: 1.27s simulated; pre-clear movement real; kills/protection staged
+PASS skip at the greeting with no Chapter 1 receipt: same return goal, no false practice memory
+PASS after clear, a player-built wall still blocks the actual reunion; honest FIND GARY stays
+PASS player repairs their own obstruction by digging
+PASS opening sightline while actually nearby recovers reunion
+PASS last kill with restart confirmation open: wait for the player, no greeting behind a modal
+PASS BACK: the same current safe encounter resumes, the reunion once
+PASS YES: checkpoint restoration wins the batch, no stale completion or greeting
+PASS retry: fresh roster, no stale reveal
+PASS retry then skip the initial quiet beat: one true reunion and no fake heard line
+PASS SKIP DIALOGUE: the rest goes; Gary found all the same
+PASS down in the chamber before it was said: not said
+PASS the last kill and a knockout in the same step: KNOCKED OUT, not cleared
+PASS RETRY: the checkpoint before the fight back as one: the ground, the blocks, full health, nobody about
+PASS and the fight again, with four new ones
+PASS a kill from before the retry does not count in it
+PASS RESTART CHECKPOINT asks first: "This restores the checkpoint…"
+PASS BACK: nothing changes
+PASS yes: back where he landed, B open, his block gone
+PASS one of four came: cleared away and tried again, never half counted
+PASS Gary could not be put down: "This scene could not load. Retry or return to the menu."
+PASS RETRY: Gary is there
+PASS A39: from Gary's anchor to the top, no blocks, the pea shooter, single jumps (8.5 s, 6 jump presses)
+PASS nothing built, nothing dug, no double jump
+PASS on the high ground, or on the ground outside: up top
+PASS in the shaft, the junction, on the stair, in the chamber, in the niche: inside
+PASS standing high in the junction, or on the top ledge: not up top
+PASS the chamber starts a step past the stair's foot; the junction includes the shaft over it
+PASS the reunion is asked for
+PASS all 16 C05 cues are bound (7 through the reunion)
+PASS none of them behind a switch
+PASS chapter 05 is installed, and shut at first
+PASS chapters 01 to 03 done: still shut
+PASS chapter 04 done: chapter 05 is next
+PASS its name in the chapter row: 05 THE WAY IN
